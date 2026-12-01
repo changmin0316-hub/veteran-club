@@ -5,9 +5,12 @@
 next-env.d.ts
 *.tsbuildinfo
 
-# env
+# env (실제 비밀값 · 에디터 백업 포함)
 .env
 .env*.local
+.env*.local.*
+*.save
+.env.production.local*
 
 # prisma / sqlite
 /prisma/*.db
