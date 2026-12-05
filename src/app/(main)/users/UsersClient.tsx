@@ -171,13 +171,15 @@ export default function UsersClient({
   // 목록의 소속/검색/정렬과 스크롤 위치를 세션에 기억 → 상세를 다녀와도
   // 초기화면이 아니라 보던 위치로 복원한다.
   const STORE_KEY = "vc_users_list_state";
+  const tableRef = useRef<HTMLDivElement>(null);
   const firstPersistRef = useRef(true);
   useEffect(() => {
     let saved: {
       guild?: number | "all";
       search?: string;
       sort?: { key: SortKey; dir: "asc" | "desc" } | null;
-      scrollY?: number;
+      scrollTop?: number;
+      scrollLeft?: number;
     } = {};
     try {
       saved = JSON.parse(sessionStorage.getItem(STORE_KEY) || "{}");
@@ -186,39 +188,55 @@ export default function UsersClient({
     if (saved.search !== undefined) setSearch(saved.search);
     if (saved.sort !== undefined) setSort(saved.sort);
 
-    // 스크롤 복원: 프레임워크/브라우저가 맨 위로 리셋하는 타이밍보다 늦을 수 있어
-    // 위치가 맞을 때까지 짧게 재시도한다(최대 ~0.8초).
-    const y = saved.scrollY ?? 0;
+    // 세로 스크롤은 표 컨테이너(.tbl-sticky, max-height 68vh) 안쪽에서 일어난다.
+    // 상태 복원 렌더가 반영되고 나서 컨테이너 스크롤 위치를 복원(짧게 재시도).
+    const top = saved.scrollTop ?? 0;
+    const left = saved.scrollLeft ?? 0;
     let restoreTimer = 0;
-    if (y > 2) {
+    if (top > 2 || left > 2) {
       let tries = 0;
       const tryScroll = () => {
-        window.scrollTo(0, y);
-        if (++tries < 24 && Math.abs(window.scrollY - y) > 2) {
+        const el = tableRef.current;
+        if (el) {
+          el.scrollTop = top;
+          el.scrollLeft = left;
+        }
+        if (
+          ++tries < 24 &&
+          el &&
+          (Math.abs(el.scrollTop - top) > 2 || Math.abs(el.scrollLeft - left) > 2)
+        ) {
           restoreTimer = window.setTimeout(tryScroll, 32);
         }
       };
       requestAnimationFrame(tryScroll);
     }
 
-    // 스크롤 위치 지속 저장(rAF throttle)
+    // 스크롤 위치 지속 저장(rAF throttle) — 컨테이너 기준
     let raf = 0;
     const onScroll = () => {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
+        const el = tableRef.current;
+        if (!el) return;
         try {
           const cur = JSON.parse(sessionStorage.getItem(STORE_KEY) || "{}");
           sessionStorage.setItem(
             STORE_KEY,
-            JSON.stringify({ ...cur, scrollY: window.scrollY })
+            JSON.stringify({
+              ...cur,
+              scrollTop: el.scrollTop,
+              scrollLeft: el.scrollLeft,
+            })
           );
         } catch {}
       });
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const el = tableRef.current;
+    el?.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      el?.removeEventListener("scroll", onScroll);
       if (restoreTimer) window.clearTimeout(restoreTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -626,7 +644,7 @@ export default function UsersClient({
         </div>
       )}
 
-      <div className="tbl-sticky overflow-auto rounded-lg border border-neutral-200 bg-white">
+      <div ref={tableRef} className="tbl-sticky overflow-auto rounded-lg border border-neutral-200 bg-white">
         <table className="w-full text-sm" style={{ minWidth: isManager ? 1140 : 520 }}>
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
