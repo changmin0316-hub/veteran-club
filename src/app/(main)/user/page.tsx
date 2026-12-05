@@ -24,6 +24,7 @@ export default async function UserPage() {
 
   return (
     <UserClient
+      canEditName
       profile={{
         name: member.name,
         job: member.job ?? "",

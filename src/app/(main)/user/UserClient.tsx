@@ -123,7 +123,7 @@ export default function UserClient({
     setMsg(null);
     try {
       const payload: Record<string, unknown> = {
-        ...(canEditName && isManagerEdit ? { name: form.name.trim() } : {}),
+        ...(canEditName ? { name: form.name.trim() } : {}),
         job: form.job || null,
         attack: form.attack,
         defense: form.defense,
@@ -157,6 +157,7 @@ export default function UserClient({
       setNewPassword("");
       setCurrentPassword("");
       setMsg("저장되었습니다.");
+      router.refresh();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "오류");
     } finally {
@@ -196,7 +197,7 @@ export default function UserClient({
           />
           {canEditName && (
             <span className="text-[11px] text-amber-600">
-              캐릭터명은 로그인 ID입니다. 변경 시 해당 길드원은 새 이름으로 로그인해야 합니다.
+              캐릭터명은 로그인 ID입니다. 변경하면 다음 로그인부터 새 이름을 사용해야 합니다.
             </span>
           )}
         </Field>

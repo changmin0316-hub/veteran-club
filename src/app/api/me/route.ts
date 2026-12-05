@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 import { requireUser, AuthError } from "@/lib/guard";
 import { logActivity, memberDiff } from "@/lib/log";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,7 @@ export async function GET() {
 }
 
 const schema = z.object({
+  name: z.string().trim().min(1, "캐릭터 이름을 입력하세요.").max(30).optional(),
   job: z.string().trim().max(50).nullable().optional(),
   attack: z.number().int().min(0).optional(),
   defense: z.number().int().min(0).optional(),
@@ -94,6 +96,20 @@ export async function PATCH(req: NextRequest) {
   }
 
   const data: Record<string, unknown> = {};
+  // 캐릭터 이름(로그인 ID) 변경 — 중복 확인
+  if (d.name !== undefined && d.name !== member.name) {
+    const dup = await prisma.member.findFirst({
+      where: { name: d.name, id: { not: me.memberId } },
+      select: { id: true },
+    });
+    if (dup) {
+      return NextResponse.json(
+        { message: "이미 사용 중인 캐릭터 이름입니다." },
+        { status: 409 }
+      );
+    }
+    data.name = d.name;
+  }
   if (d.job !== undefined) data.job = d.job;
   if (d.attack !== undefined) data.attack = d.attack;
   if (d.defense !== undefined) data.defense = d.defense;
@@ -125,6 +141,12 @@ export async function PATCH(req: NextRequest) {
   }
 
   await prisma.member.update({ where: { id: me.memberId }, data });
+  // 이름이 바뀌면 세션의 이름 스냅샷도 갱신(헤더/표시 즉시 반영)
+  if (typeof data.name === "string") {
+    const session = await getSession();
+    session.name = data.name;
+    await session.save();
+  }
   const diff = memberDiff(member as unknown as Record<string, unknown>, data);
   const pw = d.newPassword ? "비밀번호 변경" : "";
   await logActivity({
