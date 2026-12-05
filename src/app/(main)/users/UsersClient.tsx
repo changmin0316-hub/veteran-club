@@ -185,11 +185,21 @@ export default function UsersClient({
     if (saved.guild !== undefined) setActiveGuild(saved.guild);
     if (saved.search !== undefined) setSearch(saved.search);
     if (saved.sort !== undefined) setSort(saved.sort);
+
+    // 스크롤 복원: 프레임워크/브라우저가 맨 위로 리셋하는 타이밍보다 늦을 수 있어
+    // 위치가 맞을 때까지 짧게 재시도한다(최대 ~0.8초).
     const y = saved.scrollY ?? 0;
-    // 상태 복원 렌더가 반영된 뒤 스크롤 복원
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => window.scrollTo(0, y))
-    );
+    let restoreTimer = 0;
+    if (y > 2) {
+      let tries = 0;
+      const tryScroll = () => {
+        window.scrollTo(0, y);
+        if (++tries < 24 && Math.abs(window.scrollY - y) > 2) {
+          restoreTimer = window.setTimeout(tryScroll, 32);
+        }
+      };
+      requestAnimationFrame(tryScroll);
+    }
 
     // 스크롤 위치 지속 저장(rAF throttle)
     let raf = 0;
@@ -207,7 +217,10 @@ export default function UsersClient({
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (restoreTimer) window.clearTimeout(restoreTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
