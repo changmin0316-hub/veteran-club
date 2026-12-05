@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
 export type RoleValue = "ADMIN" | "COMMANDER" | "MEMBER";
@@ -167,6 +167,64 @@ export default function UsersClient({
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(
     null
   );
+
+  // 목록의 소속/검색/정렬과 스크롤 위치를 세션에 기억 → 상세를 다녀와도
+  // 초기화면이 아니라 보던 위치로 복원한다.
+  const STORE_KEY = "vc_users_list_state";
+  const firstPersistRef = useRef(true);
+  useEffect(() => {
+    let saved: {
+      guild?: number | "all";
+      search?: string;
+      sort?: { key: SortKey; dir: "asc" | "desc" } | null;
+      scrollY?: number;
+    } = {};
+    try {
+      saved = JSON.parse(sessionStorage.getItem(STORE_KEY) || "{}");
+    } catch {}
+    if (saved.guild !== undefined) setActiveGuild(saved.guild);
+    if (saved.search !== undefined) setSearch(saved.search);
+    if (saved.sort !== undefined) setSort(saved.sort);
+    const y = saved.scrollY ?? 0;
+    // 상태 복원 렌더가 반영된 뒤 스크롤 복원
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => window.scrollTo(0, y))
+    );
+
+    // 스크롤 위치 지속 저장(rAF throttle)
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        try {
+          const cur = JSON.parse(sessionStorage.getItem(STORE_KEY) || "{}");
+          sessionStorage.setItem(
+            STORE_KEY,
+            JSON.stringify({ ...cur, scrollY: window.scrollY })
+          );
+        } catch {}
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 소속/검색/정렬 변경 저장(최초 복원 렌더는 건너뜀)
+  useEffect(() => {
+    if (firstPersistRef.current) {
+      firstPersistRef.current = false;
+      return;
+    }
+    try {
+      const cur = JSON.parse(sessionStorage.getItem(STORE_KEY) || "{}");
+      sessionStorage.setItem(
+        STORE_KEY,
+        JSON.stringify({ ...cur, guild: activeGuild, search, sort })
+      );
+    } catch {}
+  }, [activeGuild, search, sort]);
 
   const visible = useMemo(() => {
     const q = search.trim();
