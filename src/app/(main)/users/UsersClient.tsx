@@ -569,7 +569,7 @@ export default function UsersClient({
               </span>
               <div className="relative h-4 flex-1 overflow-hidden rounded bg-neutral-100">
                 <div
-                  className="h-full rounded bg-sky-400/70"
+                  className="h-full rounded bg-[#f3b63c]/75"
                   style={{ width: `${Math.round((j.count / jobMax) * 100)}%` }}
                 />
               </div>
@@ -878,13 +878,13 @@ export default function UsersClient({
                         onChange={(v) => patch(r.id, { accuracy: v })}
                       />
                       <td className="px-1.5 py-1.5 text-right font-semibold">
-                        <div>
+                        <div className="vc-num">
                           {(r.attack + r.defense + r.accuracy).toLocaleString()}
                         </div>
                         <DeltaBadge value={d?.total} />
                       </td>
-                      <td className="px-1.5 py-1.5 text-right tabular-nums text-neutral-700">
-                        <div>{r.itemCollection.toFixed(2)}%</div>
+                      <td className="px-1.5 py-1.5 text-right text-neutral-700">
+                        <div className="vc-num">{r.itemCollection.toFixed(2)}%</div>
                         <DeltaBadge value={d?.itemCollection} pct />
                       </td>
                       <td className="px-1.5 py-1.5">
@@ -1151,17 +1151,17 @@ function StatCard({
   sub?: string;
   tone?: "neutral" | "sky" | "amber";
 }) {
-  const toneCls =
-    tone === "sky"
-      ? "border-sky-200 bg-sky-50"
-      : tone === "amber"
-        ? "border-amber-200 bg-amber-50"
-        : "border-neutral-200 bg-white";
+  const accent =
+    tone === "sky" ? "#f3b63c" : tone === "amber" ? "#5a93ff" : "#5a6472";
   return (
-    <div className={`rounded-lg border ${toneCls} px-4 py-3`}>
-      <p className="text-xs text-neutral-500">{label}</p>
-      <p className="mt-0.5 text-lg font-bold text-neutral-800">{value}</p>
-      {sub && <p className="text-[11px] text-neutral-400">{sub}</p>}
+    <div className="relative overflow-hidden rounded-xl border border-neutral-200 bg-white px-4 py-3.5">
+      <span
+        className="absolute inset-y-0 left-0 w-[3px]"
+        style={{ background: accent, opacity: 0.9 }}
+      />
+      <p className="text-xs font-semibold text-neutral-500">{label}</p>
+      <p className="mt-1 text-xl font-bold text-neutral-900">{value}</p>
+      {sub && <p className="mt-0.5 text-[11px] text-neutral-400">{sub}</p>}
     </div>
   );
 }
@@ -1267,7 +1267,7 @@ function NumCell({
         disabled={disabled}
         onFocus={(e) => e.target.select()}
         onChange={(e) => onChange(Number(e.target.value))}
-        className={`${width} rounded border border-transparent bg-transparent px-1 py-1 text-right text-sm tabular-nums [appearance:textfield] hover:border-neutral-200 focus:border-sky-400 focus:bg-white focus:outline-none disabled:text-neutral-500 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+        className={`${width} vc-num rounded border border-transparent bg-transparent px-1 py-1 text-right text-sm tabular-nums [appearance:textfield] hover:border-neutral-200 focus:border-sky-400 focus:bg-white focus:outline-none disabled:text-neutral-500 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
       />
       <DeltaBadge value={delta} />
     </td>
@@ -1287,7 +1287,7 @@ function DeltaBadge({ value, pct }: { value?: number; pct?: boolean }) {
     : Math.abs(rounded).toLocaleString();
   return (
     <div
-      className={`text-right text-[11px] font-medium ${up ? "text-red-500" : "text-blue-500"}`}
+      className={`vc-num text-right text-[11px] font-medium ${up ? "text-red-500" : "text-blue-500"}`}
     >
       {up ? "▲" : "▼"} {text}
     </div>
