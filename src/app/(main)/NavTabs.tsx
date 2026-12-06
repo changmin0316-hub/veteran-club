@@ -39,7 +39,7 @@ export default function NavTabs({
             className={[
               "rounded px-3 py-2.5 text-center text-sm transition",
               active
-                ? "bg-neutral-900 text-white"
+                ? "bg-[#f3b63c] font-semibold text-[#17120a]"
                 : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200",
             ].join(" ")}
           >
