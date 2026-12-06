@@ -108,6 +108,11 @@ const GUILD_DOT = ["#f3b63c", "#5a93ff", "#9b8cff"];
 const guildDot = (order?: number) =>
   order ? GUILD_DOT[(order - 1) % GUILD_DOT.length] : "#5a6472";
 
+// 캐릭명 표시는 VC+6글자(총 8글자)까지만, 이후는 … 로 축약(전체명은 title로)
+const NAME_MAX = 8;
+const shortName = (n: string) =>
+  n.length > NAME_MAX ? n.slice(0, NAME_MAX) + "…" : n;
+
 type SortKey =
   | "name"
   | "guild"
@@ -810,18 +815,20 @@ export default function UsersClient({
                     </td>
                   )}
                   <td
-                    className={`sticky z-10 bg-white px-3 py-2 font-medium ${isManager ? "left-10" : "left-0"}`}
+                    className={`sticky z-10 whitespace-nowrap bg-white px-3 py-2 font-medium ${isManager ? "left-10" : "left-0"}`}
                   >
                     {isManager ? (
                       <Link
                         href={`/users/${r.id}`}
                         className={`hover:underline ${ROLE_NAME_CLS[r.role] || "text-sky-600"}`}
-                        title="개인 정보 수정"
+                        title={`${r.name} · 개인 정보 수정`}
                       >
-                        {r.name}
+                        {shortName(r.name)}
                       </Link>
                     ) : (
-                      <span className={ROLE_NAME_CLS[r.role]}>{r.name}</span>
+                      <span className={ROLE_NAME_CLS[r.role]} title={r.name}>
+                        {shortName(r.name)}
+                      </span>
                     )}
                   </td>
                   <td className="px-1.5 py-1.5">
