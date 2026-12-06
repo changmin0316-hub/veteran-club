@@ -199,22 +199,22 @@ export default function AttendanceClient({
                           style={{ width: `${Math.round(r.attendanceRate * 100)}%` }}
                         />
                       </div>
-                      <span className="text-xs text-neutral-500">
+                      <span className="vc-num text-xs text-neutral-500">
                         {(r.attendanceRate * 100).toFixed(0)}%
                       </span>
                     </div>
                   </td>
                   {isManager && (
                     <>
-                      <td className="px-3 py-2 text-right text-neutral-500">
+                      <td className="vc-num px-3 py-2 text-right text-neutral-500">
                         {(r.shareRatio * 100).toFixed(2)}%
                       </td>
-                      <td className="px-3 py-2 text-right font-semibold">
+                      <td className="vc-num px-3 py-2 text-right font-semibold">
                         {r.share.toLocaleString()}
                       </td>
                     </>
                   )}
-                  <td className="px-3 py-2 text-right text-neutral-500">
+                  <td className="vc-num px-3 py-2 text-right text-neutral-500">
                     {r.applied}
                   </td>
                   {(data?.categories ?? []).map((c) => (
@@ -229,10 +229,10 @@ export default function AttendanceClient({
                           onChange={(e) =>
                             setCell(r.memberId, c.id, Number(e.target.value))
                           }
-                          className="w-14 rounded border border-transparent bg-transparent px-1 py-1 text-center hover:border-neutral-200 focus:border-sky-400 focus:bg-white focus:outline-none disabled:text-neutral-400"
+                          className="vc-num w-14 rounded border border-transparent bg-transparent px-1 py-1 text-center hover:border-neutral-200 focus:border-sky-400 focus:bg-white focus:outline-none disabled:text-neutral-400"
                         />
                       ) : (
-                        <span className="text-neutral-700">
+                        <span className="vc-num text-neutral-700">
                           {r.counts[c.id] ?? 0}
                         </span>
                       )}

@@ -144,7 +144,7 @@ export default function ClosingClient({
             max={100}
             value={ratio}
             onChange={(e) => setRatio(Math.min(100, Math.max(0, Number(e.target.value))))}
-            className="w-40 rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none"
+            className="vc-num w-40 rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none"
           />
         </label>
         <button
@@ -184,7 +184,7 @@ export default function ClosingClient({
               min={0}
               value={extraAmount}
               onChange={(e) => setExtraAmount(Math.max(0, Number(e.target.value)))}
-              className="w-32 rounded border border-neutral-300 px-3 py-2 text-right text-sm focus:border-sky-400 focus:outline-none"
+              className="vc-num w-32 rounded border border-neutral-300 px-3 py-2 text-right text-sm focus:border-sky-400 focus:outline-none"
             />
             <span className="text-sm text-neutral-500">원</span>
           </div>
@@ -264,13 +264,13 @@ export default function ClosingClient({
                       />
                     </td>
                     <td className="px-3 py-2 font-medium">{r.name}</td>
-                    <td className="px-3 py-2 text-right font-semibold">
+                    <td className="vc-num px-3 py-2 text-right font-semibold">
                       {r.statTotal.toLocaleString()}
                     </td>
-                    <td className="px-3 py-2 text-right text-neutral-500">
+                    <td className="vc-num px-3 py-2 text-right text-neutral-500">
                       {(r.attendanceRate * 100).toFixed(0)}%
                     </td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="vc-num px-3 py-2 text-right">
                       {isExcluded ? (
                         <span className="text-red-400">제외</span>
                       ) : (

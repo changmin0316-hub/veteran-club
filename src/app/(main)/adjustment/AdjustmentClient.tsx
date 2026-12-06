@@ -188,7 +188,7 @@ export default function AdjustmentClient({
                   disabled={settled}
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => setDiamond(Math.max(0, Number(e.target.value)))}
-                  className="flex-1 rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none disabled:opacity-60"
+                  className="vc-num flex-1 rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none disabled:opacity-60"
                 />
                 <button
                   onClick={saveDiamond}
@@ -288,10 +288,10 @@ export default function AdjustmentClient({
                         {paid && <span className="ml-1 text-xs text-emerald-600">✔ 지급</span>}
                         {r.excluded && <span className="ml-1 text-xs">(제외)</span>}
                       </td>
-                      <td className="px-3 py-2 text-right text-neutral-500">
+                      <td className="vc-num px-3 py-2 text-right text-neutral-500">
                         {(r.shareRatio * 100).toFixed(2)}%
                       </td>
-                      <td className="px-3 py-2 text-right font-semibold">
+                      <td className="vc-num px-3 py-2 text-right font-semibold">
                         {r.share.toLocaleString()}
                       </td>
                     </tr>
@@ -359,7 +359,7 @@ function Row({
       <dt className={muted ? "text-neutral-400" : "text-neutral-500"}>{label}</dt>
       <dd
         className={[
-          "tabular-nums",
+          "vc-num tabular-nums",
           strong ? "font-bold text-sky-700" : "font-semibold",
           muted ? "text-red-500" : "",
         ].join(" ")}

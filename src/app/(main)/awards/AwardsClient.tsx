@@ -620,7 +620,7 @@ export default function AwardsClient({
                   value={dQty}
                   onChange={(e) => setDQty(e.target.value)}
                   placeholder="10"
-                  className="w-full rounded border border-neutral-300 px-3 py-1.5 text-sm tabular-nums focus:border-sky-400 focus:outline-none"
+                  className="vc-num w-full rounded border border-neutral-300 px-3 py-1.5 text-sm tabular-nums focus:border-sky-400 focus:outline-none"
                 />
               </div>
               <button
@@ -747,7 +747,7 @@ export default function AwardsClient({
                   value={pQty}
                   onChange={(e) => setPQty(e.target.value)}
                   placeholder="10"
-                  className="w-full rounded border border-neutral-300 px-3 py-1.5 text-sm tabular-nums focus:border-sky-400 focus:outline-none"
+                  className="vc-num w-full rounded border border-neutral-300 px-3 py-1.5 text-sm tabular-nums focus:border-sky-400 focus:outline-none"
                 />
               </div>
               <button

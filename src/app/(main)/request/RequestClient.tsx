@@ -239,7 +239,7 @@ export default function RequestClient({
                       {it.rarity}
                     </span>
                     {it.basePrice > 0 && (
-                      <span className="rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 tabular-nums">
+                      <span className="vc-num rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 tabular-nums">
                         💎 {it.basePrice.toLocaleString()}
                       </span>
                     )}
@@ -314,12 +314,12 @@ export default function RequestClient({
                                 {guildName(b.guildId)}
                               </td>
                               <td className="px-3 py-1.5 text-right">
-                                <span className="font-semibold">
+                                <span className="vc-num font-semibold">
                                   {b.statTotal.toLocaleString()}
                                 </span>
                                 <DeltaBadge value={b.statDelta} />
                               </td>
-                              <td className="px-3 py-1.5 text-right tabular-nums text-neutral-600">
+                              <td className="vc-num px-3 py-1.5 text-right tabular-nums text-neutral-600">
                                 {Math.round(b.attendanceRate * 100)}%
                               </td>
                               <td className="px-3 py-1.5 text-right">
@@ -426,7 +426,7 @@ function DeltaBadge({ value }: { value: number | null }) {
   const up = value > 0;
   return (
     <span
-      className={`ml-1.5 text-[11px] font-medium ${up ? "text-red-500" : "text-blue-500"}`}
+      className={`vc-num ml-1.5 text-[11px] font-medium ${up ? "text-red-500" : "text-blue-500"}`}
     >
       {up ? "▲" : "▼"}
       {Math.abs(value).toLocaleString()}
