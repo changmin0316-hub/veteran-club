@@ -20,30 +20,44 @@ const TABS = [
 export default function NavTabs({
   isManager,
   isAdmin,
+  memberCount,
 }: {
   isManager: boolean;
   isAdmin: boolean;
+  memberCount?: number;
 }) {
   const pathname = usePathname();
   const tabs = TABS.filter(
     (t) => (isManager || !t.managerOnly) && (isAdmin || !t.adminOnly)
   );
   return (
-    <nav className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+    <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {tabs.map((t) => {
         const active = pathname === t.href;
+        const count = t.href === "/users" ? memberCount : undefined;
         return (
           <Link
             key={t.href}
             href={t.href}
             className={[
-              "rounded px-3 py-2.5 text-center text-sm transition",
+              "flex-none whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition",
               active
-                ? "bg-[#f3b63c] font-semibold text-[#17120a]"
-                : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200",
+                ? "bg-[#f3b63c] text-[#17120a]"
+                : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900",
             ].join(" ")}
           >
             {t.label}
+            {count != null && (
+              <span
+                className={
+                  active
+                    ? "vc-num ml-1.5 opacity-60"
+                    : "vc-num ml-1.5 font-medium text-neutral-400"
+                }
+              >
+                {count}
+              </span>
+            )}
           </Link>
         );
       })}
