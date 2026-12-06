@@ -1,6 +1,5 @@
 @import "tailwindcss";
-@import url('https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css');
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+/* 폰트는 app/layout.tsx의 <head> <link>에서 로드(@import 순서 문제 회피) */
 
 :root {
   /* 베테랑클럽 리뉴얼 토큰 — 다크 데이터-덴스 대시보드 + 골드 브랜드 */
