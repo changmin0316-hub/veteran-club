@@ -102,8 +102,21 @@ const GUILD_CLS = [
 const guildCls = (order?: number) =>
   order ? GUILD_CLS[(order - 1) % GUILD_CLS.length] : "text-neutral-500";
 
-// KPI 미니바/도트 색 (리뉴얼 톤)
-const JOB_COLORS = ["#f3b63c", "#5a93ff", "#9b8cff", "#36d39a", "#5a6472"];
+// KPI 미니바/도트 색 (리뉴얼 톤) — 직업 수만큼 순환
+const JOB_COLORS = [
+  "#f3b63c",
+  "#5a93ff",
+  "#9b8cff",
+  "#36d39a",
+  "#f06595",
+  "#ff922b",
+  "#22b8cf",
+  "#c084fc",
+  "#a3e635",
+  "#fb7185",
+  "#60a5fa",
+  "#868e96",
+];
 const GUILD_DOT = ["#f3b63c", "#5a93ff", "#9b8cff"];
 const guildDot = (order?: number) =>
   order ? GUILD_DOT[(order - 1) % GUILD_DOT.length] : "#5a6472";
@@ -345,21 +358,23 @@ export default function UsersClient({
       .map(([job, count]) => ({ job, count }))
       .sort((a, b) => b.count - a.count);
   }, [rows]);
-  // 직업 분포(상위 4 + 그 외) — KPI 미니바
+  // 직업 분포 — 약칭(표시명) 기준으로 묶어 전체 클래스 표시 (KPI 미니바)
   const jobDist = useMemo(() => {
     const total = rows.length || 1;
-    const top = jobStats.slice(0, 4).map((j) => ({
-      label: shortJob(j.job),
-      count: j.count,
-    }));
-    const rest = jobStats.slice(4).reduce((s, j) => s + j.count, 0);
-    const arr = rest > 0 ? [...top, { label: "그 외", count: rest }] : top;
-    return arr.map((x, i) => ({
-      ...x,
-      pct: (x.count / total) * 100,
-      color: JOB_COLORS[i] ?? "#5a6472",
-    }));
-  }, [jobStats, rows.length]);
+    const m = new Map<string, number>();
+    for (const r of rows) {
+      const label = shortJob(r.job?.trim() || "미지정");
+      m.set(label, (m.get(label) ?? 0) + 1);
+    }
+    return [...m.entries()]
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+      .map((x, i) => ({
+        ...x,
+        pct: (x.count / total) * 100,
+        color: JOB_COLORS[i % JOB_COLORS.length],
+      }));
+  }, [rows]);
 
   const dirtyIds = useMemo(() => {
     const ids: number[] = [];
@@ -655,6 +670,7 @@ export default function UsersClient({
                   style={{ background: j.color }}
                 />
                 {j.label}
+                <span className="vc-num ml-1 text-neutral-400">{j.count}</span>
               </span>
             ))}
           </div>
