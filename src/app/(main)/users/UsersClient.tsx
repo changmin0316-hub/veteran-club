@@ -102,6 +102,12 @@ const GUILD_CLS = [
 const guildCls = (order?: number) =>
   order ? GUILD_CLS[(order - 1) % GUILD_CLS.length] : "text-neutral-500";
 
+// KPI 미니바/도트 색 (리뉴얼 톤)
+const JOB_COLORS = ["#f3b63c", "#5a93ff", "#9b8cff", "#36d39a", "#5a6472"];
+const GUILD_DOT = ["#f3b63c", "#5a93ff", "#9b8cff"];
+const guildDot = (order?: number) =>
+  order ? GUILD_DOT[(order - 1) % GUILD_DOT.length] : "#5a6472";
+
 type SortKey =
   | "name"
   | "guild"
@@ -124,12 +130,14 @@ export default function UsersClient({
   guilds,
   bosses,
   baseline,
+  avgAttendance = 0,
   myRole,
 }: {
   initialRows: MemberRow[];
   guilds: GuildOpt[];
   bosses: BossOpt[];
   baseline: BaselineMap;
+  avgAttendance?: number;
   myRole: RoleValue;
 }) {
   const isAdmin = myRole === "ADMIN";
@@ -305,16 +313,20 @@ export default function UsersClient({
       activeGuild === "all" ? rows : rows.filter((r) => r.guildId === activeGuild);
     const byRole = { ADMIN: 0, COMMANDER: 0, MEMBER: 0 } as Record<RoleValue, number>;
     let totalSum = 0;
+    let deltaSum = 0;
     for (const r of scoped) {
       byRole[r.role] = (byRole[r.role] ?? 0) + 1;
       totalSum += r.attack + r.defense + r.accuracy;
+      deltaSum += rowDelta(r).total;
     }
     return {
       count: scoped.length,
       byRole,
       totalSum,
       avgTotal: scoped.length ? Math.round(totalSum / scoped.length) : 0,
+      avgDelta: scoped.length ? Math.round(deltaSum / scoped.length) : 0,
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, activeGuild]);
 
   // 직업별 인원 통계 (인원 많은 순)
@@ -328,7 +340,21 @@ export default function UsersClient({
       .map(([job, count]) => ({ job, count }))
       .sort((a, b) => b.count - a.count);
   }, [rows]);
-  const jobMax = jobStats[0]?.count ?? 1;
+  // 직업 분포(상위 4 + 그 외) — KPI 미니바
+  const jobDist = useMemo(() => {
+    const total = rows.length || 1;
+    const top = jobStats.slice(0, 4).map((j) => ({
+      label: shortJob(j.job),
+      count: j.count,
+    }));
+    const rest = jobStats.slice(4).reduce((s, j) => s + j.count, 0);
+    const arr = rest > 0 ? [...top, { label: "그 외", count: rest }] : top;
+    return arr.map((x, i) => ({
+      ...x,
+      pct: (x.count / total) * 100,
+      color: JOB_COLORS[i] ?? "#5a6472",
+    }));
+  }, [jobStats, rows.length]);
 
   const dirtyIds = useMemo(() => {
     const ids: number[] = [];
@@ -534,51 +560,100 @@ export default function UsersClient({
 
   return (
     <section>
-      {/* 요약 대시보드 */}
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <StatCard label="총 길드원" value={`${summary.count}명`} tone="sky" />
-        <StatCard
-          label="군 구성"
-          value={guilds.map((g) => rows.filter((r) => r.guildId === g.id).length).join(" · ")}
-          sub={guilds.map((g) => `${g.order}군`).join(" · ")}
-        />
-        <StatCard
-          label="권한"
-          value={`관리자 ${summary.byRole.ADMIN} · 운영진 ${summary.byRole.COMMANDER}`}
-          sub={`길드원 ${summary.byRole.MEMBER}명`}
-        />
-        <StatCard
-          label="평균 3대"
-          value={summary.avgTotal.toLocaleString()}
-          sub={`총합 ${summary.totalSum.toLocaleString()}`}
-          tone="amber"
-        />
-      </div>
-
-      {/* 직업별 인원 통계 */}
-      <div className="mb-4 rounded-lg border border-neutral-200 bg-white p-4">
-        <div className="mb-2.5 flex items-center gap-2">
-          <p className="text-sm font-semibold text-neutral-700">직업별 인원</p>
-          <span className="text-xs text-neutral-400">{jobStats.length}개 직업</span>
-        </div>
-        <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-          {jobStats.map((j) => (
-            <div key={j.job} className="flex items-center gap-2">
-              <span className="w-24 shrink-0 truncate text-xs text-neutral-600">
-                {j.job}
-              </span>
-              <div className="relative h-4 flex-1 overflow-hidden rounded bg-neutral-100">
-                <div
-                  className="h-full rounded bg-[#f3b63c]/75"
-                  style={{ width: `${Math.round((j.count / jobMax) * 100)}%` }}
+      {/* 요약 KPI */}
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {/* 전체 길드원 */}
+        <KpiTile
+          accent="#f3b63c"
+          label="전체 길드원"
+          icon="M9 11a3.4 3.4 0 100-6.8 3.4 3.4 0 000 6.8zM15.5 21c0-3.3-2.9-5-6.5-5s-6.5 1.7-6.5 5M16 11a3 3 0 100-6M21.5 21c0-2.8-1.9-4.4-4.6-4.8"
+        >
+          <p className="vc-num text-[26px] font-bold leading-none">
+            {summary.count}
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {guilds.map((g) => (
+              <span
+                key={g.id}
+                className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[11px] font-bold"
+              >
+                <span
+                  className="mr-1.5 inline-block h-[7px] w-[7px] rounded-full"
+                  style={{ background: guildDot(g.order) }}
                 />
-              </div>
-              <span className="w-10 shrink-0 text-right text-xs font-semibold tabular-nums text-neutral-700">
-                {j.count}명
+                {g.order}군 {rows.filter((r) => r.guildId === g.id).length}
               </span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </KpiTile>
+
+        {/* 평균 3대 스탯 */}
+        <KpiTile
+          accent="#5a93ff"
+          label="평균 3대 스탯"
+          icon="M3 20V9m5 11V4m5 16v-8m5 8V7"
+        >
+          <p className="vc-num text-[26px] font-bold leading-none">
+            {summary.avgTotal.toLocaleString()}
+          </p>
+          <p className="mt-2 text-[11.5px] text-neutral-400">
+            {summary.avgDelta !== 0 && (
+              <span
+                className={`vc-num font-bold ${summary.avgDelta > 0 ? "text-red-500" : "text-blue-500"}`}
+              >
+                {summary.avgDelta > 0 ? "▲" : "▼"}{" "}
+                {Math.abs(summary.avgDelta).toLocaleString()}{" "}
+              </span>
+            )}
+            전월 대비
+          </p>
+        </KpiTile>
+
+        {/* 평균 출석율 */}
+        <KpiTile
+          accent="#36d39a"
+          label="평균 출석율"
+          icon="M20 6L9 17l-5-5"
+        >
+          <p className="vc-num text-[26px] font-bold leading-none">
+            {Math.round(avgAttendance * 100)}
+            <span className="text-base text-neutral-400">%</span>
+          </p>
+          <p className="mt-2 text-[11.5px] text-neutral-400">
+            전체 주차 평균 출석
+          </p>
+        </KpiTile>
+
+        {/* 직업 분포 */}
+        <KpiTile
+          accent="#9b8cff"
+          label="직업 분포"
+          icon="M12 2l4 4-4 4-4-4zM4 12l4 4-4 4M20 12l-4 4 4 4M12 10v12"
+        >
+          <div className="mt-1 flex h-2.5 gap-0.5 overflow-hidden rounded">
+            {jobDist.map((j) => (
+              <span
+                key={j.label}
+                className="block h-full"
+                style={{ width: `${j.pct}%`, background: j.color }}
+              />
+            ))}
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1">
+            {jobDist.map((j) => (
+              <span
+                key={j.label}
+                className="flex items-center text-[11px] text-neutral-500"
+              >
+                <span
+                  className="mr-1.5 inline-block h-[7px] w-[7px] rounded-full"
+                  style={{ background: j.color }}
+                />
+                {j.label}
+              </span>
+            ))}
+          </div>
+        </KpiTile>
       </div>
 
       {isManager && (
@@ -1140,28 +1215,38 @@ function AddMemberModal({
 
 /* ---------- 작은 컴포넌트/스타일 ---------- */
 
-function StatCard({
+function KpiTile({
   label,
-  value,
-  sub,
-  tone = "neutral",
+  icon,
+  accent,
+  children,
 }: {
   label: string;
-  value: string;
-  sub?: string;
-  tone?: "neutral" | "sky" | "amber";
+  icon: string;
+  accent: string;
+  children: React.ReactNode;
 }) {
-  const accent =
-    tone === "sky" ? "#f3b63c" : tone === "amber" ? "#5a93ff" : "#5a6472";
   return (
-    <div className="relative overflow-hidden rounded-xl border border-neutral-200 bg-white px-4 py-3.5">
+    <div className="relative overflow-hidden rounded-xl border border-neutral-200 bg-white px-4 py-4">
       <span
         className="absolute inset-y-0 left-0 w-[3px]"
         style={{ background: accent, opacity: 0.9 }}
       />
-      <p className="text-xs font-semibold text-neutral-500">{label}</p>
-      <p className="mt-1 text-xl font-bold text-neutral-900">{value}</p>
-      {sub && <p className="mt-0.5 text-[11px] text-neutral-400">{sub}</p>}
+      <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={accent}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-[15px] w-[15px]"
+        >
+          <path d={icon} />
+        </svg>
+        {label}
+      </div>
+      <div className="mt-2.5">{children}</div>
     </div>
   );
 }

@@ -24,15 +24,36 @@ export default async function UsersPage() {
   // 이번 달(1일 기준) 스냅샷 보장 후 전월 대비 증감 계산
   await ensureMonthlySnapshot();
 
-  const [members, guilds, bosses, baseMap] = await Promise.all([
-    prisma.member.findMany({
-      include: { guild: true },
-      orderBy: [{ role: "desc" }, { name: "asc" }],
-    }),
-    prisma.guild.findMany({ orderBy: { order: "asc" } }),
-    prisma.bossMonster.findMany({ orderBy: { sortOrder: "asc" } }),
-    getStatBaseline(),
-  ]);
+  const [members, guilds, bosses, baseMap, weeks, attRecords] =
+    await Promise.all([
+      prisma.member.findMany({
+        include: { guild: true },
+        orderBy: [{ role: "desc" }, { name: "asc" }],
+      }),
+      prisma.guild.findMany({ orderBy: { order: "asc" } }),
+      prisma.bossMonster.findMany({ orderBy: { sortOrder: "asc" } }),
+      getStatBaseline(),
+      prisma.week.findMany({ select: { id: true } }),
+      prisma.attendanceRecord.findMany({
+        where: { count: { gt: 0 } },
+        select: { memberId: true, weekId: true },
+      }),
+    ]);
+
+  // 평균 출석율 = 멤버별(출석한 주차 수 / 전체 주차 수) 평균
+  const totalWeeks = weeks.length;
+  const attendedWeeks = new Map<number, Set<number>>();
+  for (const r of attRecords) {
+    if (!attendedWeeks.has(r.memberId)) attendedWeeks.set(r.memberId, new Set());
+    attendedWeeks.get(r.memberId)!.add(r.weekId);
+  }
+  const avgAttendance =
+    totalWeeks > 0 && members.length > 0
+      ? members.reduce(
+          (s, m) => s + (attendedWeeks.get(m.id)?.size ?? 0) / totalWeeks,
+          0
+        ) / members.length
+      : 0;
 
   // 전월 말일 기준선(멤버별). 클라이언트에서 현재 입력값과 비교해 증감을 실시간 계산.
   const baseline: BaselineMap = {};
@@ -72,6 +93,7 @@ export default async function UsersPage() {
       guilds={guildOpts}
       bosses={bossOpts}
       baseline={baseline}
+      avgAttendance={avgAttendance}
       myRole={(me?.role ?? "MEMBER") as MemberRow["role"]}
     />
   );
