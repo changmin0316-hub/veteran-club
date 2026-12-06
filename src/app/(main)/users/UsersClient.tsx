@@ -148,14 +148,14 @@ export default function UsersClient({
   guilds,
   bosses,
   baseline,
-  avgAttendance = 0,
+  attendanceRates = {},
   myRole,
 }: {
   initialRows: MemberRow[];
   guilds: GuildOpt[];
   bosses: BossOpt[];
   baseline: BaselineMap;
-  avgAttendance?: number;
+  attendanceRates?: Record<number, number>;
   myRole: RoleValue;
 }) {
   const isAdmin = myRole === "ADMIN";
@@ -332,10 +332,12 @@ export default function UsersClient({
     const byRole = { ADMIN: 0, COMMANDER: 0, MEMBER: 0 } as Record<RoleValue, number>;
     let totalSum = 0;
     let deltaSum = 0;
+    let attendSum = 0;
     for (const r of scoped) {
       byRole[r.role] = (byRole[r.role] ?? 0) + 1;
       totalSum += r.attack + r.defense + r.accuracy;
       deltaSum += rowDelta(r).total;
+      attendSum += attendanceRates[r.id] ?? 0;
     }
     return {
       count: scoped.length,
@@ -343,26 +345,18 @@ export default function UsersClient({
       totalSum,
       avgTotal: scoped.length ? Math.round(totalSum / scoped.length) : 0,
       avgDelta: scoped.length ? Math.round(deltaSum / scoped.length) : 0,
+      avgAttendance: scoped.length ? attendSum / scoped.length : 0,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, activeGuild]);
 
-  // 직업별 인원 통계 (인원 많은 순)
-  const jobStats = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const r of rows) {
-      const j = r.job?.trim() || "미지정";
-      m.set(j, (m.get(j) ?? 0) + 1);
-    }
-    return [...m.entries()]
-      .map(([job, count]) => ({ job, count }))
-      .sort((a, b) => b.count - a.count);
-  }, [rows]);
-  // 직업 분포 — 약칭(표시명) 기준으로 묶어 전체 클래스 표시 (KPI 미니바)
+  // 직업 분포 — 선택한 군 기준, 약칭(표시명)으로 묶어 전체 클래스 표시 (KPI 미니바)
   const jobDist = useMemo(() => {
-    const total = rows.length || 1;
+    const scoped =
+      activeGuild === "all" ? rows : rows.filter((r) => r.guildId === activeGuild);
+    const total = scoped.length || 1;
     const m = new Map<string, number>();
-    for (const r of rows) {
+    for (const r of scoped) {
       const label = shortJob(r.job?.trim() || "미지정");
       m.set(label, (m.get(label) ?? 0) + 1);
     }
@@ -374,7 +368,7 @@ export default function UsersClient({
         pct: (x.count / total) * 100,
         color: JOB_COLORS[i % JOB_COLORS.length],
       }));
-  }, [rows]);
+  }, [rows, activeGuild]);
 
   const dirtyIds = useMemo(() => {
     const ids: number[] = [];
@@ -636,11 +630,13 @@ export default function UsersClient({
           icon="M20 6L9 17l-5-5"
         >
           <p className="vc-num text-[26px] font-bold leading-none">
-            {Math.round(avgAttendance * 100)}
+            {Math.round(summary.avgAttendance * 100)}
             <span className="text-base text-neutral-400">%</span>
           </p>
           <p className="mt-2 text-[11.5px] text-neutral-400">
-            전체 주차 평균 출석
+            {activeGuild === "all"
+              ? "전체 주차 평균 출석"
+              : `${guilds.find((g) => g.id === activeGuild)?.order ?? ""}군 · 전체 주차 평균`}
           </p>
         </KpiTile>
 

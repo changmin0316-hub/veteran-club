@@ -47,13 +47,12 @@ export default async function UsersPage() {
     if (!attendedWeeks.has(r.memberId)) attendedWeeks.set(r.memberId, new Set());
     attendedWeeks.get(r.memberId)!.add(r.weekId);
   }
-  const avgAttendance =
-    totalWeeks > 0 && members.length > 0
-      ? members.reduce(
-          (s, m) => s + (attendedWeeks.get(m.id)?.size ?? 0) / totalWeeks,
-          0
-        ) / members.length
-      : 0;
+  // 멤버별 출석율(출석 주차/전체 주차) — 군 필터에 맞춰 클라이언트에서 평균
+  const attendanceRates: Record<number, number> = {};
+  for (const m of members) {
+    attendanceRates[m.id] =
+      totalWeeks > 0 ? (attendedWeeks.get(m.id)?.size ?? 0) / totalWeeks : 0;
+  }
 
   // 전월 말일 기준선(멤버별). 클라이언트에서 현재 입력값과 비교해 증감을 실시간 계산.
   const baseline: BaselineMap = {};
@@ -93,7 +92,7 @@ export default async function UsersPage() {
       guilds={guildOpts}
       bosses={bossOpts}
       baseline={baseline}
-      avgAttendance={avgAttendance}
+      attendanceRates={attendanceRates}
       myRole={(me?.role ?? "MEMBER") as MemberRow["role"]}
     />
   );
