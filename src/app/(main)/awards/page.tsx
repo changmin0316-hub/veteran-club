@@ -22,7 +22,15 @@ export default async function AwardsPage() {
       where: { winnerId: { not: null } },
       include: {
         item: true,
-        event: { select: { id: true, name: true, createdAt: true } },
+        event: {
+          select: {
+            id: true,
+            name: true,
+            createdAt: true,
+            weekId: true,
+            week: { select: { number: true, name: true } },
+          },
+        },
         winner: { select: { id: true, name: true, guildId: true } },
       },
       orderBy: { id: "desc" },
@@ -90,6 +98,10 @@ export default async function AwardsPage() {
       rarity: a.item.rarity,
       eventName: a.event.name,
       eventDate: a.event.createdAt.toISOString(),
+      weekId: a.event.weekId,
+      weekLabel: a.event.week
+        ? a.event.week.name ?? `${a.event.week.number}주차`
+        : null,
       winnerId: a.winner!.id,
       winnerName: a.winner!.name,
       winnerGuildId: a.winner!.guildId,

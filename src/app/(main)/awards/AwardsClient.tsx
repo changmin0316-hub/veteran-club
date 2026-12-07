@@ -27,6 +27,8 @@ export interface Award {
   rarity: string;
   eventName: string;
   eventDate: string;
+  weekId: number | null;
+  weekLabel: string | null;
   winnerId: number;
   winnerName: string;
   winnerGuildId: number | null;
@@ -347,28 +349,34 @@ export default function AwardsClient({
     );
   }, [awards, guildId, category, search]);
 
-  // 길드원별 그룹 (낙찰 수 내림차순)
-  const byMember = useMemo(() => {
-    const map = new Map<
-      number,
-      { name: string; guildId: number | null; items: Award[] }
-    >();
+  // 주차별 그룹 (최근 주차 먼저). 주차 미연동 이벤트는 이벤트명으로 묶음.
+  const byWeek = useMemo(() => {
+    type Grp = {
+      key: string;
+      label: string;
+      latest: number; // 정렬용(최근 일시)
+      items: Award[];
+    };
+    const map = new Map<string, Grp>();
     for (const a of filtered) {
-      if (!map.has(a.winnerId))
-        map.set(a.winnerId, {
-          name: a.winnerName,
-          guildId: a.winnerGuildId,
-          items: [],
-        });
-      map.get(a.winnerId)!.items.push(a);
+      const key = a.weekId != null ? `w:${a.weekId}` : `e:${a.eventName}`;
+      const label = a.weekLabel ?? a.eventName;
+      const t = new Date(a.eventDate).getTime();
+      if (!map.has(key)) map.set(key, { key, label, latest: t, items: [] });
+      const g = map.get(key)!;
+      g.items.push(a);
+      if (t > g.latest) g.latest = t;
     }
-    return [...map.values()].sort((a, b) => b.items.length - a.items.length);
-  }, [filtered]);
-
-  const catCount = useMemo(() => {
-    const m: Record<string, number> = {};
-    for (const a of filtered) m[a.category] = (m[a.category] ?? 0) + 1;
-    return m;
+    // 그룹 내부: 이벤트(최근순) → 카테고리 → 아이템명
+    for (const g of map.values()) {
+      g.items.sort(
+        (a, b) =>
+          new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime() ||
+          a.category.localeCompare(b.category) ||
+          a.itemName.localeCompare(b.itemName)
+      );
+    }
+    return [...map.values()].sort((a, b) => b.latest - a.latest);
   }, [filtered]);
 
   const guildName = (gid: number | null) =>
@@ -389,30 +397,8 @@ export default function AwardsClient({
         </Tab>
       </div>
 
-      {/* 요약 */}
-      {view === "items" ? (
-        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Card label="총 낙찰" value={`${filtered.length}건`} tone="sky" />
-          <Card label="낙찰 인원" value={`${byMember.length}명`} />
-          <Card
-            label="카테고리"
-            value={`${Object.keys(catCount).length}종`}
-            sub={
-              Object.entries(catCount)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, 2)
-                .map(([c, n]) => `${c} ${n}`)
-                .join(" · ") || "-"
-            }
-          />
-          <Card
-            label="최다 낙찰"
-            value={byMember[0]?.name ?? "-"}
-            sub={byMember[0] ? `${byMember[0].items.length}건` : undefined}
-            tone="amber"
-          />
-        </div>
-      ) : view === "pay" ? (
+      {/* 요약 (분배금/기부·지급 탭만 — 낙찰 아이템은 주차별 대시보드로 대체) */}
+      {view === "pay" ? (
         <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Card label="총 분배금" value={`${payTotal.toLocaleString()}원`} tone="sky" />
           <Card label="수령 인원" value={`${payFiltered.length}명`} />
@@ -427,14 +413,14 @@ export default function AwardsClient({
             tone="amber"
           />
         </div>
-      ) : (
+      ) : view === "gift" ? (
         <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Card label="📥 총 기부 수량" value={`${donateTotal.toLocaleString()}개`} tone="sky" />
           <Card label="📥 기부 품목" value={`${donateByItem.length}종`} tone="sky" />
           <Card label="📤 총 지급 수량" value={`${payoutTotal.toLocaleString()}개`} tone="emerald" />
           <Card label="📤 지급 품목" value={`${payoutByItem.length}종`} tone="emerald" />
         </div>
-      )}
+      ) : null}
 
       {/* 필터 */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -516,59 +502,82 @@ export default function AwardsClient({
           </div>
         ))}
 
-      {/* 길드원별 낙찰 내역 */}
+      {/* 주차별 낙찰 현황 (대시보드) */}
       {view === "items" &&
-        (byMember.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
-          낙찰 내역이 없습니다.
-        </div>
-      ) : (
-        <div className="grid gap-3">
-          {byMember.map((m) => (
-            <div
-              key={m.name}
-              className="rounded-lg border border-neutral-200 bg-white p-4"
-            >
-              <div className="mb-2 flex items-center gap-2">
-                <span className="font-semibold">{m.name}</span>
-                <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-500">
-                  {guildName(m.guildId)}
-                </span>
-                <span className="ml-auto rounded bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700">
-                  낙찰 {m.items.length}건
-                </span>
-              </div>
-              <div className="overflow-hidden rounded border border-neutral-100">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-neutral-50 text-neutral-500">
-                      <th className="px-3 py-1.5 text-left font-medium">아이템</th>
-                      <th className="px-3 py-1.5 text-left font-medium">카테고리</th>
-                      <th className="px-3 py-1.5 text-left font-medium">이벤트</th>
-                      <th className="px-3 py-1.5 text-right font-medium">일시</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {m.items.map((a) => (
-                      <tr key={a.eventItemId} className="border-t border-neutral-50">
-                        <td className="px-3 py-1.5 font-medium">{a.itemName}</td>
-                        <td className="px-3 py-1.5">
-                          <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
-                            {a.category}
-                          </span>
-                        </td>
-                        <td className="px-3 py-1.5 text-neutral-500">{a.eventName}</td>
-                        <td className="px-3 py-1.5 text-right text-xs text-neutral-400">
-                          {new Date(a.eventDate).toLocaleDateString("ko-KR")}
-                        </td>
-                      </tr>
+        (byWeek.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
+            낙찰 내역이 없습니다.
+          </div>
+        ) : (
+          <div className="grid gap-3">
+            {byWeek.map((g) => {
+              // 군별 낙찰 수 (헤더 요약용)
+              const perGuild = guilds
+                .map((gd) => ({
+                  order: gd.order,
+                  count: g.items.filter((a) => a.winnerGuildId === gd.id).length,
+                }))
+                .filter((x) => x.count > 0);
+              return (
+                <div
+                  key={g.key}
+                  className="overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                >
+                  <div className="flex flex-wrap items-center gap-2 border-l-4 border-amber-400 bg-neutral-50 px-4 py-2.5">
+                    <span className="text-sm font-bold text-neutral-800">
+                      {g.label}
+                    </span>
+                    {perGuild.map((x) => (
+                      <span
+                        key={x.order}
+                        className="rounded bg-neutral-200/60 px-1.5 py-0.5 text-[11px] font-medium text-neutral-600"
+                      >
+                        {x.order}군 {x.count}
+                      </span>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ))}
-        </div>
+                    <span className="vc-num ml-auto rounded bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                      낙찰 {g.items.length}건
+                    </span>
+                  </div>
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-neutral-100 bg-neutral-50/50 text-neutral-500">
+                        <th className="px-3 py-1.5 text-left font-medium">아이템</th>
+                        <th className="px-3 py-1.5 text-left font-medium">카테고리</th>
+                        <th className="px-3 py-1.5 text-left font-medium">낙찰자</th>
+                        <th className="px-3 py-1.5 text-left font-medium">소속</th>
+                        <th className="px-3 py-1.5 text-right font-medium">일시</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {g.items.map((a) => (
+                        <tr
+                          key={a.eventItemId}
+                          className="border-t border-neutral-50 hover:bg-neutral-50"
+                        >
+                          <td className="px-3 py-1.5 font-medium">{a.itemName}</td>
+                          <td className="px-3 py-1.5">
+                            <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+                              {a.category}
+                            </span>
+                          </td>
+                          <td className="px-3 py-1.5 font-medium text-amber-700">
+                            {a.winnerName}
+                          </td>
+                          <td className="px-3 py-1.5 text-neutral-500">
+                            {guildName(a.winnerGuildId)}
+                          </td>
+                          <td className="vc-num px-3 py-1.5 text-right text-xs text-neutral-400">
+                            {new Date(a.eventDate).toLocaleDateString("ko-KR")}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })}
+          </div>
         ))}
 
       {/* 기부/지급 통계 (통합) */}
