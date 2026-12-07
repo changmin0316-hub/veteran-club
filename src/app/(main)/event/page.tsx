@@ -27,6 +27,9 @@ export default async function EventPage() {
     weekName: e.week?.name ?? (e.week ? `${e.week.number}주차` : null),
     guildId: e.guildId,
     guildName: e.guild?.name ?? null,
+    limitHigh: e.limitHigh,
+    limitMid: e.limitMid,
+    limitLow: e.limitLow,
     itemCount: e._count.items,
     createdAt: e.createdAt.toISOString(),
   }));

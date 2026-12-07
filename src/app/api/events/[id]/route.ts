@@ -17,6 +17,9 @@ const updateSchema = z.object({
   active: z.boolean().optional(),
   weekId: z.number().int().positive().nullable().optional(),
   guildId: z.number().int().positive().nullable().optional(),
+  limitHigh: z.number().int().min(0).max(99).optional(),
+  limitMid: z.number().int().min(0).max(99).optional(),
+  limitLow: z.number().int().min(0).max(99).optional(),
 });
 
 export async function PATCH(

@@ -33,7 +33,13 @@ interface ResultItem {
   rarity: string;
   basePrice: number;
   winnerId: number | null;
+  byRandom: boolean; // 랜덤 주사위로 낙찰됐는지 (랜덤 한도 집계용)
   bidders: Bidder[];
+}
+interface Limits {
+  high: number; // 출석율 70%↑ 1인 한도
+  mid: number; // 40~70%
+  low: number; // 40%↓
 }
 
 export default function RequestClient({
@@ -52,6 +58,7 @@ export default function RequestClient({
   );
   const [guildId, setGuildId] = useState<number | "all">("all");
   const [items, setItems] = useState<ResultItem[]>([]);
+  const [limits, setLimits] = useState<Limits>({ high: 3, mid: 2, low: 1 });
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -66,6 +73,7 @@ export default function RequestClient({
       const res = await fetch(`/api/events/${eventId}/results`);
       const d = await res.json();
       setItems(d.items ?? []);
+      if (d.limits) setLimits(d.limits);
     } finally {
       setLoading(false);
     }
@@ -80,20 +88,26 @@ export default function RequestClient({
     window.setTimeout(() => setMsg(null), 3000);
   }
 
-  async function award(eventItemId: number, winnerId: number | null) {
+  async function award(
+    eventItemId: number,
+    winnerId: number | null,
+    byRandom = false
+  ) {
     if (!eventId) return;
     setBusy(true);
     try {
       const res = await fetch(`/api/events/${eventId}/award`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventItemId, winnerId }),
+        body: JSON.stringify({ eventItemId, winnerId, byRandom }),
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.message ?? "낙찰 실패");
       setItems((its) =>
         its.map((it) =>
-          it.eventItemId === eventItemId ? { ...it, winnerId } : it
+          it.eventItemId === eventItemId
+            ? { ...it, winnerId, byRandom: winnerId === null ? false : byRandom }
+            : it
         )
       );
       flash(winnerId ? "낙찰 처리되었습니다." : "낙찰이 취소되었습니다.");
@@ -103,6 +117,13 @@ export default function RequestClient({
       setBusy(false);
     }
   }
+
+  // 출석율(0~1)로 해당 구간의 1인 랜덤 낙찰 한도 반환
+  const tierLimit = useCallback(
+    (rate: number) =>
+      rate >= 0.7 ? limits.high : rate >= 0.4 ? limits.mid : limits.low,
+    [limits]
+  );
 
   // 관리자: 신청자 강제 추가
   async function addBidder(eventItemId: number, memberId: number) {
@@ -148,15 +169,42 @@ export default function RequestClient({
     }
   }
 
-  // 입찰자 전체 리스트에서 한 명 랜덤 선택 후 낙찰
+  // 랜덤 낙찰: 출석 구간별 한도(랜덤 낙찰분만 집계) 내 후보 중 출석율 가중 추첨
   async function randomAward(it: ResultItem) {
     if (it.bidders.length === 0) {
       flash("신청자가 없습니다.");
       return;
     }
-    const pick = it.bidders[Math.floor(Math.random() * it.bidders.length)];
-    await award(it.eventItemId, pick.memberId);
-    flash(`🎲 랜덤 낙찰: ${pick.name}`);
+    // 이 이벤트에서 각 길드원이 랜덤으로 낙찰받은 개수 (수동 낙찰은 미집계)
+    const randomWins = new Map<number, number>();
+    for (const x of items) {
+      if (x.winnerId != null && x.byRandom) {
+        randomWins.set(x.winnerId, (randomWins.get(x.winnerId) ?? 0) + 1);
+      }
+    }
+    // 한도 미도달 후보만
+    const eligible = it.bidders.filter(
+      (b) => (randomWins.get(b.memberId) ?? 0) < tierLimit(b.attendanceRate)
+    );
+    if (eligible.length === 0) {
+      flash("모든 신청자가 출석 구간별 랜덤 낙찰 한도에 도달했습니다.");
+      return;
+    }
+    // 출석율 가중 추첨: weight = 20 + 출석율(%)
+    const weights = eligible.map((b) => 20 + b.attendanceRate * 100);
+    const total = weights.reduce((s, w) => s + w, 0);
+    let r = Math.random() * total;
+    let idx = 0;
+    for (let i = 0; i < eligible.length; i++) {
+      r -= weights[i];
+      if (r <= 0) {
+        idx = i;
+        break;
+      }
+    }
+    const pick = eligible[idx];
+    await award(it.eventItemId, pick.memberId, true);
+    flash(`🎲 랜덤 낙찰: ${pick.name} (출석 ${Math.round(pick.attendanceRate * 100)}%)`);
   }
 
   const guildName = (gid: number | null) =>
@@ -183,6 +231,14 @@ export default function RequestClient({
           ))}
         </select>
         <div className="flex-1" />
+        {isAdmin && (
+          <span
+            className="vc-num rounded border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs text-neutral-500"
+            title="출석율 구간별 랜덤 낙찰 한도 (수동 낙찰은 제한 없음) · 분배등록에서 수정"
+          >
+            🎲 한도 70%↑ {limits.high} · 40~70% {limits.mid} · 40%↓ {limits.low}
+          </span>
+        )}
         <span className="text-sm text-neutral-400">
           총 신청 {totalBids} · 낙찰 {awarded}/{items.length}
         </span>

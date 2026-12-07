@@ -283,6 +283,10 @@ model Event {
   active    Boolean  @default(true)
   weekId    Int?
   guildId   Int? // 대상 군(1군/2군/…). null = 전체 공용
+  // 출석율 구간별 랜덤 낙찰 한도(1인당, 해당 이벤트 기준). 수동 낙찰은 제한 없음.
+  limitHigh Int      @default(3) // 출석율 70% 이상
+  limitMid  Int      @default(2) // 출석율 40~70%
+  limitLow  Int      @default(1) // 출석율 40% 미만
   createdAt DateTime @default(now())
 
   week  Week?       @relation(fields: [weekId], references: [id])
@@ -307,10 +311,11 @@ model Item {
 
 /// 이벤트에 등록된 입찰 대상 아이템 (공용입찰 목록)
 model EventItem {
-  id       Int  @id @default(autoincrement())
+  id       Int     @id @default(autoincrement())
   eventId  Int
   itemId   Int
   winnerId Int? // 낙찰자(길드원)
+  byRandom Boolean @default(false) // 랜덤 주사위로 낙찰됐는지(랜덤 한도 집계용). 수동=false
 
   event  Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
   item   Item    @relation(fields: [itemId], references: [id], onDelete: Cascade)

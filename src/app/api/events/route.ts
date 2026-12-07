@@ -29,6 +29,9 @@ const createSchema = z.object({
   name: z.string().trim().min(1, "이벤트 이름을 입력하세요.").max(100),
   weekId: z.number().int().positive().nullable().optional(),
   guildId: z.number().int().positive().nullable().optional(),
+  limitHigh: z.number().int().min(0).max(99).optional(),
+  limitMid: z.number().int().min(0).max(99).optional(),
+  limitLow: z.number().int().min(0).max(99).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -52,6 +55,9 @@ export async function POST(req: NextRequest) {
       weekId: parsed.data.weekId ?? null,
       guildId: parsed.data.guildId ?? null,
       active: true,
+      ...(parsed.data.limitHigh !== undefined && { limitHigh: parsed.data.limitHigh }),
+      ...(parsed.data.limitMid !== undefined && { limitMid: parsed.data.limitMid }),
+      ...(parsed.data.limitLow !== undefined && { limitLow: parsed.data.limitLow }),
     },
     include: { _count: { select: { items: true } }, week: true, guild: true },
   });

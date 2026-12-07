@@ -21,6 +21,11 @@ export async function GET(
   const { id } = await params;
   const eventId = Number(id);
 
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: { limitHigh: true, limitMid: true, limitLow: true },
+  });
+
   const items = await prisma.eventItem.findMany({
     where: { eventId },
     orderBy: { id: "asc" },
@@ -68,12 +73,18 @@ export async function GET(
     totalWeeks > 0 ? (attendedWeeks.get(memberId)?.size ?? 0) / totalWeeks : 0;
 
   return NextResponse.json({
+    limits: {
+      high: event?.limitHigh ?? 3,
+      mid: event?.limitMid ?? 2,
+      low: event?.limitLow ?? 1,
+    },
     items: items.map((ei) => ({
       eventItemId: ei.id,
       itemName: ei.item.name,
       rarity: ei.item.rarity,
       basePrice: ei.item.basePrice,
       winnerId: ei.winnerId,
+      byRandom: ei.byRandom,
       bidders: ei.bids.map((b) => ({
         memberId: b.member.id,
         name: b.member.name,

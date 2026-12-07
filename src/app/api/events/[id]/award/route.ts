@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 const schema = z.object({
   eventItemId: z.number().int().positive(),
   winnerId: z.number().int().positive().nullable(),
+  byRandom: z.boolean().optional(), // 랜덤 주사위 낙찰이면 true (랜덤 한도 집계용)
 });
 
 // 아이템 낙찰자 지정/해제
@@ -55,7 +56,11 @@ export async function POST(
 
   await prisma.eventItem.update({
     where: { id: ei.id },
-    data: { winnerId: parsed.data.winnerId },
+    // 낙찰자 지정 시에만 byRandom 반영(수동=false). 해제 시 false로 초기화.
+    data: {
+      winnerId: parsed.data.winnerId,
+      byRandom: parsed.data.winnerId === null ? false : parsed.data.byRandom ?? false,
+    },
   });
 
   const item = await prisma.item.findUnique({ where: { id: ei.itemId }, select: { name: true } });

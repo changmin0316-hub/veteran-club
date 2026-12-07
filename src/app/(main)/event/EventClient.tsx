@@ -36,6 +36,9 @@ export interface EventRow {
   weekName: string | null;
   guildId: number | null;
   guildName: string | null;
+  limitHigh: number; // 출석율 70%↑ 랜덤 낙찰 한도
+  limitMid: number; // 출석율 40~70%
+  limitLow: number; // 출석율 40%↓
   itemCount: number;
   createdAt: string;
 }
@@ -62,6 +65,9 @@ export default function EventClient({
   const [name, setName] = useState("");
   const [weekId, setWeekId] = useState<string>("");
   const [guildId, setGuildId] = useState<string>("");
+  const [limHigh, setLimHigh] = useState("3");
+  const [limMid, setLimMid] = useState("2");
+  const [limLow, setLimLow] = useState("1");
   const guildLabel = (id: number | null) => {
     const g = guilds.find((x) => x.id === id);
     return g ? `${g.order}군` : "전체";
@@ -86,6 +92,9 @@ export default function EventClient({
           name: name.trim(),
           weekId: weekId ? Number(weekId) : null,
           guildId: guildId ? Number(guildId) : null,
+          limitHigh: Math.max(0, Number(limHigh) || 0),
+          limitMid: Math.max(0, Number(limMid) || 0),
+          limitLow: Math.max(0, Number(limLow) || 0),
         }),
       });
       const d = await res.json();
@@ -100,6 +109,9 @@ export default function EventClient({
           weekName: e.week?.name ?? (e.week ? `${e.week.number}주차` : null),
           guildId: e.guildId,
           guildName: e.guild?.name ?? null,
+          limitHigh: e.limitHigh,
+          limitMid: e.limitMid,
+          limitLow: e.limitLow,
           itemCount: e._count.items,
           createdAt: e.createdAt,
         },
@@ -199,6 +211,31 @@ export default function EventClient({
     }
   }
 
+  async function changeLimits(
+    row: EventRow,
+    next: { limitHigh: number; limitMid: number; limitLow: number }
+  ) {
+    const prev = {
+      limitHigh: row.limitHigh,
+      limitMid: row.limitMid,
+      limitLow: row.limitLow,
+    };
+    setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, ...next } : r)));
+    const res = await fetch(`/api/events/${row.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(next),
+    });
+    if (!res.ok) {
+      setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, ...prev } : r)));
+      flash("낙찰 한도 변경 실패");
+    } else {
+      flash(
+        `랜덤 낙찰 한도 저장: 70%↑ ${next.limitHigh} · 40~70% ${next.limitMid} · 40%↓ ${next.limitLow}`
+      );
+    }
+  }
+
   async function removeEvent(row: EventRow) {
     if (!confirm(`'${row.name}' 이벤트를 삭제할까요? 등록된 아이템/신청도 함께 삭제됩니다.`))
       return;
@@ -254,6 +291,20 @@ export default function EventClient({
             className="flex-1 rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none"
           />
         </div>
+
+        {/* 출석율 구간별 랜덤 낙찰 한도 (1인당, 수동 낙찰은 제한 없음) */}
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded border border-dashed border-neutral-200 bg-neutral-50 px-3 py-2">
+          <span className="text-xs font-semibold text-neutral-500">
+            🎲 랜덤 낙찰 한도 (1인당)
+          </span>
+          <LimitInput label="출석 70%↑" value={limHigh} onChange={setLimHigh} />
+          <LimitInput label="40~70%" value={limMid} onChange={setLimMid} />
+          <LimitInput label="40%↓" value={limLow} onChange={setLimLow} />
+          <span className="text-[11px] text-neutral-400">
+            * 수동 낙찰은 제한 없음
+          </span>
+        </div>
+
         <button
           onClick={createEvent}
           disabled={busy}
@@ -274,7 +325,7 @@ export default function EventClient({
         {rows.map((row) => (
           <div
             key={row.id}
-            className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3"
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3"
           >
             <button
               onClick={() => toggleActive(row)}
@@ -349,6 +400,8 @@ export default function EventClient({
               {row.weekId ? "출석필수" : "누구나"}
             </span>
 
+            <RowLimitEditor row={row} onSave={changeLimits} />
+
             <button
               onClick={() => setEditing(row)}
               className="shrink-0 rounded border border-neutral-300 bg-neutral-50 px-3 py-1.5 text-xs text-neutral-700 hover:bg-neutral-100"
@@ -383,6 +436,93 @@ export default function EventClient({
         />
       )}
     </section>
+  );
+}
+
+/* ---------- 낙찰 한도 입력(생성 폼) ---------- */
+function LimitInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <label className="flex items-center gap-1 text-xs text-neutral-500">
+      {label}
+      <input
+        type="number"
+        min={0}
+        max={99}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="vc-num w-12 rounded border border-neutral-300 px-2 py-1 text-center text-xs focus:border-sky-400 focus:outline-none"
+      />
+      개
+    </label>
+  );
+}
+
+/* ---------- 낙찰 한도 수정(이벤트 행) ---------- */
+function RowLimitEditor({
+  row,
+  onSave,
+}: {
+  row: EventRow;
+  onSave: (
+    row: EventRow,
+    next: { limitHigh: number; limitMid: number; limitLow: number }
+  ) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [h, setH] = useState(String(row.limitHigh));
+  const [m, setM] = useState(String(row.limitMid));
+  const [l, setL] = useState(String(row.limitLow));
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => {
+          setH(String(row.limitHigh));
+          setM(String(row.limitMid));
+          setL(String(row.limitLow));
+          setOpen(true);
+        }}
+        title="출석율 구간별 랜덤 낙찰 한도 (수동 낙찰은 제한 없음)"
+        className="vc-num shrink-0 rounded border border-neutral-200 bg-neutral-50 px-2 py-1.5 text-xs text-neutral-600 hover:bg-neutral-100"
+      >
+        🎲 {row.limitHigh}·{row.limitMid}·{row.limitLow}
+      </button>
+    );
+  }
+
+  return (
+    <span className="flex shrink-0 items-center gap-1 rounded border border-sky-200 bg-sky-50 px-2 py-1">
+      <LimitInput label="70%↑" value={h} onChange={setH} />
+      <LimitInput label="40~70%" value={m} onChange={setM} />
+      <LimitInput label="40%↓" value={l} onChange={setL} />
+      <button
+        onClick={() => {
+          onSave(row, {
+            limitHigh: Math.max(0, Number(h) || 0),
+            limitMid: Math.max(0, Number(m) || 0),
+            limitLow: Math.max(0, Number(l) || 0),
+          });
+          setOpen(false);
+        }}
+        className="rounded bg-sky-600 px-2 py-1 text-xs font-medium text-white hover:bg-sky-700"
+      >
+        저장
+      </button>
+      <button
+        onClick={() => setOpen(false)}
+        className="rounded px-1.5 py-1 text-xs text-neutral-400 hover:text-neutral-700"
+      >
+        취소
+      </button>
+    </span>
   );
 }
 
