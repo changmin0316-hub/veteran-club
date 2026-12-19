@@ -268,7 +268,7 @@ export default function RequestClient({
       )}
 
       {loading ? (
-        <div className="rounded-lg border border-neutral-200 bg-white py-10 text-center text-sm text-neutral-400">
+        <div className="rounded-2xl border border-neutral-200 bg-white py-10 text-center text-sm text-neutral-400">
           불러오는 중...
         </div>
       ) : items.length === 0 ? (
@@ -286,7 +286,7 @@ export default function RequestClient({
             return (
               <div
                 key={it.eventItemId}
-                className="rounded-lg border border-neutral-200 bg-white p-4"
+                className="rounded-2xl border border-neutral-200 bg-white p-4"
               >
                 <div className="mb-2 flex items-center justify-between">
                   <div className="flex items-center gap-2">

@@ -157,7 +157,7 @@ export default function ClosingClient({
       </div>
 
       {/* 추가 분배금 */}
-      <div className="mb-3 rounded-lg border border-neutral-200 bg-white p-3">
+      <div className="mb-3 rounded-2xl border border-neutral-200 bg-white p-3">
         <p className="mb-2 text-xs font-medium text-neutral-600">추가 분배금</p>
         <div className="flex flex-wrap items-end gap-2">
           <select
@@ -191,7 +191,7 @@ export default function ClosingClient({
           <button
             onClick={saveExtra}
             disabled={busy}
-            className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
           >
             변경
           </button>
@@ -223,13 +223,13 @@ export default function ClosingClient({
         <button
           onClick={saveExclusions}
           disabled={busy}
-          className="rounded bg-sky-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="rounded-lg bg-sky-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
         >
           저장
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">

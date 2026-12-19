@@ -232,7 +232,7 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-4">
+    <div className="rounded-2xl border border-neutral-200 bg-white p-4">
       <h3 className="mb-3 text-sm font-bold">{title}</h3>
       {children}
     </div>

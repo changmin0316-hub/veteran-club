@@ -256,7 +256,7 @@ export default function EventClient({
         길드원이 입찰 권한을 갖습니다.
       </p>
 
-      <div className="rounded-lg border border-neutral-200 bg-white p-3">
+      <div className="rounded-2xl border border-neutral-200 bg-white p-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <select
             value={guildId}
@@ -325,7 +325,7 @@ export default function EventClient({
         {rows.map((row) => (
           <div
             key={row.id}
-            className="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3"
+            className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3"
           >
             <button
               onClick={() => toggleActive(row)}
@@ -512,7 +512,7 @@ function RowLimitEditor({
           });
           setOpen(false);
         }}
-        className="rounded bg-sky-600 px-2 py-1 text-xs font-medium text-white hover:bg-sky-700"
+        className="rounded-lg bg-sky-600 px-2 py-1 text-xs font-medium text-white hover:bg-sky-700"
       >
         저장
       </button>
@@ -737,7 +737,7 @@ function ItemRegisterModal({
         <div className="border-t border-neutral-100 p-3 text-right">
           <button
             onClick={onClose}
-            className="rounded bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
+            className="rounded-lg bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
           >
             완료
           </button>

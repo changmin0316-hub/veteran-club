@@ -116,7 +116,7 @@ export default function BidClient({
       <h2 className="mb-3 text-base font-bold">진행중인 이벤트</h2>
 
       {/* 이벤트 선택 드롭다운 */}
-      <div className="rounded-lg border border-neutral-200 bg-white p-4">
+      <div className="rounded-2xl border border-neutral-200 bg-white p-4">
         <select
           value={view.eventId}
           onChange={(e) => selectEvent(Number(e.target.value))}
@@ -158,7 +158,7 @@ export default function BidClient({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
         <div className="border-b border-neutral-100 px-4 py-2 text-xs text-neutral-500">
           공용입찰
         </div>
@@ -217,7 +217,7 @@ export default function BidClient({
         <button
           onClick={apply}
           disabled={busy || loading || !dirty || !view.eligible}
-          className="rounded bg-sky-600 py-3 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="rounded-lg bg-sky-600 py-3 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
         >
           신청{dirty ? " *" : ""}
         </button>

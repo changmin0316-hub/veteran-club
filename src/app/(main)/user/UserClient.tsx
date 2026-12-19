@@ -185,7 +185,7 @@ export default function UserClient({
         </h2>
       </div>
 
-      <div className="grid gap-4 rounded-lg border border-neutral-200 bg-white p-5">
+      <div className="grid gap-4 rounded-2xl border border-neutral-200 bg-white p-5">
         <Field label={canEditName ? "캐릭터 이름 (로그인 ID)" : "캐릭터 이름"}>
           <input
             value={form.name}
@@ -391,7 +391,7 @@ export default function UserClient({
           <button
             onClick={save}
             disabled={busy}
-            className="rounded bg-sky-600 px-6 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded-lg bg-sky-600 px-6 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
           >
             {busy ? "저장 중..." : "저장"}
           </button>
@@ -483,7 +483,7 @@ function ImageSlot({
   onRemove: () => void;
 }) {
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-3">
+    <div className="rounded-2xl border border-neutral-200 bg-white p-3">
       <p className="mb-2 text-xs font-medium text-neutral-600">{label}</p>
       {value ? (
         <div className="group relative">

@@ -172,7 +172,7 @@ export default function SessionManager({
         {sessions.map((s) => (
           <div
             key={s.id}
-            className="rounded-lg border border-neutral-200 bg-white p-3"
+            className="rounded-2xl border border-neutral-200 bg-white p-3"
           >
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">
@@ -248,7 +248,7 @@ export default function SessionManager({
                   <button
                     onClick={() => saveEdit(s)}
                     disabled={busy}
-                    className="rounded bg-sky-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                    className="rounded-lg bg-sky-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
                   >
                     {busy ? "저장 중..." : "참석자 저장"}
                   </button>

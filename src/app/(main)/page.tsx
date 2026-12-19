@@ -28,7 +28,7 @@ export default async function ItemRequestPage() {
     return (
       <section>
         <h2 className="mb-3 text-base font-bold">진행중인 이벤트</h2>
-        <div className="rounded-lg border border-neutral-200 bg-white p-4 text-sm text-neutral-500">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-500">
           진행중인 이벤트가 없습니다.
         </div>
       </section>

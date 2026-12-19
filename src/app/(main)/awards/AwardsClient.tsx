@@ -635,7 +635,7 @@ export default function AwardsClient({
               <button
                 onClick={addDonation}
                 disabled={dBusy}
-                className="rounded bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                className="rounded-lg bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
               >
                 추가
               </button>
@@ -762,7 +762,7 @@ export default function AwardsClient({
               <button
                 onClick={addPayout}
                 disabled={pBusy}
-                className="rounded bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                className="rounded-lg bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
               >
                 추가
               </button>

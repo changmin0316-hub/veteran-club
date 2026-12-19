@@ -739,7 +739,7 @@ export default function UsersClient({
         </div>
       )}
 
-      <div ref={tableRef} className="tbl-sticky overflow-auto rounded-lg border border-neutral-200 bg-white">
+      <div ref={tableRef} className="tbl-sticky overflow-auto rounded-2xl border border-neutral-200 bg-white">
         <table className="w-full text-sm" style={{ minWidth: isManager ? 1140 : 520 }}>
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -1487,4 +1487,4 @@ const modalInput =
 const btnGhost =
   "rounded border border-neutral-300 bg-neutral-50 px-4 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50";
 const btnPrimary =
-  "rounded bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50";
+  "rounded-lg bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50";

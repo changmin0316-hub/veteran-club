@@ -126,7 +126,7 @@ export default function ItemClient({
       </p>
 
       {/* 등록 폼 */}
-      <div className="mb-4 rounded-lg border border-neutral-200 bg-white p-3">
+      <div className="mb-4 rounded-2xl border border-neutral-200 bg-white p-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             value={newName}
@@ -164,7 +164,7 @@ export default function ItemClient({
           <button
             onClick={create}
             disabled={busy}
-            className="rounded bg-sky-600 px-5 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="rounded-lg bg-sky-600 px-5 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
           >
             등록
           </button>
@@ -189,7 +189,7 @@ export default function ItemClient({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-neutral-200 bg-white">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -256,7 +256,7 @@ export default function ItemClient({
                         priceEdits[r.id] === undefined ||
                         Number(priceEdits[r.id]) === r.basePrice
                       }
-                      className="rounded bg-sky-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-40"
+                      className="rounded-lg bg-sky-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-40"
                     >
                       저장
                     </button>
