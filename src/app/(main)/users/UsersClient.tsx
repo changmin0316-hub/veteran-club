@@ -1243,7 +1243,7 @@ function TextCell({
         disabled={disabled}
         onFocus={(e) => e.target.select()}
         onChange={(e) => onChange(e.target.value)}
-        className={`${width} rounded border border-transparent bg-transparent px-0.5 py-1 text-right text-sm tabular-nums hover:border-neutral-200 focus:border-sky-400 focus:bg-white focus:outline-none disabled:text-neutral-500`}
+        className={`${width} vc-num rounded border border-transparent bg-transparent px-0.5 py-1 text-right text-sm tabular-nums hover:border-neutral-200 focus:border-sky-400 focus:bg-white focus:outline-none disabled:text-neutral-500`}
       />
     </td>
   );

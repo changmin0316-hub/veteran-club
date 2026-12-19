@@ -46,6 +46,13 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* 네모칸(숫자 입력) 안의 숫자도 모노 폰트로 통일 */
+input[type="number"],
+input.vc-num {
+  font-family: var(--vc-font-num);
+  font-variant-numeric: tabular-nums;
+}
+
 /* 로그인 화면 전용 다크 배경 */
 body.login-bg {
   background: #000;
