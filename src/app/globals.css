@@ -15,6 +15,9 @@
   --vc-muted: #99a1ad;
   /* 숫자 폰트(표/스탯) */
   --vc-font-num: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* 사이드바 셸: 스티키 상단 오프셋(상단 메뉴바 제거로 0) + 메인 좌우 패딩 */
+  --nav-h: 0px;
+  --vc-main-pad: 28px;
 }
 
 html,
@@ -152,9 +155,9 @@ body.login-bg {
   position: sticky;
   top: var(--nav-h, 56px);
   z-index: 20;
-  margin-left: -1rem;
-  margin-right: -1rem;
-  padding: 0.5rem 1rem;
+  margin-left: calc(-1 * var(--vc-main-pad));
+  margin-right: calc(-1 * var(--vc-main-pad));
+  padding: 0.5rem var(--vc-main-pad);
   background-color: #f5f6f8;
   border-bottom: 1px solid #e5e7eb;
 }
@@ -193,3 +196,85 @@ body.login-bg {
 .dark .hover\:text-red-500:hover { color: #ff5d6c; }
 .dark .hover\:text-amber-700:hover { color: #ffd278; }
 .dark .hover\:border-neutral-200:hover { border-color: #2f3644; }
+
+/* =========================================================
+   시안 사이드바 셸 — 좌측 238px 고정 네비 + 콘텐츠 영역
+   (토큰: 시안 길드-admin-시안.html 과 동일)
+   ========================================================= */
+.vc-shell { display: grid; grid-template-columns: 238px 1fr; min-height: 100vh; }
+.vc-side {
+  background: #111420; border-right: 1px solid #242a3a;
+  display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 40;
+}
+.vc-brand { display: flex; align-items: center; gap: 11px; padding: 20px 18px 16px; text-decoration: none; }
+.vc-brand .logo {
+  width: 40px; height: 40px; border-radius: 11px;
+  background: linear-gradient(135deg, #f3b63c, #d99a21);
+  display: grid; place-items: center; color: #17120a; font-weight: 800; font-size: 17px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+}
+.vc-brand .nm { font-weight: 800; font-size: 15.5px; letter-spacing: .02em; color: #e9ecf1; }
+.vc-brand .sub { font-size: 12px; color: #aab2c6; margin-top: 1px; }
+.vc-nav { flex: 1; overflow: auto; padding: 6px 12px 12px; }
+.vc-nav::-webkit-scrollbar { width: 0; }
+.vc-grp {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .1em; color: #949cb0;
+  text-transform: uppercase; padding: 14px 10px 6px;
+}
+.vc-nav a {
+  display: flex; align-items: center; gap: 11px; padding: 9px 11px; border-radius: 10px;
+  color: #ccd2df; font-weight: 500; font-size: 13.5px; margin-bottom: 2px; cursor: pointer;
+  transition: .12s; text-decoration: none;
+}
+.vc-nav a svg { width: 18px; height: 18px; flex: 0 0 18px; stroke: currentColor; opacity: .85; }
+.vc-nav a:hover { background: #161a26; color: #e9ecf1; }
+.vc-nav a.on { background: rgba(243, 182, 60, .14); color: #ffd278; font-weight: 700; }
+.vc-nav a .cnt {
+  margin-left: auto; background: #242a3a; color: #aab2c6; font-size: 11px; font-weight: 700;
+  min-width: 19px; height: 19px; border-radius: 10px; display: grid; place-items: center; padding: 0 6px;
+}
+.vc-nav a.on .cnt { background: rgba(243, 182, 60, .22); color: #ffd278; }
+.vc-me { border-top: 1px solid #242a3a; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+.vc-me .av {
+  width: 36px; height: 36px; border-radius: 10px; background: rgba(243, 182, 60, .14);
+  color: #ffd278; display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: 0 0 36px;
+}
+.vc-me .who { min-width: 0; text-decoration: none; }
+.vc-me .nm { font-weight: 700; font-size: 13px; color: #e9ecf1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vc-me .ro { font-size: 11.5px; color: #aab2c6; }
+.vc-me .out {
+  margin-left: auto; color: #949cb0; background: transparent; border: 0; cursor: pointer;
+  padding: 5px; border-radius: 8px; display: grid; place-items: center; flex: 0 0 auto;
+}
+.vc-me .out svg { width: 17px; height: 17px; stroke: currentColor; }
+.vc-me .out:hover { color: #e9ecf1; background: #161a26; }
+.vc-me .out:disabled { opacity: .5; cursor: default; }
+
+.vc-main { min-width: 0; padding: 24px var(--vc-main-pad) 48px; }
+
+/* 모바일 상단바 + 드로어 */
+.vc-mtop { display: none; }
+.vc-backdrop { display: none; }
+@media (max-width: 768px) {
+  :root { --vc-main-pad: 16px; --nav-h: 60px; }
+  .vc-shell { grid-template-columns: 1fr; }
+  .vc-side {
+    position: fixed; left: 0; top: 0; width: 266px; transform: translateX(-100%);
+    transition: transform .22s ease; box-shadow: 0 0 44px rgba(0, 0, 0, .55);
+  }
+  .vc-side.open { transform: translateX(0); }
+  .vc-backdrop { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .5); z-index: 39; }
+  .vc-mtop {
+    display: flex; align-items: center; gap: 12px; padding: 11px 16px;
+    border-bottom: 1px solid #242a3a; position: sticky; top: 0; z-index: 30;
+    background: rgba(11, 13, 17, .92); backdrop-filter: blur(8px);
+  }
+  .vc-burger {
+    display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
+    border: 1px solid #242a3a; background: #14181f; color: #e9ecf1; cursor: pointer;
+  }
+  .vc-burger svg { width: 20px; height: 20px; stroke: currentColor; }
+  .vc-mtop .mnm { font-weight: 800; font-size: 14.5px; letter-spacing: .04em; color: #e9ecf1; }
+  .vc-mtop .mnm b { color: #f3b63c; }
+  .vc-main { padding: 16px 16px 40px; }
+}
