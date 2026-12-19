@@ -102,14 +102,14 @@ export default function AttendanceClient({
                 router.push(`/attendance/new${guildId ? `?squad=${guildId}` : ""}`)
               }
               disabled={settled}
-              className="rounded border border-sky-300 bg-white px-4 py-2 text-sm font-medium text-sky-700 hover:bg-sky-50 disabled:opacity-50"
+              className="vc-btn"
             >
               출석등록
             </button>
             <button
               onClick={save}
               disabled={busy || dirtyCount === 0 || settled}
-              className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+              className="vc-btn vc-btn-primary"
             >
               출석 저장{dirtyCount > 0 ? ` (${dirtyCount})` : ""}
             </button>
@@ -138,7 +138,7 @@ export default function AttendanceClient({
         </div>
       )}
 
-      <div className="tbl-sticky overflow-auto rounded-lg border border-neutral-200 bg-white">
+      <div className="tbl-sticky overflow-auto vc-tablewrap">
         <table className="w-full min-w-[900px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -252,7 +252,7 @@ export default function AttendanceClient({
         </table>
       </div>
 
-      <p className="mt-2 text-xs text-neutral-400">
+      <p className="vc-note">
         {isManager
           ? "출석 점수 = Σ(횟수 × 카테고리 가중치) · 분배율 = 내 점수 / 제외 제외한 전체 점수 · 분배금은 [분배금 정산]의 다이아 재원과 [결산]의 힐비 비율을 반영합니다."
           : "출석율은 최고 출석자 대비 비율입니다. 파란 '나' 표시가 본인 행입니다."}

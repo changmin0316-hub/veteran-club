@@ -289,3 +289,19 @@ body.login-bg {
   .vc-phead { margin-bottom: 14px; }
   .vc-phead h1 { font-size: 19px; }
 }
+
+/* =========================================================
+   시안 콘텐츠 컴포넌트 (3단계 — 페이지별 적용)
+   ========================================================= */
+.vc-card { background: #161a26; border: 1px solid #242a3a; border-radius: 16px; padding: 16px 18px; }
+.vc-tablewrap { background: #161a26; border: 1px solid #242a3a; border-radius: 16px; }
+.vc-note { color: #949cb0; font-size: 12.5px; margin-top: 10px; line-height: 1.6; }
+.vc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border-radius: 10px; padding: 9px 15px; font-size: 13px; font-weight: 600;
+  border: 1px solid #242a3a; background: #1b2030; color: #e9ecf1; cursor: pointer; transition: .12s;
+}
+.vc-btn:hover { background: #222838; }
+.vc-btn:disabled { opacity: .5; cursor: default; }
+.vc-btn-primary { background: #f3b63c; color: #17120a; border-color: #f3b63c; }
+.vc-btn-primary:hover:not(:disabled) { background: #ffd278; }

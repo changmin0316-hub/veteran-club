@@ -459,11 +459,11 @@ export default function AwardsClient({
       {/* 분배금 통계 */}
       {view === "pay" &&
         (payFiltered.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
+          <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
             분배금 내역이 없습니다.
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+          <div className="overflow-hidden vc-tablewrap">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -505,7 +505,7 @@ export default function AwardsClient({
       {/* 주차별 낙찰 현황 (대시보드) */}
       {view === "items" &&
         (byWeek.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
+          <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
             낙찰 내역이 없습니다.
           </div>
         ) : (
@@ -521,7 +521,7 @@ export default function AwardsClient({
               return (
                 <div
                   key={g.key}
-                  className="overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                  className="overflow-hidden vc-tablewrap"
                 >
                   <div className="flex flex-wrap items-center gap-2 border-l-4 border-amber-400 bg-neutral-50 px-4 py-2.5">
                     <span className="text-sm font-bold text-neutral-800">
@@ -655,7 +655,7 @@ export default function AwardsClient({
             <span className="text-xs text-neutral-400">길드원 → 길드 (받은 것)</span>
           </div>
           {donateByItem.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
+            <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
               기부 내역이 없습니다.
             </div>
           ) : (
@@ -782,7 +782,7 @@ export default function AwardsClient({
             <span className="text-xs text-neutral-400">길드 → 길드원 (나눠준 것)</span>
           </div>
           {payoutByItem.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
+            <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
               지급 내역이 없습니다.
             </div>
           ) : (
@@ -839,7 +839,7 @@ export default function AwardsClient({
 
           {/* 전체 통계 (길드원별) - 기부/지급 통합, 아이템별 총 수량 */}
           {giftByMember.length > 0 && (
-            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+            <div className="overflow-hidden vc-tablewrap">
               <div className="border-b border-neutral-100 px-4 py-2.5 text-sm font-semibold text-neutral-700">
                 전체 통계 (길드원별)
               </div>
@@ -931,9 +931,9 @@ function Card({
           ? "border-emerald-200 bg-emerald-50"
           : "border-neutral-200 bg-white";
   return (
-    <div className={`rounded-lg border ${cls} px-4 py-3`}>
+    <div className={`rounded-2xl border ${cls} px-4 py-3.5`}>
       <p className="text-xs text-neutral-500">{label}</p>
-      <p className="mt-0.5 text-lg font-bold text-neutral-800">{value}</p>
+      <p className="mt-1 text-lg font-bold text-neutral-800">{value}</p>
       {sub && <p className="text-[11px] text-neutral-400">{sub}</p>}
     </div>
   );
@@ -952,10 +952,10 @@ function Tab({
     <button
       onClick={onClick}
       className={[
-        "rounded px-3 py-1.5 text-xs font-medium transition",
+        "rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
         active
-          ? "bg-sky-100 text-sky-700 ring-1 ring-sky-300"
-          : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200",
+          ? "bg-[rgba(243,182,60,0.16)] text-[#ffd278]"
+          : "bg-neutral-100 text-neutral-500 hover:bg-neutral-200",
       ].join(" ")}
     >
       {children}
