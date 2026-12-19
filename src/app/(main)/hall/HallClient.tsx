@@ -26,6 +26,9 @@ export interface GuildCol {
 
 type SortKey = "name" | "clear" | "pvp";
 
+// 쟁탈전 업적 달성 기준(킬)
+const PVP_GOAL = 500;
+
 function rateColor(pct: number) {
   if (pct >= 50) return "#36d39a";
   if (pct >= 25) return "#f3b63c";
@@ -144,10 +147,12 @@ export default function HallClient({
     const hasInc = data.filter((r) => (clearOf.get(r.id) ?? 0) < bossCount).length;
     const s1 = data.filter((r) => r.skill1).length;
     const s2 = data.filter((r) => r.skill2).length;
-    const topPvp = data.reduce<HallRow | null>(
-      (best, r) => (best == null || r.pvpKills > best.pvpKills ? r : best),
-      null
-    );
+    // 쟁탈전 업적(500킬) 완료자 수 + 미완료 중 500킬에 가장 근접한 3명
+    const pvpDone = data.filter((r) => r.pvpKills >= PVP_GOAL).length;
+    const pvpNear = data
+      .filter((r) => r.pvpKills < PVP_GOAL)
+      .sort((a, b) => b.pvpKills - a.pvpKills)
+      .slice(0, 3);
     const perBoss = bosses
       .map((b) => {
         const cnt = data.filter((r) => r.bossKills[b.id]).length;
@@ -155,7 +160,7 @@ export default function HallClient({
       })
       .sort((a, b) => b.cnt - a.cnt);
     const hardest = perBoss.length ? perBoss[perBoss.length - 1] : null;
-    return { allClear, zeroClear, hasInc, s1, s2, topPvp, perBoss, hardest };
+    return { allClear, zeroClear, hasInc, s1, s2, pvpDone, pvpNear, perBoss, hardest };
   }, [data, bosses, bossCount, total, clearOf]);
 
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
@@ -249,13 +254,10 @@ export default function HallClient({
           unit="명"
           foot={`전체의 ${pct(kpi.s2)}% · 미보유 ${total - kpi.s2}명`}
         />
-        <Kpi
+        <NearGoalKpi
           accent="#f3b63c"
-          label="쟁탈전 최다 킬"
-          icon="M6 9H4.5a2.5 2.5 0 010-5H6M18 9h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17M14 14.66V17M6 2h12v7a6 6 0 01-12 0z"
-          value={kpi.topPvp ? kpi.topPvp.name : "-"}
-          valueSize={kpi.topPvp ? 18 : 22}
-          foot={kpi.topPvp ? `${kpi.topPvp.pvpKills.toLocaleString()} 킬` : "기록 없음"}
+          rows={kpi.pvpNear}
+          done={kpi.pvpDone}
         />
       </div>
 
@@ -513,6 +515,68 @@ function Kpi({
         {unit && <span className="ml-0.5 text-sm text-neutral-400">{unit}</span>}
       </p>
       {foot && <p className="mt-2 truncate text-[11.5px] text-neutral-400">{foot}</p>}
+    </div>
+  );
+}
+
+function NearGoalKpi({
+  accent,
+  rows,
+  done,
+}: {
+  accent: string;
+  rows: HallRow[];
+  done: number;
+}) {
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-neutral-200 bg-white px-[18px] pb-4 pt-[18px]">
+      <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: accent }} />
+      <div className="flex items-start justify-between">
+        <span className="text-xs font-semibold text-neutral-500">
+          쟁탈전 업적 임박 ({PVP_GOAL}킬)
+        </span>
+        <span
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px]"
+          style={{ background: `${accent}24`, color: accent }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4"
+          >
+            <path d="M6 9H4.5a2.5 2.5 0 010-5H6M18 9h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17M14 14.66V17M6 2h12v7a6 6 0 01-12 0z" />
+          </svg>
+        </span>
+      </div>
+      <div className="mt-2.5 space-y-1">
+        {rows.map((r, i) => (
+          <div key={r.id} className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span
+                className="vc-num grid h-[18px] w-[18px] shrink-0 place-items-center rounded-md text-[11px] font-bold"
+                style={{ background: `${accent}22`, color: accent }}
+              >
+                {i + 1}
+              </span>
+              <span className="truncate text-sm font-semibold">{r.name}</span>
+            </span>
+            <span className="vc-num shrink-0 text-sm font-bold text-neutral-700">
+              {r.pvpKills.toLocaleString()}
+              <span className="ml-0.5 text-[11px] font-medium text-neutral-400">킬</span>
+            </span>
+          </div>
+        ))}
+        {rows.length === 0 && (
+          <p className="py-1 text-[12px] text-neutral-400">대상 없음</p>
+        )}
+      </div>
+      <p className="mt-2 text-[11.5px] text-neutral-400">
+        {PVP_GOAL}킬 달성 {done}명 · 500킬 근접 순
+      </p>
     </div>
   );
 }
