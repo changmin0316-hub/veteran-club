@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VETERAN CLUB · 관리자 콘솔 시안</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --bg:#0d0f15; --side:#111420; --panel:#161a26; --panel-2:#1b2030; --line:#242a3a; --soft:#1e2433;
+  --ink:#e9ecf1; --ink-2:#ccd2df; --muted:#aab2c6; --faint:#949cb0;
+  --gold:#f3b63c; --gold-2:#ffd278; --gold-soft:rgba(243,182,60,.14);
+  --purple:#7c6cff; --purple-soft:rgba(124,108,255,.16);
+  --red:#ff5d6c; --red-soft:rgba(255,93,108,.15);
+  --green:#36d39a; --green-soft:rgba(54,211,154,.15);
+  --blue:#4f9bff; --blue-soft:rgba(79,155,255,.15);
+  --orange:#ffb35c; --orange-soft:rgba(255,179,92,.15);
+  --radius:16px;
+  --num:"Pretendard",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo",sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+a{color:inherit;text-decoration:none}
+.app{display:grid;grid-template-columns:238px 1fr;min-height:100vh}
+
+/* Sidebar */
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:11px;padding:20px 18px 16px}
+.brand .logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--gold),#d99a21);display:grid;place-items:center;color:#17120a;font-weight:800;font-size:17px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.brand .nm{font-weight:800;font-size:15.5px;letter-spacing:.02em}
+.brand .sub{font-size:12px;color:var(--muted);margin-top:1px}
+.nav{flex:1;overflow:auto;padding:6px 12px 12px}
+.nav::-webkit-scrollbar{width:0}
+.nav .grp{font-size:11.5px;font-weight:700;letter-spacing:.1em;color:var(--faint);text-transform:uppercase;padding:14px 10px 6px}
+.nav a{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:10px;color:var(--ink-2);font-weight:500;font-size:13.5px;margin-bottom:2px;cursor:pointer;transition:.12s}
+.nav a svg{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;opacity:.85}
+.nav a:hover{background:var(--panel);color:var(--ink)}
+.nav a.on{background:var(--gold-soft);color:var(--gold-2);font-weight:700}
+.nav a .cnt{margin-left:auto;background:var(--red);color:#fff;font-size:11px;font-weight:800;min-width:19px;height:19px;border-radius:10px;display:grid;place-items:center;padding:0 5px}
+.me{border-top:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;gap:10px}
+.me .av{width:36px;height:36px;border-radius:10px;background:var(--gold-soft);color:var(--gold-2);display:grid;place-items:center;font-weight:800}
+.me .nm{font-weight:700;font-size:13px}
+.me .ro{font-size:11.5px;color:var(--muted)}
+.me .out{margin-left:auto;color:var(--faint)}
+.me .out svg{width:17px;height:17px;stroke:currentColor}
+
+/* Main */
+.main{min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:20;background:rgba(13,15,21,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:14px 26px}
+.top .h{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
+.top .h .ic{width:30px;height:30px;border-radius:9px;background:var(--gold-soft);display:grid;place-items:center}
+.top .h .ic svg{width:17px;height:17px;stroke:var(--gold)}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink-2);font-weight:600;font-size:13px;padding:8px 13px;border-radius:10px;cursor:pointer;transition:.12s}
+.btn:hover{background:var(--panel-2);color:var(--ink)}
+.btn svg{width:16px;height:16px;stroke:currentColor}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#17120a;font-weight:800}
+.btn.primary:hover{background:var(--gold-2)}
+.wrap{padding:24px 26px 56px;max-width:1500px;width:100%}
+.page[hidden]{display:none}
+
+.hello .d{color:var(--muted);font-size:13px;font-weight:600}
+.hello h1{font-size:27px;font-weight:800;margin:6px 0 4px;letter-spacing:-.02em}
+.hello p{color:var(--muted);font-size:13.5px}
+.hello p b{color:var(--ink);font-weight:800}
+.phead{margin-bottom:18px}
+.phead h1{font-size:23px;font-weight:800;letter-spacing:-.02em}
+.phead p{color:var(--muted);font-size:13px;margin-top:3px}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:22px 0}
+.kpis.k3{grid-template-columns:repeat(3,1fr)}
+.kpi{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px 18px;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--ac)}
+.kpi .kh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.kpi .kh span{color:var(--muted);font-size:13px;font-weight:600}
+.kpi .ci{width:38px;height:38px;border-radius:11px;background:var(--acs);display:grid;place-items:center}
+.kpi .ci svg{width:19px;height:19px;stroke:var(--ac)}
+.kpi .v{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.kpi .v em{font-size:15px;font-weight:600;color:var(--muted);font-style:normal;margin-left:3px}
+.kpi .f{margin-top:9px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.kpi .up{color:var(--green);font-weight:700}
+.kpi .bar{margin-top:12px;height:7px;border-radius:4px;background:var(--soft);overflow:hidden}
+.kpi .bar i{display:block;height:100%;border-radius:4px;background:var(--ac)}
+
+/* quick actions */
+.quick{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:22px}
+.qa{display:flex;align-items:center;gap:11px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px 14px;cursor:pointer;transition:.12s}
+.qa:hover{background:var(--panel-2);transform:translateY(-1px)}
+.qa .ci{width:40px;height:40px;border-radius:11px;background:var(--acs);display:grid;place-items:center;flex:0 0 40px}
+.qa .ci svg{width:19px;height:19px;stroke:var(--ac)}
+.qa .t{font-weight:700;font-size:13.5px}
+.qa .s{font-size:12px;color:var(--muted);margin-top:1px}
+
+/* layout */
+.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.card-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid var(--line)}
+.card-h .ci{width:28px;height:28px;border-radius:8px;background:var(--acs,var(--gold-soft));display:grid;place-items:center}
+.card-h .ci svg{width:16px;height:16px;stroke:var(--ac,var(--gold))}
+.card-h h2{font-size:15px;font-weight:800}
+.card-h .mr{margin-left:auto;font-size:12.5px;color:var(--muted);font-weight:600;cursor:pointer}
+.card-h .mr:hover{color:var(--gold-2)}
+
+/* duel */
+.duet{display:grid;grid-template-columns:1fr 1fr}
+.duet .colh{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
+.duet .colh .lab{font-size:12px;font-weight:800;padding:3px 9px;border-radius:7px}
+.lab.b{background:var(--blue-soft);color:var(--blue)} .lab.g{background:var(--green-soft);color:var(--green)}
+.duet .colh .ct{font-size:12px;color:var(--muted)}
+.duet>div:first-child{border-right:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:11px;padding:10px 16px;border-top:1px solid var(--soft)}
+.row .tm{font-family:var(--num);font-weight:800;font-size:13px;color:var(--ink-2);width:42px;flex:0 0 42px}
+.row .mid{min-width:0;flex:1}
+.row .it{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px}
+.row .sub{font-size:12px;color:var(--muted);margin-top:1px}
+.row .st{font-size:12px;font-weight:700;color:var(--muted);text-align:right}
+.dice{font-size:11.5px;font-weight:800;color:var(--gold-2);background:var(--gold-soft);padding:2px 7px;border-radius:6px}
+.hand{font-size:11.5px;font-weight:800;color:var(--purple);background:var(--purple-soft);padding:2px 7px;border-radius:6px}
+
+/* chart */
+.chart{padding:16px 18px 18px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:6px}
+.bars .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end}
+.bars .b i{width:100%;max-width:38px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,var(--green),#1f9d6e);display:block}
+.bars .b.gold i{background:linear-gradient(180deg,var(--gold-2),var(--gold))}
+.bars .b span{font-size:11px;color:var(--muted);font-family:var(--num)}
+.legend{display:flex;gap:16px;margin-top:12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+
+/* att bars */
+.att{padding:16px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.att .r{display:flex;align-items:center;gap:12px}
+.att .r .nm{width:54px;flex:0 0 54px;font-weight:700;font-size:13px}
+.att .r .track{flex:1;height:10px;border-radius:6px;background:var(--soft);overflow:hidden}
+.att .r .track i{display:block;height:100%;border-radius:6px}
+.att .r .pct{width:42px;text-align:right;font-family:var(--num);font-weight:800;font-size:13px}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:12px;font-weight:700;color:var(--muted);text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--soft);white-space:nowrap}
+.tbl th.sortable{cursor:pointer;user-select:none}
+.tbl th.sortable:hover{color:var(--ink)}
+.tbl th.sortable .ar{opacity:.4;font-size:10px;margin-left:3px}
+.tbl th.sortable.sorted{color:var(--ink)}
+.tbl th.sortable.sorted .ar{opacity:1;color:var(--gold)}
+.tbl td{padding:12px 16px;border-bottom:1px solid var(--soft);font-size:13.5px;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr:hover td{background:var(--panel-2)}
+.tbl .id{font-family:var(--num);color:var(--faint);font-size:12.5px}
+.tbl .who{font-weight:800}
+.tbl .n{font-family:var(--num);font-weight:700;text-align:right}
+.tbl .amt{font-family:var(--num);font-weight:800;text-align:right}
+.up{color:var(--red);font-weight:700;font-family:var(--num);font-size:12px}
+.down{color:var(--blue);font-weight:700;font-family:var(--num);font-size:12px}
+.flat{color:var(--faint);font-size:12px}
+.pill{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.p-gold{background:var(--gold-soft);color:var(--gold-2)}
+.p-blue{background:var(--blue-soft);color:var(--blue)}
+.p-green{background:var(--green-soft);color:var(--green)}
+.p-red{background:var(--red-soft);color:var(--red)}
+.p-purple{background:var(--purple-soft);color:var(--purple)}
+.p-grey{background:var(--soft);color:var(--muted)}
+.gbadge{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:7px;background:var(--soft);color:var(--ink-2)}
+.right{display:grid;gap:16px}
+.empty{padding:34px 18px;text-align:center;color:var(--muted);font-size:13px}
+.note{font-size:12px;color:var(--faint);margin:18px 2px 0;text-align:center}
+.scroll{overflow-x:auto;border-radius:var(--radius)}
+
+/* toolbar */
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}
+.tabset{display:inline-flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);font-weight:700;font-size:13px;padding:7px 14px;border-radius:9px;cursor:pointer}
+.tab.on{background:var(--gold-soft);color:var(--gold-2);border-color:transparent}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--muted);font-size:13px;min-width:210px}
+.search svg{width:15px;height:15px;stroke:currentColor}
+.sel{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600}
+
+/* bidder item cards */
+.item-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.item-head{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.item-head .nm{font-weight:800;font-size:15px}
+.item-head .price{font-family:var(--num);font-weight:800;font-size:12.5px;color:var(--gold-2);background:var(--gold-soft);padding:2px 9px;border-radius:7px}
+.item-head .cnt{font-size:12px;color:var(--muted)}
+.item-head .act{margin-left:auto;display:flex;gap:7px}
+.winner{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12.5px;color:var(--gold-2);background:var(--gold-soft);padding:5px 11px;border-radius:9px}
+.b-dice{border:1px solid rgba(243,182,60,.4);background:var(--gold-soft);color:var(--gold-2);font-weight:800;font-size:12.5px;padding:5px 11px;border-radius:9px;cursor:pointer}
+.b-award{border:1px solid var(--line);background:var(--panel-2);color:var(--ink-2);font-weight:700;font-size:12.5px;padding:5px 11px;border-radius:9px;cursor:pointer}
+
+/* settlement / attendance grids reuse .tbl */
+.subtle{color:var(--muted);font-size:12.5px}
+
+/* event rows */
+.erow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 15px;margin-bottom:10px}
+.toggle{width:40px;height:23px;border-radius:999px;background:var(--green);position:relative;flex:0 0 40px}
+.toggle.off{background:var(--soft)}
+.toggle i{position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.15s}
+.toggle i{left:20px}.toggle.off i{left:3px}
+.erow .enm{font-weight:700;font-size:14px;flex:1;min-width:140px}
+.limit{font-family:var(--num);font-size:12px;font-weight:700;color:var(--ink-2);background:var(--soft);border:1px solid var(--line);padding:5px 9px;border-radius:8px}
+
+/* hall of fame */
+.spot{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.spot .s{position:relative;background:linear-gradient(160deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px;overflow:hidden}
+.spot .s::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--ac)}
+.spot .cap{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--ac)}
+.spot .cap .em{font-size:18px}
+.spot .who{display:flex;align-items:center;gap:12px;margin-top:14px}
+.spot .av{width:46px;height:46px;border-radius:13px;background:var(--acs);color:var(--ac);display:grid;place-items:center;font-weight:800;font-size:17px;flex:0 0 46px}
+.spot .nm{font-weight:800;font-size:18px}
+.spot .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.spot .val{margin-top:14px;font-family:var(--num);font-weight:800;font-size:15px}
+.spot .val em{font-style:normal;font-weight:600;color:var(--muted);font-size:12.5px;margin-left:4px}
+.boss-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.boss{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.boss .bh{display:flex;align-items:center;gap:11px}
+.boss .bi{width:40px;height:40px;border-radius:11px;background:var(--gold-soft);display:grid;place-items:center;font-size:20px;flex:0 0 40px}
+.boss .bn{font-weight:800;font-size:14.5px}
+.boss .bt{font-size:12px;color:var(--muted);margin-top:1px}
+.boss .brow{display:flex;justify-content:space-between;align-items:center;margin-top:13px;padding-top:12px;border-top:1px solid var(--soft);font-size:12.5px}
+.boss .brow .k{color:var(--muted)}
+.boss .brow .v{font-weight:700;font-family:var(--num)}
+.rank{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--soft)}
+.rank .no{width:24px;flex:0 0 24px;text-align:center;font-weight:800;font-family:var(--num);color:var(--muted)}
+.rank .no.m1{color:var(--gold-2)}.rank .no.m2{color:#cfd6e4}.rank .no.m3{color:var(--orange)}
+.rank .rnm{font-weight:700;flex:1}
+.rank .gd{font-size:11px;color:var(--muted);font-weight:600;margin-left:6px}
+.rank .rv{font-family:var(--num);font-weight:800}
+.tbl.kill th{text-align:center}
+.tbl.kill th:first-child,.tbl.kill td:first-child{text-align:left}
+.tbl.kill td.c{text-align:center}
+.chk{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--green);color:#0b1711;font-weight:900;font-size:15px}
+.chk.no{background:transparent;border:1px solid var(--line);color:var(--faint);font-weight:700}
+.klegend{display:flex;gap:16px;margin:12px 2px 24px;font-size:12px;color:var(--muted)}
+.klegend span{display:inline-flex;align-items:center;gap:7px}
+
+@media (max-width:1180px){.kpis,.kpis.k3{grid-template-columns:repeat(2,1fr)}.quick{grid-template-columns:repeat(3,1fr)}.cols{grid-template-columns:1fr}.spot,.boss-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:720px){.app{grid-template-columns:1fr}.side{display:none}.kpis,.kpis.k3,.quick{grid-template-columns:1fr 1fr}.duet{grid-template-columns:1fr}.duet>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.spot,.boss-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">VC</div>
+      <div><div class="nm">VETERAN CLUB</div><div class="sub">레이븐2 길드 콘솔</div></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="grp">현황</div>
+      <a data-p="dash" class="on"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>대시보드</a>
+      <a data-p="members"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>길드원 관리</a>
+      <a data-p="hall"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2l2.9 6.3L22 9.2l-5 4.9 1.2 7L12 17.8 5.8 21 7 14.1l-5-4.9 7.1-.9z"/></svg>명예의 전당</a>
+
+      <div class="grp">운영</div>
+      <a data-p="request"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>분배 현황<span class="cnt">10</span></a>
+      <a data-p="event"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>분배 등록</a>
+      <a data-p="attend"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>출석 현황</a>
+      <a data-p="awards"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>낙찰 통계</a>
+
+      <div class="grp">정산</div>
+      <a data-p="season"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>시즌 결산</a>
+      <a data-p="settle"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.2c0-1 1-1.7 2.5-1.7s2.5.8 2.5 1.9c0 2.4-5 1.3-5 3.7 0 1.1 1 1.9 2.5 1.9s2.5-.7 2.5-1.7"/></svg>분배금 정산</a>
+
+      <div class="grp">기타</div>
+      <a data-p="match"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 5h16v14H4z"/><path d="M4 9h16M9 5v14"/></svg>매칭표</a>
+      <a data-p="log"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>활동 로그</a>
+    </nav>
+    <div class="me">
+      <div class="av">원</div>
+      <div><div class="nm">VC원장</div><div class="ro">최고관리자 · 1군</div></div>
+      <a class="out"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="top">
+      <div class="h"><span class="ic" id="topIcon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span id="topTitle">대시보드</span></div>
+      <div class="spacer"></div>
+      <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>길드원 추가</button>
+      <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>분배 등록</button>
+      <button class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>출석 등록</button>
+    </header>
+
+    <div class="wrap">
+
+      <!-- ===== 대시보드 ===== -->
+      <section class="page" id="p-dash">
+        <div class="hello">
+          <div class="d">2026. 12. 13 (일)</div>
+          <h1>안녕하세요, VC원장님 👋</h1>
+          <p>길드원 <b>125명</b> · 최근 분배(12/06) 낙찰 <b>34/44</b> · 누적 낙찰 <b>130건</b></p>
+        </div>
+        <section class="kpis">
+          <div class="kpi" style="--ac:var(--purple);--acs:var(--purple-soft)"><div class="kh"><span>총 길드원</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div></div><div class="v num">125<em>명</em></div><div class="f">1군 47 · 2군 78 · 3군 0</div></div>
+          <div class="kpi" style="--ac:var(--green);--acs:var(--green-soft)"><div class="kh"><span>평균 출석율</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div></div>
+            <div style="display:flex;flex-direction:column;gap:9px;margin-top:4px">
+              <div style="display:flex;align-items:baseline;justify-content:space-between"><span style="font-size:12.5px;color:var(--muted);font-weight:600">1군</span><span><b class="num" style="font-size:22px">55.4%</b> <span class="down">▼18.0</span></span></div>
+              <div style="display:flex;align-items:baseline;justify-content:space-between"><span style="font-size:12.5px;color:var(--muted);font-weight:600">2군</span><span><b class="num" style="font-size:22px">46.6%</b> <span class="down">▼32.9</span></span></div>
+            </div>
+            <div class="f">12-01 주차 · 지난주 대비 %p</div></div>
+          <div class="kpi" style="--ac:var(--gold);--acs:var(--gold-soft)"><div class="kh"><span>1군 분배 재원</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div></div><div class="v num">300,000<em>다이아</em></div><div class="f">2026-12-01 주차 · 미지급 43명</div></div>
+          <div class="kpi" style="--ac:var(--blue);--acs:var(--blue-soft)"><div class="kh"><span>최근 분배 낙찰</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="M15 3h6v6M10 14 21 3"/></svg></div></div><div class="v num">130<em>건</em></div><div class="f">1군 96 · 2군 34 · 12-01 주차</div></div>
+        </section>
+        <section class="quick">
+          <a class="qa" data-go="event" style="--ac:var(--blue);--acs:var(--blue-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span><div><div class="t">분배 등록</div><div class="s">이벤트·아이템</div></div></a>
+          <a class="qa" data-go="attend" style="--ac:var(--green);--acs:var(--green-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg></span><div><div class="t">출석 등록</div><div class="s">주차 출석 입력</div></div></a>
+          <a class="qa" data-go="awards" style="--ac:var(--gold);--acs:var(--gold-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><div class="t">낙찰 통계</div><div class="s">주차별 현황</div></div></a>
+          <a class="qa" data-go="season" style="--ac:var(--orange);--acs:var(--orange-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/></svg></span><div><div class="t">시즌 결산</div><div class="s">제외·재원 설정</div></div></a>
+          <a class="qa" data-go="settle" style="--ac:var(--purple);--acs:var(--purple-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/></svg></span><div><div class="t">분배금 정산</div><div class="s">군별 다이아</div></div></a>
+          <a class="qa" style="--ac:var(--red);--acs:var(--red-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 11l18-5v12L3 14v-3Z"/></svg></span><div><div class="t">공지 작성</div><div class="s">길드 공지사항</div></div></a>
+        </section>
+        <section class="cols">
+          <div style="display:grid;gap:16px">
+            <div class="card">
+              <div class="card-h"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h2>최근 낙찰 (군별)</h2><span class="mr" data-go="request">분배 현황 →</span></div>
+              <div class="duet">
+                <div>
+                  <div class="colh"><span class="lab b">베테랑클럽 · 1군</span><span class="ct">11/29 · 51건</span></div>
+                  <div class="row"><div class="tm">기타</div><div class="mid"><div class="it">희귀 스킬 강화석</div><div class="sub">VC파킹</div></div><div class="st">낙찰</div></div>
+                  <div class="row"><div class="tm">무기</div><div class="mid"><div class="it">끝없는 멸망의 권총</div><div class="sub">VC염소</div></div><div class="st">낙찰</div></div>
+                  <div class="row"><div class="tm">무기</div><div class="mid"><div class="it">끝없는 멸망의 단검</div><div class="sub">VC보리</div></div><div class="st">낙찰</div></div>
+                  <div class="row"><div class="tm">방어</div><div class="mid"><div class="it">영웅왕의 유산 장화</div><div class="sub">VC원장</div></div><div class="st">낙찰</div></div>
+                </div>
+                <div>
+                  <div class="colh"><span class="lab g">베테랑크루 · 2군</span><span class="ct">12/01 · 25건</span></div>
+                  <div class="row"><div class="tm">기타</div><div class="mid"><div class="it">희귀 스킬 강화석</div><div class="sub">VC감동</div></div><div class="st">낙찰</div></div>
+                  <div class="row"><div class="tm">무기</div><div class="mid"><div class="it">서리 원혼의 권총</div><div class="sub">VC심연</div></div><div class="st">낙찰</div></div>
+                  <div class="row"><div class="tm">무기</div><div class="mid"><div class="it">파르나크의 활</div><div class="sub">VC감동</div></div><div class="st">낙찰</div></div>
+                  <div class="row"><div class="tm">방어</div><div class="mid"><div class="it">황혼 수호자의 손보호구</div><div class="sub">VC하루</div></div><div class="st">낙찰</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="M15 3h6v6M10 14 21 3"/></svg></span><h2>최근 낙찰 내역</h2><span class="mr" data-go="awards">전체 보기 →</span></div>
+              <table class="tbl">
+                <thead><tr><th>아이템</th><th>낙찰자</th><th>소속</th><th style="text-align:right">카테고리</th></tr></thead>
+                <tbody>
+                  <tr><td class="who">영웅 스킬 강화석</td><td>VC호랭이</td><td class="subtle">베테랑크루</td><td style="text-align:right"><span class="pill p-grey">기타</span></td></tr>
+                  <tr><td class="who">끝없는 멸망의 단검</td><td>VC투오버</td><td class="subtle">베테랑크루</td><td style="text-align:right"><span class="pill p-red">무기</span></td></tr>
+                  <tr><td class="who">끝없는 멸망의 대검</td><td>VC호쟌</td><td class="subtle">베테랑크루</td><td style="text-align:right"><span class="pill p-red">무기</span></td></tr>
+                  <tr><td class="who">전설 무기 제작 도안 조각 4개</td><td>VC악마</td><td class="subtle">베테랑크루</td><td style="text-align:right"><span class="pill p-red">무기</span></td></tr>
+                  <tr><td class="who">황혼 수호자의 망토</td><td>VC상어</td><td class="subtle">베테랑크루</td><td style="text-align:right"><span class="pill p-blue">방어구</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="right">
+            <div class="card">
+              <div class="card-h" style="--ac:var(--gold);--acs:var(--gold-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h2>직업 분포</h2><span class="mr">125명</span></div>
+              <div class="att">
+                <div class="r"><span class="nm" style="width:48px;flex:0 0 48px">나레</span><div class="track"><i style="width:100%;background:var(--gold)"></i></div><span class="pct">38</span></div>
+                <div class="r"><span class="nm" style="width:48px;flex:0 0 48px">디바인</span><div class="track"><i style="width:95%;background:var(--gold)"></i></div><span class="pct">36</span></div>
+                <div class="r"><span class="nm" style="width:48px;flex:0 0 48px">버서커</span><div class="track"><i style="width:68%;background:var(--purple)"></i></div><span class="pct">26</span></div>
+                <div class="r"><span class="nm" style="width:48px;flex:0 0 48px">엘리</span><div class="track"><i style="width:37%;background:var(--blue)"></i></div><span class="pct">14</span></div>
+                <div class="r"><span class="nm" style="width:48px;flex:0 0 48px">뱅가드</span><div class="track"><i style="width:8%;background:var(--green)"></i></div><span class="pct">3</span></div>
+                <div class="r"><span class="nm" style="width:48px;flex:0 0 48px">기타</span><div class="track"><i style="width:21%;background:var(--faint)"></i></div><span class="pct">8</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h" style="--ac:var(--blue);--acs:var(--blue-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><h2>소속(군) 구성</h2></div>
+              <div class="att">
+                <div class="r"><span class="nm" style="width:84px;flex:0 0 84px">베테랑크루<br><span style="font-size:11px;color:var(--faint)">2군</span></span><div class="track"><i style="width:100%;background:var(--green)"></i></div><span class="pct">78명</span></div>
+                <div class="r"><span class="nm" style="width:84px;flex:0 0 84px">베테랑클럽<br><span style="font-size:11px;color:var(--faint)">1군</span></span><div class="track"><i style="width:60%;background:var(--gold)"></i></div><span class="pct">47명</span></div>
+                <div class="r"><span class="nm" style="width:84px;flex:0 0 84px">베테랑꽃매<br><span style="font-size:11px;color:var(--faint)">3군</span></span><div class="track"><i style="width:1%;background:var(--faint)"></i></div><span class="pct">0명</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h" style="--ac:var(--orange);--acs:var(--orange-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></span><h2>분배금 지급 현황</h2><span class="mr" data-go="settle">정산 →</span></div>
+              <div style="padding:16px 18px">
+                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px"><span class="subtle">1군 재원 (12-01 주차)</span><span class="num" style="font-weight:800">300,000 💎</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:12px"><span class="subtle">지급 / 미지급</span><span class="num" style="font-weight:800"><span style="color:var(--green)">0명</span> / <span style="color:var(--orange)">43명</span></span></div>
+                <div class="bar"><i style="width:2%;background:var(--orange)"></i></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ===== 길드원 관리 ===== -->
+      <section class="page" id="p-members" hidden>
+        <div class="phead"><h1>길드원 관리</h1><p>실제 길드원 125명. 태초성의, 신화 성의·사역마·공명, 공격·방어·명중, 총합, 템 컬렉션을 구분해 관리합니다. (아래는 총합 상위 12명)</p></div>
+        <section class="kpis">
+          <div class="kpi" style="--ac:var(--purple);--acs:var(--purple-soft)"><div class="kh"><span>총 길드원</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg></div></div><div class="v num">125<em>명</em></div><div class="f">1군 47 · 2군 78 · 3군 0</div></div>
+          <div class="kpi" style="--ac:var(--gold);--acs:var(--gold-soft)"><div class="kh"><span>평균 3대 스탯</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg></div></div><div class="v num">2,173</div><div class="f">전체 평균</div></div>
+          <div class="kpi" style="--ac:var(--green);--acs:var(--green-soft)"><div class="kh"><span>평균 출석율</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg></div></div><div class="v num">67<em>%</em></div><div class="bar"><i style="width:67%"></i></div></div>
+          <div class="kpi" style="--ac:var(--blue);--acs:var(--blue-soft)"><div class="kh"><span>직업 종류</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg></div></div><div class="v num">9<em>종</em></div><div class="f">나레 38 · 디바인 36 · 버서커 26</div></div>
+        </section>
+        <div class="toolbar">
+          <div class="tabset"><span class="tab on">전체</span><span class="tab">베테랑클럽(1군)</span><span class="tab">베테랑크루(2군)</span><span class="tab">베테랑꽃매(3군)</span></div>
+          <select class="sel"><option>직업 전체</option><option>나레</option><option>디바인캐스터</option><option>버서커</option><option>엘리멘탈리스트</option><option>뱅가드</option></select>
+          <span class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>캐릭명 검색</span>
+        </div>
+        <div class="card scroll">
+          <table class="tbl" style="min-width:860px">
+            <thead><tr><th>캐릭명</th><th>소속</th><th style="text-align:center">태초</th><th style="text-align:center">성의</th><th style="text-align:center">사역마</th><th style="text-align:center">공명</th><th style="text-align:right">공격</th><th style="text-align:right">방어</th><th style="text-align:right">명중</th><th style="text-align:right">총합</th><th style="text-align:right">템컬렉</th></tr></thead>
+            <tbody>
+              <tr><td class="who">VC원장</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">2(1)</td><td class="subtle" style="text-align:center">4(4)</td><td class="subtle" style="text-align:center">4(4)</td><td class="subtle" style="text-align:center">2(0)</td><td class="n">1,412</td><td class="n">953</td><td class="n">961</td><td class="n"><b style="color:var(--gold)">3,326</b></td><td class="n">96.20%</td></tr>
+              <tr><td class="who">VC만춘</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">2(0)</td><td class="subtle" style="text-align:center">4(4)</td><td class="subtle" style="text-align:center">4(4)</td><td class="subtle" style="text-align:center">1(0)</td><td class="n">1,287</td><td class="n">930</td><td class="n">960</td><td class="n"><b style="color:var(--gold)">3,177</b></td><td class="n">92.70%</td></tr>
+              <tr><td class="who">VC큐피트</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">1(1)</td><td class="subtle" style="text-align:center">4(4)</td><td class="subtle" style="text-align:center">4(4)</td><td class="subtle" style="text-align:center">1(0)</td><td class="n">1,278</td><td class="n">913</td><td class="n">939</td><td class="n"><b style="color:var(--gold)">3,130</b></td><td class="n">93.20%</td></tr>
+              <tr><td class="who">VC산군</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">1(0)</td><td class="subtle" style="text-align:center">4(4)</td><td class="subtle" style="text-align:center">4(4)</td><td class="subtle" style="text-align:center">1(0)</td><td class="n">1,284</td><td class="n">902</td><td class="n">935</td><td class="n"><b style="color:var(--gold)">3,121</b></td><td class="n">90.52%</td></tr>
+              <tr><td class="who">VC보리</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">1(0)</td><td class="subtle" style="text-align:center">4(3)</td><td class="subtle" style="text-align:center">4(3)</td><td class="subtle" style="text-align:center">0(0)</td><td class="n">1,194</td><td class="n">872</td><td class="n">936</td><td class="n"><b style="color:var(--gold)">3,002</b></td><td class="n">90.00%</td></tr>
+              <tr><td class="who">VC꽃매</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">1(0)</td><td class="subtle" style="text-align:center">4(0)</td><td class="subtle" style="text-align:center">4(2)</td><td class="subtle" style="text-align:center">1(0)</td><td class="n">1,176</td><td class="n">880</td><td class="n">924</td><td class="n"><b>2,980</b></td><td class="n">91.15%</td></tr>
+              <tr><td class="who">VC08</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">0(0)</td><td class="subtle" style="text-align:center">4(1)</td><td class="subtle" style="text-align:center">3(0)</td><td class="subtle" style="text-align:center">1</td><td class="n">1,127</td><td class="n">883</td><td class="n">910</td><td class="n"><b>2,920</b></td><td class="n">91.00%</td></tr>
+              <tr><td class="who">VC단</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">1(0)</td><td class="subtle" style="text-align:center">4(2)</td><td class="subtle" style="text-align:center">4(1)</td><td class="subtle" style="text-align:center">0(0)</td><td class="n">1,156</td><td class="n">856</td><td class="n">894</td><td class="n"><b>2,906</b></td><td class="n">90.10%</td></tr>
+              <tr><td class="who">VC빡센</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">0(0)</td><td class="subtle" style="text-align:center">4(1)</td><td class="subtle" style="text-align:center">4(2)</td><td class="subtle" style="text-align:center">0(0)</td><td class="n">1,143</td><td class="n">871</td><td class="n">879</td><td class="n"><b>2,893</b></td><td class="n">87.15%</td></tr>
+              <tr><td class="who">VC무적헤라</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">1(0)</td><td class="subtle" style="text-align:center">4(2)</td><td class="subtle" style="text-align:center">4(3)</td><td class="subtle" style="text-align:center">1(0)</td><td class="n">1,143</td><td class="n">840</td><td class="n">901</td><td class="n"><b>2,884</b></td><td class="n">88.85%</td></tr>
+              <tr><td class="who">VC중년</td><td><span class="gbadge">베테랑크루 2군</span></td><td class="subtle" style="text-align:center">0(0)</td><td class="subtle" style="text-align:center">3(0)</td><td class="subtle" style="text-align:center">4(0)</td><td class="subtle" style="text-align:center">0(0)</td><td class="n">1,150</td><td class="n">813</td><td class="n">898</td><td class="n"><b>2,861</b></td><td class="n">85.87%</td></tr>
+              <tr><td class="who">VC말코</td><td><span class="gbadge">베테랑클럽 1군</span></td><td class="subtle" style="text-align:center">0(0)</td><td class="subtle" style="text-align:center">4(2)</td><td class="subtle" style="text-align:center">4(1)</td><td class="subtle" style="text-align:center">0(0)</td><td class="n">1,091</td><td class="n">852</td><td class="n">896</td><td class="n"><b>2,839</b></td><td class="n">88.74%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== 분배 현황 ===== -->
+      <section class="page" id="p-request" hidden>
+        <div class="phead"><h1>분배 현황</h1><p>아이템별 신청자와 낙찰 처리. 🎲 랜덤은 출석율 가중 추첨 + 구간별 한도, 수동 낙찰은 제한 없이 지정합니다.</p></div>
+        <div class="toolbar">
+          <select class="sel"><option>12/06 (2군) · 마감</option><option>12/06 (1군) · 마감</option><option>12/02 (1군) · 마감</option><option>12/01 (2군) · 마감</option><option>11/29 (1군) · 마감</option></select>
+          <div class="tabset"><span class="tab on">전체</span><span class="tab">1군</span><span class="tab">2군</span><span class="tab">3군</span></div>
+          <span class="limit" style="margin-left:auto">🎲 한도 70%↑ 3 · 40~70% 2 · 40%↓ 1</span>
+        </div>
+        <div class="toolbar" style="margin-top:-6px"><span class="subtle">12/06 (2군) · 베테랑크루 · 총 신청 149 · 낙찰 34/44</span></div>
+
+        <div class="item-card">
+          <div class="item-head"><span class="nm">끝없는 멸망의 대검</span><span class="gbadge">희귀</span><span class="price">💎 300</span><span class="cnt">신청 5명</span><span class="act"><span class="winner">🏆 낙찰 VC호쟌</span></span></div>
+          <table class="tbl"><thead><tr><th>신청자</th><th>직업</th><th>소속</th><th style="text-align:right">3대</th><th style="text-align:right">참석율</th><th style="text-align:right"></th></tr></thead><tbody>
+            <tr style="background:var(--gold-soft)"><td class="who">VC호쟌</td><td>나이트레인저</td><td class="subtle">베테랑크루</td><td class="n">2,324</td><td class="n">100%</td><td style="text-align:right"><span class="pill p-gold">낙찰됨</span></td></tr>
+            <tr><td class="who">VC투오버</td><td>엘리멘탈리스트</td><td class="subtle">베테랑크루</td><td class="n">2,271</td><td class="n">100%</td><td style="text-align:right"><span class="p-grey pill">—</span></td></tr>
+            <tr><td class="who">VC칼왕</td><td>버서커</td><td class="subtle">베테랑크루</td><td class="n">2,224</td><td class="n">100%</td><td style="text-align:right"><span class="p-grey pill">—</span></td></tr>
+            <tr><td class="who">VC크크크</td><td>엘리멘탈리스트</td><td class="subtle">베테랑크루</td><td class="n">2,091</td><td class="n">100%</td><td style="text-align:right"><span class="p-grey pill">—</span></td></tr>
+            <tr><td class="who">VC감동</td><td>디바인캐스터</td><td class="subtle">베테랑크루</td><td class="n">2,448</td><td class="n">25%</td><td style="text-align:right"><span class="p-grey pill">—</span></td></tr>
+          </tbody></table>
+        </div>
+
+        <div class="item-card">
+          <div class="item-head"><span class="nm">그을린 절망의 반지</span><span class="gbadge">희귀</span><span class="price">💎 500</span><span class="cnt">신청 11명</span><span class="act"><button class="b-dice">🎲 랜덤</button><button class="b-award">낙찰 지정</button></span></div>
+          <table class="tbl"><thead><tr><th>신청자</th><th>직업</th><th>소속</th><th style="text-align:right">3대</th><th style="text-align:right">참석율</th><th style="text-align:right"></th></tr></thead><tbody>
+            <tr style="background:var(--gold-soft)"><td class="who">VC감동</td><td>디바인캐스터</td><td class="subtle">베테랑크루</td><td class="n">2,448</td><td class="n">25%</td><td style="text-align:right"><span class="pill p-gold">낙찰됨</span></td></tr>
+            <tr><td class="who">VC포턴</td><td>뱅가드</td><td class="subtle">베테랑크루</td><td class="n">2,530</td><td class="n">50%</td><td style="text-align:right"><span class="b-award pill">낙찰</span></td></tr>
+            <tr><td class="who">VC악마</td><td>버서커</td><td class="subtle">베테랑크루</td><td class="n">2,231</td><td class="n">50%</td><td style="text-align:right"><span class="b-award pill">낙찰</span></td></tr>
+            <tr><td class="who">VC호쟌</td><td>나이트레인저</td><td class="subtle">베테랑크루</td><td class="n">2,324</td><td class="n">100%</td><td style="text-align:right"><span class="b-award pill">낙찰</span></td></tr>
+            <tr><td class="who">VC켄신</td><td>버서커</td><td class="subtle">베테랑크루</td><td class="n">2,153</td><td class="n">50%</td><td style="text-align:right"><span class="b-award pill">낙찰</span></td></tr>
+          </tbody></table>
+        </div>
+      </section>
+
+      <!-- ===== 분배 등록 ===== -->
+      <section class="page" id="p-event" hidden>
+        <div class="phead"><h1>분배 등록</h1><p>이벤트(주차·군)와 입찰 아이템을 등록합니다. 출석율 구간별 랜덤 낙찰 한도도 여기서 설정합니다.</p></div>
+        <div class="card" style="padding:16px 18px;margin-bottom:18px">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <select class="sel"><option>2군 - 베테랑크루</option><option>1군 - 베테랑클럽</option><option>3군 - 베테랑꽃매</option></select>
+            <select class="sel"><option>2026-12-01 출석 연동</option><option>출석 연동 안 함</option></select>
+            <input class="sel" style="flex:1;min-width:180px" placeholder="이벤트 이름 ex) 12/13 - 21시 보스">
+            <button class="btn primary">이벤트 생성</button>
+          </div>
+          <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:10px 14px">
+            <span style="font-size:12px;font-weight:700;color:var(--muted)">🎲 랜덤 낙찰 한도 (1인당)</span>
+            <span class="limit">출석 70%↑ &nbsp;3개</span><span class="limit">40~70% &nbsp;2개</span><span class="limit">40%↓ &nbsp;1개</span>
+            <span style="font-size:11.5px;color:var(--faint)">※ 수동 낙찰은 제한 없음</span>
+          </div>
+        </div>
+        <h2 style="font-size:15px;font-weight:800;margin:0 0 10px">이벤트 목록</h2>
+        <div class="erow"><span class="toggle off"><i></i></span><span class="enm">12/06 · 2군 (베테랑크루)</span><span class="limit">🎲 3·2·1</span><span class="gbadge">마감</span><button class="btn">낙찰 44건</button></div>
+        <div class="erow"><span class="toggle off"><i></i></span><span class="enm">12/06 · 1군 (베테랑클럽)</span><span class="limit">🎲 3·2·1</span><span class="gbadge">마감</span><button class="btn">낙찰 보기</button></div>
+        <div class="erow"><span class="toggle off"><i></i></span><span class="enm">12/02 · 1군 (베테랑클럽)</span><span class="limit">🎲 3·2·1</span><span class="gbadge">마감</span><button class="btn">낙찰 보기</button></div>
+        <div class="erow"><span class="toggle off"><i></i></span><span class="enm">12/01 · 2군 (베테랑크루)</span><span class="limit">🎲 3·2·1</span><span class="gbadge">마감</span><button class="btn">낙찰 25건</button></div>
+        <div class="erow"><span class="toggle off"><i></i></span><span class="enm">11/29 · 1군 (베테랑클럽)</span><span class="limit">🎲 3·2·1</span><span class="gbadge">마감</span><button class="btn">낙찰 51건</button></div>
+      </section>
+
+      <!-- ===== 출석 현황 ===== -->
+      <section class="page" id="p-attend" hidden>
+        <div class="phead"><h1>출석 현황</h1><p>주차별 출석 등록 기록과 길드원 출석율입니다. (출석 등록 기록 70건 · 2026-12-01 주차)</p></div>
+        <div class="toolbar">
+          <select class="sel"><option>2026-12-01 ~</option><option>2026-11-16 ~</option><option>2026-11-03 ~</option><option>2026-10-21 ~</option></select>
+          <div class="tabset"><span class="tab on">전체</span><span class="tab">1군</span><span class="tab">2군</span><span class="tab">3군</span></div>
+          <button class="btn primary" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>출석 등록</button>
+        </div>
+
+        <section class="kpis" style="margin:0 0 20px">
+          <div class="kpi" style="--ac:var(--green);--acs:var(--green-soft)"><div class="kh"><span>평균 출석율</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg></div></div><div class="v num">50<em>%</em></div><div class="bar"><i style="width:50%"></i></div><div class="f">1군 55.4% · 2군 46.6%</div></div>
+          <div class="kpi" style="--ac:var(--blue);--acs:var(--blue-soft)"><div class="kh"><span>출석 등록</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12l2 2 4-4"/></svg></div></div><div class="v num">70<em>건</em></div><div class="f">12-01 주차 · 수시 집계</div></div>
+          <div class="kpi" style="--ac:var(--gold);--acs:var(--gold-soft)"><div class="kh"><span>100% 출석자</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg></div></div><div class="v num">3<em>명</em></div><div class="f">VC꽃매 · VC대장 · VC파킹</div></div>
+          <div class="kpi" style="--ac:var(--red);--acs:var(--red-soft)"><div class="kh"><span>관리 대상</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div></div><div class="v num">33<em>명</em></div><div class="f">출석율 30% 미만 · 독려 필요</div></div>
+        </section>
+
+        <div class="cols">
+          <div class="card">
+            <div class="card-h"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h2>출석 등록 기록</h2><span class="mr">전체 70건 →</span></div>
+            <table class="tbl"><thead><tr><th>군</th><th>카테고리</th><th style="text-align:right">참석</th><th style="text-align:right">시간 · 등록</th></tr></thead><tbody>
+              <tr><td><span class="gbadge">2군</span></td><td class="who">매일출석 <span class="gbadge">+1</span></td><td class="n">35명</td><td class="subtle" style="text-align:right">12/13 20:23 · VC래가</td></tr>
+              <tr><td><span class="gbadge">2군</span></td><td class="who">매일출석 <span class="gbadge">+1</span></td><td class="n">35명</td><td class="subtle" style="text-align:right">12/13 20:18 · VC래가</td></tr>
+              <tr><td><span class="gbadge">1군</span></td><td class="who">매일출석 <span class="gbadge">+1</span></td><td class="n">32명</td><td class="subtle" style="text-align:right">12/13 13:55 · VC대장</td></tr>
+              <tr><td><span class="gbadge">1군</span></td><td class="who">매일출석 <span class="gbadge">+1</span></td><td class="n">29명</td><td class="subtle" style="text-align:right">12/13 13:52 · VC대장</td></tr>
+              <tr><td><span class="gbadge">1군</span></td><td class="who">특별점수 <span class="gbadge">+1</span></td><td class="n">30명</td><td class="subtle" style="text-align:right">12/12 19:07 · VC대장</td></tr>
+              <tr><td><span class="gbadge">2군</span></td><td class="who">매일출석 <span class="gbadge">+1</span></td><td class="n">26명</td><td class="subtle" style="text-align:right">12/12 20:28 · VC래가</td></tr>
+            </tbody></table>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="card">
+              <div class="card-h" style="--ac:var(--green);--acs:var(--green-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg></span><h2>출석율 상위 <span style="font-weight:600;color:var(--muted);font-size:12px">· 12-01 주차</span></h2></div>
+              <div class="att">
+                <div class="r"><span class="nm" style="width:62px;flex:0 0 62px">VC꽃매</span><div class="track"><i style="width:100%;background:var(--green)"></i></div><span class="pct">100%</span></div>
+                <div class="r"><span class="nm" style="width:62px;flex:0 0 62px">VC대장</span><div class="track"><i style="width:100%;background:var(--green)"></i></div><span class="pct">100%</span></div>
+                <div class="r"><span class="nm" style="width:62px;flex:0 0 62px">VC파킹</span><div class="track"><i style="width:100%;background:var(--green)"></i></div><span class="pct">100%</span></div>
+                <div class="r"><span class="nm" style="width:62px;flex:0 0 62px">VC랑콤</span><div class="track"><i style="width:88%;background:var(--green)"></i></div><span class="pct">88%</span></div>
+                <div class="r"><span class="nm" style="width:62px;flex:0 0 62px">VC보리</span><div class="track"><i style="width:86%;background:var(--gold)"></i></div><span class="pct">86%</span></div>
+                <div class="r"><span class="nm" style="width:62px;flex:0 0 62px">VC수리</span><div class="track"><i style="width:84%;background:var(--gold)"></i></div><span class="pct">84%</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h" style="--ac:var(--red);--acs:var(--red-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span><h2>출석율 30% 미만 <span style="font-weight:600;color:var(--muted);font-size:12px">· 12-01 주차 · 관리 필요</span></h2><span class="mr" id="lowAttCount">33명</span></div>
+              <div class="att" id="lowAttBody" style="max-height:316px;overflow:auto;gap:12px"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 낙찰 통계 ===== -->
+      <section class="page" id="p-awards" hidden>
+        <div class="phead"><h1>낙찰 통계</h1><p>주차별 낙찰 현황입니다. 군별 낙찰 수와 아이템·낙찰자를 함께 봅니다.</p></div>
+        <div class="toolbar">
+          <div class="tabset"><span class="tab on">낙찰 아이템</span><span class="tab">분배금 통계</span><span class="tab">기부/지급</span></div>
+          <div class="tabset" style="margin-left:auto"><span class="tab on">전체 카테고리</span><span class="tab">무기</span><span class="tab">방어구</span><span class="tab">장신구</span><span class="tab">헤븐스톤</span></div>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-h" style="border-left:0"><span style="font-weight:800;font-size:15px">2026-12-01 ~</span><span class="gbadge" style="margin-left:6px">1군 96</span><span class="gbadge">2군 34</span><span class="pill p-gold" style="margin-left:auto">낙찰 130건</span></div>
+          <table class="tbl"><thead><tr><th>아이템</th><th>카테고리</th><th>낙찰자</th><th>소속</th><th style="text-align:right">일시</th></tr></thead><tbody>
+            <tr><td class="who">영웅 스킬 강화석</td><td><span class="gbadge">기타</span></td><td>VC호랭이</td><td class="subtle">베테랑크루</td><td class="id" style="text-align:right">12. 6.</td></tr>
+            <tr><td class="who">끝없는 멸망의 단검</td><td><span class="gbadge">무기</span></td><td>VC투오버</td><td class="subtle">베테랑크루</td><td class="id" style="text-align:right">12. 6.</td></tr>
+            <tr><td class="who">끝없는 멸망의 대검</td><td><span class="gbadge">무기</span></td><td>VC호쟌</td><td class="subtle">베테랑크루</td><td class="id" style="text-align:right">12. 6.</td></tr>
+            <tr><td class="who">전설 무기 제작 도안 조각 4개</td><td><span class="gbadge">무기</span></td><td>VC악마</td><td class="subtle">베테랑크루</td><td class="id" style="text-align:right">12. 6.</td></tr>
+            <tr><td class="who">황혼 수호자의 망토</td><td><span class="gbadge">방어구</span></td><td>VC상어</td><td class="subtle">베테랑크루</td><td class="id" style="text-align:right">12. 6.</td></tr>
+            <tr><td class="who">헤븐스톤: 라이트 디센트</td><td><span class="gbadge">헤븐스톤</span></td><td>VC쌀국수</td><td class="subtle">베테랑크루</td><td class="id" style="text-align:right">12. 6.</td></tr>
+          </tbody></table>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-h" style="border-left:0"><span style="font-weight:800;font-size:15px">12/01 (2군)</span><span class="gbadge" style="margin-left:6px">베테랑크루</span><span class="pill p-gold" style="margin-left:auto">낙찰 25건</span></div>
+          <table class="tbl"><thead><tr><th>아이템</th><th>카테고리</th><th>낙찰자</th><th>소속</th><th style="text-align:right">일시</th></tr></thead><tbody>
+            <tr><td class="who">희귀 스킬 강화석</td><td><span class="gbadge">기타</span></td><td>VC감동</td><td class="subtle">베테랑크루</td><td class="id" style="text-align:right">12. 1.</td></tr>
+            <tr><td class="who">서리 원혼의 권총</td><td><span class="gbadge">무기</span></td><td>VC심연</td><td class="subtle">베테랑크루</td><td class="id" style="text-align:right">12. 1.</td></tr>
+            <tr><td class="who">파르나크의 활</td><td><span class="gbadge">무기</span></td><td>VC감동</td><td class="subtle">베테랑크루</td><td class="id" style="text-align:right">12. 1.</td></tr>
+          </tbody></table>
+        </div>
+        <div class="card">
+          <div class="card-h" style="border-left:0"><span style="font-weight:800;font-size:15px">11/29 (1군)</span><span class="gbadge" style="margin-left:6px">베테랑클럽</span><span class="pill p-gold" style="margin-left:auto">낙찰 51건</span></div>
+          <table class="tbl"><thead><tr><th>아이템</th><th>카테고리</th><th>낙찰자</th><th>소속</th><th style="text-align:right">일시</th></tr></thead><tbody>
+            <tr><td class="who">희귀 스킬 강화석</td><td><span class="gbadge">기타</span></td><td>VC파킹</td><td class="subtle">베테랑클럽</td><td class="id" style="text-align:right">11. 29.</td></tr>
+            <tr><td class="who">끝없는 멸망의 권총</td><td><span class="gbadge">무기</span></td><td>VC염소</td><td class="subtle">베테랑클럽</td><td class="id" style="text-align:right">11. 29.</td></tr>
+            <tr><td class="who">영웅왕의 유산 장화</td><td><span class="gbadge">방어구</span></td><td>VC원장</td><td class="subtle">베테랑클럽</td><td class="id" style="text-align:right">11. 29.</td></tr>
+          </tbody></table>
+        </div>
+      </section>
+
+      <!-- ===== 시즌 결산 ===== -->
+      <section class="page" id="p-season" hidden>
+        <div class="phead"><h1>시즌 결산</h1><p>주차별 분배 재원(다이아)과 제외(힐비) 비율을 군별로 개별 설정합니다.</p></div>
+        <div class="card scroll">
+          <table class="tbl">
+            <thead><tr><th>주차</th><th style="text-align:right">1군 재원</th><th style="text-align:right">힐비(제외)</th><th style="text-align:right">1군 제외 인원</th><th style="text-align:right">상태</th></tr></thead>
+            <tbody>
+              <tr><td class="who">2026-12-01 ~</td><td class="n">300,000 💎</td><td class="n">0%</td><td class="n">4명</td><td style="text-align:right"><span class="pill p-blue">진행중</span></td></tr>
+              <tr><td class="who">2026-11-16 ~</td><td class="n">— 💎</td><td class="n">0%</td><td class="n">—</td><td style="text-align:right"><span class="pill p-green">결산완료</span></td></tr>
+              <tr><td class="who">2026-11-03 ~</td><td class="n">— 💎</td><td class="n">0%</td><td class="n">—</td><td style="text-align:right"><span class="pill p-green">결산완료</span></td></tr>
+              <tr><td class="who">2026-10-21 ~</td><td class="n">— 💎</td><td class="n">0%</td><td class="n">—</td><td style="text-align:right"><span class="pill p-green">결산완료</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">※ 2026-12-01 주차 1군 제외 대상: VC마스터 · VC봉휘 · VC엔 · VC윈도 · 재원/비율은 1·2·3군 각각 개별 적용됩니다.</p>
+      </section>
+
+      <!-- ===== 분배금 정산 ===== -->
+      <section class="page" id="p-settle" hidden>
+        <div class="phead"><h1>분배금 정산</h1><p>군별 재원을 출석 점수 비율로 나눈 1인별 분배금입니다. (1군 · 2026-12-01 주차)</p></div>
+        <section class="kpis k3">
+          <div class="kpi" style="--ac:var(--gold);--acs:var(--gold-soft)"><div class="kh"><span>1군 실 분배 재원</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/></svg></div></div><div class="v num">300,000<em>다이아</em></div><div class="f">분배 합계 299,979 · 힐비 0%</div></div>
+          <div class="kpi" style="--ac:var(--purple);--acs:var(--purple-soft)"><div class="kh"><span>분배 대상</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg></div></div><div class="v num">43<em>명</em></div><div class="f">제외 4명 · 미지급 43명</div></div>
+          <div class="kpi" style="--ac:var(--green);--acs:var(--green-soft)"><div class="kh"><span>최고 분배금</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div><div class="v num">11,709<em>다이아</em></div><div class="f">출석율 100% 기준</div></div>
+        </section>
+        <div class="toolbar">
+          <select class="sel"><option>2026-12-01 ~</option><option>2026-11-16 ~</option></select>
+          <div class="tabset"><span class="tab">전체</span><span class="tab on">1군</span><span class="tab">2군</span><span class="tab">3군</span></div>
+          <button class="btn primary" style="margin-left:auto">분배 완료</button>
+        </div>
+        <div class="card scroll">
+          <table class="tbl">
+            <thead><tr><th>길드원</th><th>소속</th><th style="text-align:right">분배율</th><th style="text-align:right">분배금</th><th style="text-align:right">지급</th></tr></thead>
+            <tbody>
+              <tr><td class="who">VC꽃매</td><td class="subtle">베테랑클럽</td><td class="n">3.90%</td><td class="amt">11,709 💎</td><td style="text-align:right"><span class="pill p-grey">대기</span></td></tr>
+              <tr><td class="who">VC대장</td><td class="subtle">베테랑클럽</td><td class="n">3.90%</td><td class="amt">11,709 💎</td><td style="text-align:right"><span class="pill p-grey">대기</span></td></tr>
+              <tr><td class="who">VC파킹</td><td class="subtle">베테랑클럽</td><td class="n">3.90%</td><td class="amt">11,709 💎</td><td style="text-align:right"><span class="pill p-grey">대기</span></td></tr>
+              <tr><td class="who">VC랑콤</td><td class="subtle">베테랑클럽</td><td class="n">3.43%</td><td class="amt">10,304 💎</td><td style="text-align:right"><span class="pill p-grey">대기</span></td></tr>
+              <tr><td class="who">VC보리</td><td class="subtle">베테랑클럽</td><td class="n">3.36%</td><td class="amt">10,070 💎</td><td style="text-align:right"><span class="pill p-grey">대기</span></td></tr>
+              <tr><td class="who">VC수리</td><td class="subtle">베테랑클럽</td><td class="n">3.28%</td><td class="amt">9,836 💎</td><td style="text-align:right"><span class="pill p-grey">대기</span></td></tr>
+              <tr><td class="who">VC마스터</td><td class="subtle">베테랑클럽</td><td class="n">0.00%</td><td class="amt">0 💎</td><td style="text-align:right"><span class="pill p-red">제외</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== 매칭표 ===== -->
+      <section class="page" id="p-match" hidden>
+        <div class="phead"><h1>매칭표</h1><p>한국 리전 어비스 2~5층 매칭 보드입니다. (전용 보드 페이지로 연결)</p></div>
+        <div class="card empty" style="padding:48px 18px">
+          매칭 보드는 별도 전용 페이지(matching-board.html)로 제공됩니다.<br>
+          <span style="color:var(--faint);font-size:12px">2층 교차 매칭 · 3층 서버×세력 · 4·5층 로테이션 보드</span>
+        </div>
+      </section>
+
+      <!-- ===== 명예의 전당 ===== -->
+      <section class="page" id="p-hall" hidden>
+        <div class="phead"><h1>명예의 전당</h1><p>실제 길드원 125명 기준 보스별 클리어 현황과 명예 랭킹입니다.</p></div>
+
+        <section class="kpis k3" style="margin:0 0 20px">
+          <div class="kpi" style="--ac:var(--green);--acs:var(--green-soft)"><div class="kh"><span>올클리어 (7/7)</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg></div></div><div class="v num">3<em>명</em></div><div class="f">VC원장 · VC만춘 · VC섬광</div></div>
+          <div class="kpi" style="--ac:var(--red);--acs:var(--red-soft)"><div class="kh"><span>미클리어 보유</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></div></div><div class="v num">122<em>명</em></div><div class="f">1종 이상 미클리어 · 0클리어 32명</div></div>
+          <div class="kpi" style="--ac:var(--gold);--acs:var(--gold-soft)"><div class="kh"><span>최난도 보스</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2l2.9 6.3L22 9.2l-5 4.9 1.2 7L12 17.8 5.8 21 7 14.1l-5-4.9 7.1-.9z"/></svg></div></div><div class="v num" style="font-size:22px">바르제논</div><div class="f">5명 클리어 (4%) · 최저</div></div>
+        </section>
+
+        <section class="kpis k3" style="margin:0 0 20px">
+          <div class="kpi" style="--ac:var(--blue);--acs:var(--blue-soft)"><div class="kh"><span>스킬 1전스 보유</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg></div></div><div class="v num">96<em>명</em></div><div class="f">전체의 76.8% · 미보유 29명</div></div>
+          <div class="kpi" style="--ac:var(--purple);--acs:var(--purple-soft)"><div class="kh"><span>스킬 2전스 보유</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg></div></div><div class="v num">37<em>명</em></div><div class="f">전체의 29.6% · 미보유 88명</div></div>
+          <div class="kpi" style="--ac:var(--gold);--acs:var(--gold-soft)"><div class="kh"><span>쟁탈전 만점(500)</span><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17M14 14.66V17M6 2h12v7a6 6 0 0 1-12 0z"/></svg></div></div><div class="v num">18<em>명</em></div><div class="f">참여 73명 · 만점 500점</div></div>
+        </section>
+
+        <h2 style="font-size:15px;font-weight:800;margin:0 0 12px">길드원별 보스 클리어 현황 <span style="font-weight:600;color:var(--muted);font-size:12.5px">· 미클리어(✕) 체크용</span></h2>
+        <div class="toolbar" style="margin-bottom:12px">
+          <div class="tabset"><span class="tab on" id="bmAll">전체 125명</span><span class="tab" id="bmInc">미클리어만</span></div>
+          <span class="search" style="min-width:180px"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="bmSearch" placeholder="캐릭명 검색" style="background:transparent;border:0;color:var(--ink);outline:none;font-size:13px;width:100%"></span>
+          <span class="subtle" id="bmSummary" style="margin-left:auto"></span>
+        </div>
+        <div class="card scroll" style="margin-bottom:12px;max-height:520px;overflow:auto">
+          <table class="tbl kill" id="bossTbl">
+            <thead><tr><th>캐릭명</th><th>소속</th><th>게헨나</th><th>모르가스트</th><th>바르제논</th><th>파르나크</th><th>플라우드</th><th>크라트리우스</th><th>에스카리온</th><th style="text-align:right">클리어</th><th style="text-align:center;border-left:1px solid var(--line)">1전스</th><th style="text-align:center">2전스</th><th style="text-align:right">쟁탈전</th></tr></thead>
+            <tbody id="bossBody"></tbody>
+          </table>
+        </div>
+        <div class="klegend" style="margin:4px 2px 24px"><span><span class="chk" style="width:18px;height:18px;font-size:11px">✓</span> 클리어</span><span><span class="chk no" style="width:18px;height:18px;font-size:11px">✕</span> 미클리어</span><span class="subtle">열 머리글 클릭 시 오름/내림 정렬 (기본: 클리어 적은 순)</span></div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-h" style="--ac:var(--red);--acs:var(--red-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2l2.9 6.3L22 9.2l-5 4.9 1.2 7L12 17.8 5.8 21 7 14.1l-5-4.9 7.1-.9z"/></svg></span><h2>보스별 클리어율</h2><span class="mr">전체 125명 기준</span></div>
+          <div class="att">
+            <div class="r"><span class="nm" style="width:92px;flex:0 0 92px">플라우드</span><div class="track"><i style="width:70%;background:var(--green)"></i></div><span class="pct" style="width:78px">70% <span style="color:var(--faint);font-weight:600">87명</span></span></div>
+            <div class="r"><span class="nm" style="width:92px;flex:0 0 92px">크라트리우스</span><div class="track"><i style="width:54%;background:var(--green)"></i></div><span class="pct" style="width:78px">54% <span style="color:var(--faint);font-weight:600">67명</span></span></div>
+            <div class="r"><span class="nm" style="width:92px;flex:0 0 92px">게헨나</span><div class="track"><i style="width:36%;background:var(--gold)"></i></div><span class="pct" style="width:78px">36% <span style="color:var(--faint);font-weight:600">45명</span></span></div>
+            <div class="r"><span class="nm" style="width:92px;flex:0 0 92px">에스카리온</span><div class="track"><i style="width:30%;background:var(--gold)"></i></div><span class="pct" style="width:78px">30% <span style="color:var(--faint);font-weight:600">38명</span></span></div>
+            <div class="r"><span class="nm" style="width:92px;flex:0 0 92px">파르나크</span><div class="track"><i style="width:26%;background:var(--gold)"></i></div><span class="pct" style="width:78px">26% <span style="color:var(--faint);font-weight:600">32명</span></span></div>
+            <div class="r"><span class="nm" style="width:92px;flex:0 0 92px">모르가스트</span><div class="track"><i style="width:15%;background:var(--orange)"></i></div><span class="pct" style="width:78px">15% <span style="color:var(--faint);font-weight:600">19명</span></span></div>
+            <div class="r"><span class="nm" style="width:92px;flex:0 0 92px">바르제논</span><div class="track"><i style="width:4%;background:var(--red)"></i></div><span class="pct" style="width:78px">4% <span style="color:var(--faint);font-weight:600">5명</span></span></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card">
+            <div class="card-h" style="--ac:var(--gold);--acs:var(--gold-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg></span><h2>3대 총합 랭킹</h2><span class="mr">전체 TOP 5</span></div>
+            <div style="padding:5px 0 8px">
+              <div class="rank"><span class="no m1">1</span><span class="rnm">VC원장</span><span class="rv">3,326</span></div>
+              <div class="rank"><span class="no m2">2</span><span class="rnm">VC만춘</span><span class="rv">3,177</span></div>
+              <div class="rank"><span class="no m3">3</span><span class="rnm">VC큐피트</span><span class="rv">3,130</span></div>
+              <div class="rank"><span class="no">4</span><span class="rnm">VC산군</span><span class="rv">3,121</span></div>
+              <div class="rank"><span class="no">5</span><span class="rnm">VC보리</span><span class="rv">3,002</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h" style="--ac:var(--green);--acs:var(--green-soft)"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><h2>출석율 랭킹</h2><span class="mr">전체 TOP 5</span></div>
+            <div style="padding:5px 0 8px">
+              <div class="rank"><span class="no m1">1</span><span class="rnm">VC원장</span><span class="rv">96.20%</span></div>
+              <div class="rank"><span class="no m2">2</span><span class="rnm">VC큐피트</span><span class="rv">93.20%</span></div>
+              <div class="rank"><span class="no m3">3</span><span class="rnm">VC만춘</span><span class="rv">92.70%</span></div>
+              <div class="rank"><span class="no">4</span><span class="rnm">VC쌈꾼</span><span class="rv">91.84%</span></div>
+              <div class="rank"><span class="no">5</span><span class="rnm">VC꽃매</span><span class="rv">91.15%</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 활동 로그 ===== -->
+      <section class="page" id="p-log" hidden>
+        <div class="phead"><h1>활동 로그</h1><p>관리자 작업 기록(감사용)입니다.</p></div>
+        <div class="card scroll">
+          <table class="tbl">
+            <thead><tr><th>시각</th><th>수행자</th><th>동작</th><th>상세</th></tr></thead>
+            <tbody>
+              <tr><td class="subtle">12/13 20:23</td><td class="who">VC래가</td><td><span class="pill p-blue">출석 등록</span></td><td>2군 매일출석 · 35명</td></tr>
+              <tr><td class="subtle">12/13 13:55</td><td class="who">VC대장</td><td><span class="pill p-blue">출석 등록</span></td><td>1군 매일출석 · 32명</td></tr>
+              <tr><td class="subtle">12/06 21:40</td><td class="who">VC원장</td><td><span class="pill p-gold">낙찰 지정</span></td><td>끝없는 멸망의 대검 → VC호쟌</td></tr>
+              <tr><td class="subtle">12/06 20:15</td><td class="who">VC원장</td><td><span class="pill p-purple">분배 등록</span></td><td>12/06 · 2군 (베테랑크루) 생성</td></tr>
+              <tr><td class="subtle">12/01 19:30</td><td class="who">VC원장</td><td><span class="pill p-red">분배 완료</span></td><td>12/01 · 2군 재원 정산 잠금</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="note">※ VETERAN CLUB 관리자 콘솔 디자인 시안 · 카카발렛 admin UI 레이아웃 참고 · 왼쪽 메뉴로 페이지 전환 · 데이터는 예시입니다</p>
+    </div>
+  </main>
+</div>
+
+<script>
+const TITLES={dash:'대시보드',members:'길드원 관리',hall:'명예의 전당',request:'분배 현황',event:'분배 등록',attend:'출석 현황',awards:'낙찰 통계',season:'시즌 결산',settle:'분배금 정산',match:'매칭표',log:'활동 로그'};
+const nav=document.getElementById('nav');
+function go(p){
+  document.querySelectorAll('.page').forEach(s=>s.hidden=(s.id!=='p-'+p));
+  nav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.p===p));
+  document.getElementById('topTitle').textContent=TITLES[p]||'';
+  window.scrollTo({top:0});
+}
+nav.querySelectorAll('a[data-p]').forEach(a=>a.onclick=()=>go(a.dataset.p));
+document.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>go(el.dataset.go));
+
+/* ===== 길드원별 보스 클리어 (실데이터 125명) ===== */
+/* 컬럼 순서: 게헨나,모르가스트,바르제논,파르나크,플라우드,크라트리우스,에스카리온 / name,군,비트 */
+/* 전스/쟁탈전 (BOSSDATA와 동일 순서): "스킬1전스스킬2전스,쟁탈전점수" */
+const EXTRA="11,500;11,500;10,44;10,160;10,20;10,0;11,500;11,500;11,69;10,0;11,26;10,252;10,59;10,0;11,500;10,10;00,36;10,0;10,198;10,195;00,0;11,400;10,0;10,2;11,37;11,500;11,0;00,0;10,0;11,500;11,238;10,44;10,45;00,0;11,500;11,201;00,21;11,500;00,0;10,128;11,500;10,31;00,0;00,0;11,158;10,0;00,3;00,0;00,0;00,7;10,93;11,500;10,0;10,0;10,500;10,500;11,500;10,0;11,500;10,22;00,0;10,0;11,209;10,0;00,0;00,0;11,19;10,23;10,0;10,25;00,0;11,0;10,0;11,172;11,379;00,0;10,0;10,0;11,0;10,0;10,31;11,42;00,54;00,0;00,0;11,233;00,0;10,18;11,208;10,0;11,131;10,9;00,0;10,0;10,34;00,0;11,500;11,65;00,36;10,24;10,2;10,186;10,43;00,0;10,39;11,500;10,18;00,4;10,0;00,0;10,0;11,500;11,0;10,0;00,0;10,0;10,22;10,55;10,0;10,0;11,171;10,0;10,94;10,14;00,0".split(';');
+const BOSSDATA=[
+"VC꽃매,1,1101111","VC원장,1,1111111","VC칼왕,2,0000110","VC대장,1,0000010","VC래가,2,0000100","VC삐홍,2,0000100","VC큐피트,1,1101111","VC파킹,1,1101111","VC08,1,1001111","VC각,2,0000000","VC감동,2,1001110","VC강철,1,0000110","VC강화줴줴줴줴줴줴이야,2,0000100","VC개굴,2,0000000","VC검은오리,2,1001111","VC과장,1,1000110","VC광이,1,0000000","VC구피,2,0000100","VC그림자,2,1001111","VC낙타,1,0000111","VC다크,2,0000000","VC단,1,1001111","VC도향,2,0000100","VC돌격,1,1000100","VC두꼬맹이,2,0000111","VC두달,2,1000111","VC디,1,0100000","VC뜬뜬,2,0000000","VC라이트,2,0000000","VC랑콤,1,1001111","VC레이븐,1,1001110","VC마스터,1,0000110","VC마콜,1,0001110","VC만이,2,0000000","VC만춘,1,1111111","VC말코,1,1001111","VC망구,2,0100000","VC먄춘,1,1101111","VC먼저간다,2,0000000","VC몽이,1,0000111","VC무적헤라,1,1101111","VC물망초,2,0000100","VC미그,2,0000000",
+"VC미깡,2,0000000","VC미나미,2,0000111","VC민이,2,1000100","VC민족,2,0000000","VC바이,2,0000100","VC반영,2,0000000","VC별빛소리,2,0000000","VC보라,2,0000000","VC보리,1,1101111","VC봉휘,1,0000110","VC비니,2,0000100","VC비수,1,1001111","VC비야,1,1101111","VC빡센,1,1101111","VC뽀용,2,0000000","VC산군,1,1101111","VC산양,2,0000110","VC상어,2,0000100","VC새로,2,0000100","VC서부장,1,1101111","VC섬광,2,1111111","VC성불하자,2,0000000","VC성불헤라이,2,0000000","VC소원,1,1100110","VC수리,1,1000111","VC스킬,2,0000110","VC시작,2,0001110","VC신검,2,0000000","VC심연,2,0010110","VC쌀국수,2,0000100","VC쌈꾼,1,1001111","VC아아,1,1001111","VC아이찡,2,0000000","VC악동,2,1000111","VC악마,2,0000000","VC악어,2,0000100","VC야객,2,0000110","VC야르,2,0000000","VC얏호,1,1001111","VC엔,1,1000000","VC여주,2,0000000","VC염따,2,0000000","VC염소,1,0000111",
+"VC우산,2,0000000","VC워니v,1,0000010","VC윈도,1,1101110","VC은비,2,0000100","VC인턴,1,1000110","VC잎새주,2,0000000","VC잔나비,2,0000100","VC쟁취,2,1000110","VC조이,2,0000111","VC조조,2,0000000","VC중년,2,1000111","VC진유,2,0000100","VC천궁,2,0000110","VC천왕,1,1100110","VC쵸니,2,0000000","VC쵸파,1,0010110","VC켄신,2,0000100","VC콜라,2,0000000","VC크크크,2,1000110","VC킹,1,1001110","VC태식,1,0000110","VC테모자레,2,1000000","VC투오버,2,0000111","VC파란,2,0000100","VC파워,2,0000000","VC포도,1,1001111","VC포턴,2,0000100","VC푸른하늘,1,0000111","VC하기쨩,2,0000000","VC하루,2,0000000","VC하마,1,1000110","VC하시고,2,0000110","VC한방통닭,2,1000110","VC한빛,2,0000100","VC호랭이,2,0001111","VC호쟌,2,0000110","VC홍명보,1,1101111","VC활주,2,0000100","VC황매산마도사,2,0000000"
+].map((s,i)=>{const p=s.split(',');const e=(EXTRA[i]||'00,0').split(',');return{name:p[0],g:p[1],bits:p[2],n:[...p[2]].filter(x=>x==='1').length,s1:e[0][0]==='1',s2:e[0][1]==='1',jt:+e[1]||0};});
+
+const bossBody=document.getElementById('bossBody');
+function gb(g){return '<span class="gbadge">'+(g==='1'?'1군':g==='2'?'2군':'3군')+'</span>';}
+let bossSort={key:'n',dir:1}; // 기본: 클리어 적은 순(오름차순)
+function bossVal(m,k){
+  if(k==='name') return m.name;
+  if(k==='g') return +m.g;
+  if(k==='n') return m.n;
+  if(k==='s1') return m.s1?1:0;
+  if(k==='s2') return m.s2?1:0;
+  if(k==='jt') return m.jt;
+  if(k[0]==='b') return +m.bits[+k.slice(1)]; // 보스별 처치 0/1
+  return 0;
+}
+function renderBoss(){
+  const incOnly=document.getElementById('bmInc').classList.contains('on');
+  const q=(document.getElementById('bmSearch').value||'').trim();
+  const k=bossSort.key,dir=bossSort.dir;
+  let list=BOSSDATA.slice().sort((a,b)=>{
+    const x=bossVal(a,k),y=bossVal(b,k);
+    const c=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'ko');
+    return (c||a.name.localeCompare(b.name,'ko'))*dir;
+  });
+  if(incOnly) list=list.filter(m=>m.n<7);
+  if(q) list=list.filter(m=>m.name.includes(q));
+  bossBody.innerHTML=list.map(m=>{
+    const cells=[...m.bits].map(b=>'<td style="text-align:center">'+(b==='1'?'<span class="chk">✓</span>':'<span class="chk no">✕</span>')+'</td>').join('');
+    const cnt=m.n===7?'<b style="color:var(--green)">7/7</b>':m.n===0?'<b style="color:var(--red)">0/7</b>':m.n+'/7';
+    const ck=v=>'<td style="text-align:center">'+(v?'<span class="chk">✓</span>':'<span class="chk no">✕</span>')+'</td>';
+    const jtc='<td class="n" style="text-align:right">'+(m.jt>=500?'<b style="color:var(--gold)">'+m.jt+'</b>':m.jt>0?m.jt:'<span class="subtle">0</span>')+'</td>';
+    return '<tr><td class="who">'+m.name+'</td><td>'+gb(m.g)+'</td>'+cells+'<td class="n" style="text-align:right">'+cnt+'</td>'+ck(m.s1)+ck(m.s2)+jtc+'</tr>';
+  }).join('');
+  const s1=BOSSDATA.filter(m=>m.s1).length,s2=BOSSDATA.filter(m=>m.s2).length,jt5=BOSSDATA.filter(m=>m.jt>=500).length;
+  document.getElementById('bmSummary').textContent='표시 '+list.length+'명 · 올클리어 '+BOSSDATA.filter(m=>m.n===7).length+'명 · 1전스 '+s1+'명 · 2전스 '+s2+'명 · 쟁탈전 만점 '+jt5+'명';
+}
+document.getElementById('bmAll').onclick=()=>{document.getElementById('bmAll').classList.add('on');document.getElementById('bmInc').classList.remove('on');renderBoss();};
+document.getElementById('bmInc').onclick=()=>{document.getElementById('bmInc').classList.add('on');document.getElementById('bmAll').classList.remove('on');renderBoss();};
+document.getElementById('bmSearch').oninput=renderBoss;
+
+/* 명예의 전당 표 — 헤더 클릭 정렬 */
+(function(){
+  const keys=['name','g','b0','b1','b2','b3','b4','b5','b6','n','s1','s2','jt'];
+  const ths=document.querySelectorAll('#bossTbl thead th');
+  ths.forEach((th,i)=>{
+    th.classList.add('sortable');
+    th.insertAdjacentHTML('beforeend','<span class="ar">↕</span>');
+    th.onclick=()=>{
+      const k=keys[i];
+      bossSort.dir=(bossSort.key===k)?-bossSort.dir:(k==='name'||k==='g'?1:-1);
+      bossSort.key=k;
+      renderBoss();
+      ths.forEach((t,j)=>{
+        t.classList.toggle('sorted',j===i);
+        t.querySelector('.ar').textContent=j===i?(bossSort.dir>0?'▲':'▼'):'↕';
+      });
+    };
+  });
+})();
+renderBoss();
+
+/* 길드원 관리 표 — 헤더 클릭 정렬(DOM 정렬) */
+(function(){
+  const table=document.querySelector('#p-members table.tbl');
+  if(!table) return;
+  const tb=table.tBodies[0], ths=table.tHead.rows[0].cells;
+  let cur={i:-1,dir:1};
+  const valOf=td=>{
+    const raw=td.textContent.trim();
+    if(/^[\d.,%()\s-]*\d[\d.,%()\s-]*$/.test(raw)){
+      const m=raw.replace(/,/g,'').match(/-?\d+(\.\d+)?/);
+      if(m) return parseFloat(m[0]);
+    }
+    return raw;
+  };
+  [...ths].forEach((th,i)=>{
+    th.classList.add('sortable');
+    th.insertAdjacentHTML('beforeend','<span class="ar">↕</span>');
+    th.onclick=()=>{
+      cur.dir=(cur.i===i)?-cur.dir:1;
+      cur.i=i;
+      [...tb.rows].sort((a,b)=>{
+        const x=valOf(a.cells[i]),y=valOf(b.cells[i]);
+        const c=(typeof x==='number'&&typeof y==='number')?x-y:String(x).localeCompare(String(y),'ko');
+        return c*cur.dir;
+      }).forEach(r=>tb.appendChild(r));
+      [...ths].forEach((t,j)=>{
+        t.classList.toggle('sorted',j===i);
+        t.querySelector('.ar').textContent=j===i?(cur.dir>0?'▲':'▼'):'↕';
+      });
+    };
+  });
+})();
+
+/* ===== 출석율 30% 미만 (실데이터 · 12-01 주차) ===== */
+const LOWATT=[["VC봉휘",2,"1",true],["VC구피",8,"2",false],["VC두달",8,"2",false],["VC신검",8,"2",false],["VC아이찡",8,"2",false],["VC여주",8,"2",false],["VC염따",8,"2",false],["VC엔",8,"1",true],["VC조조",8,"2",false],["VC쵸니",8,"2",false],["VC콜라",8,"2",false],["VC윈도",10,"1",true],["VC개굴",13,"2",false],["VC만이",13,"2",false],["VC보라",13,"2",false],["VC심연",13,"2",false],["VC하기쨩",13,"2",false],["VC물망초",17,"2",false],["VC뜬뜬",17,"2",false],["VC악어",17,"2",false],["VC은비",17,"2",false],["VC활주",17,"2",false],["VC미그",21,"2",false],["VC뽀용",21,"2",false],["VC성불하자",21,"2",false],["VC마스터",22,"1",true],["VC민족",25,"2",false],["VC성불헤라이",25,"2",false],["VC야르",25,"2",false],["VC한빛",25,"2",false],["VC강화줴줴줴줴줴줴이야",29,"2",false],["VC진유",29,"2",false],["VC파란",29,"2",false]];
+const lowBody=document.getElementById('lowAttBody');
+if(lowBody){
+  lowBody.innerHTML=LOWATT.map(r=>{
+    const [nm,pct,g,ex]=r;
+    const tag=ex?' <span class="pill p-grey" style="font-size:11px;padding:1px 7px">제외</span>':'';
+    return '<div class="r"><span class="nm" style="width:120px;flex:0 0 120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+gb(g)+' '+nm+tag+'</span><div class="track"><i style="width:'+Math.max(pct,4)+'%;background:var(--red)"></i></div><span class="pct">'+pct+'%</span></div>';
+  }).join('');
+  document.getElementById('lowAttCount').textContent=LOWATT.length+'명';
+}
+</script>
+</body>
+</html>
