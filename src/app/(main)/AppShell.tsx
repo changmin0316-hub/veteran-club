@@ -134,6 +134,28 @@ const GROUPS: NavGroup[] = [
   },
 ];
 
+// 라우트별 페이지 헤더(제목 + 설명) — 시안 .phead
+const PAGE_META: Record<string, { title: string; desc?: string }> = {
+  "/": { title: "아이템 신청", desc: "진행 중인 이벤트에서 원하는 아이템을 신청합니다." },
+  "/users": { title: "길드원 관리", desc: "길드원 스탯·소속·권한을 관리합니다." },
+  "/request": { title: "분배 현황", desc: "진행 중·마감된 분배 이벤트와 낙찰 현황입니다." },
+  "/event": { title: "분배 등록", desc: "이벤트(주차·군)와 입찰 아이템을 등록합니다." },
+  "/attendance": { title: "출석 현황", desc: "주차별 출석 등록 기록과 길드원 출석율입니다." },
+  "/attendance/new": { title: "출석 등록", desc: "주차·군별 출석을 등록합니다." },
+  "/awards": { title: "낙찰 통계", desc: "주차별 낙찰 현황과 통계입니다." },
+  "/closing": { title: "시즌 결산", desc: "제외 설정과 분배 재원을 확정합니다." },
+  "/adjustment": { title: "분배금 정산", desc: "길드원별 분배금 지급·정산 현황입니다." },
+  "/matching": { title: "매칭표", desc: "서버·세력별 매칭 현황입니다." },
+  "/logs": { title: "활동 로그", desc: "관리자 활동 내역입니다." },
+  "/item": { title: "아이템 관리", desc: "입찰 아이템 목록을 관리합니다." },
+  "/config": { title: "설정", desc: "시스템·분배 기본값을 설정합니다." },
+  // /user, /users/[id](편집)는 자체 헤더(뒤로가기·대상 이름)를 유지하므로 제외
+};
+
+function pageMeta(pathname: string) {
+  return PAGE_META[pathname] ?? null;
+}
+
 export default function AppShell({
   name,
   role,
@@ -153,6 +175,7 @@ export default function AppShell({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const meta = pageMeta(pathname);
 
   const initials = name.replace(/\s/g, "").slice(0, 2) || "VC";
 
@@ -250,6 +273,12 @@ export default function AppShell({
             VETERAN<b>·</b>CLUB
           </span>
         </div>
+        {meta && (
+          <div className="vc-phead">
+            <h1>{meta.title}</h1>
+            {meta.desc && <p>{meta.desc}</p>}
+          </div>
+        )}
         {children}
       </main>
     </div>

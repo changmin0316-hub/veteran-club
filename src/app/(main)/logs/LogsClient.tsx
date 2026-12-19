@@ -61,7 +61,6 @@ export default function LogsClient({
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-bold">활동 로그</h2>
         <span className="text-xs text-neutral-400">최근 1,000건 · 관리자 전용</span>
         <div className="ml-auto flex items-center gap-2">
           <select

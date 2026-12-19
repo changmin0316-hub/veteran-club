@@ -278,3 +278,14 @@ body.login-bg {
   .vc-mtop .mnm b { color: #f3b63c; }
   .vc-main { padding: 16px 16px 40px; }
 }
+
+/* =========================================================
+   시안 페이지 헤더 — 라우트별 제목 + 설명 (AppShell에서 렌더)
+   ========================================================= */
+.vc-phead { margin: 0 0 18px; }
+.vc-phead h1 { font-size: 22px; font-weight: 800; letter-spacing: -.01em; color: #e9ecf1; line-height: 1.2; }
+.vc-phead p { color: #99a1ad; font-size: 13px; margin-top: 5px; }
+@media (max-width: 768px) {
+  .vc-phead { margin-bottom: 14px; }
+  .vc-phead h1 { font-size: 19px; }
+}
