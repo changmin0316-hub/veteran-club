@@ -1259,24 +1259,30 @@ function KpiTile({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative overflow-hidden rounded-xl border border-neutral-200 bg-white px-4 py-4">
+    <div className="relative overflow-hidden rounded-2xl border border-neutral-200 bg-white px-[18px] pb-4 pt-[18px]">
+      {/* 상단 액센트 바 (시안 .kpi) */}
       <span
-        className="absolute inset-y-0 left-0 w-[3px]"
-        style={{ background: accent, opacity: 0.9 }}
+        className="absolute inset-x-0 top-0 h-[3px]"
+        style={{ background: accent }}
       />
-      <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke={accent}
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-[15px] w-[15px]"
+      <div className="flex items-start justify-between">
+        <span className="text-xs font-semibold text-neutral-500">{label}</span>
+        <span
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px]"
+          style={{ background: `${accent}24`, color: accent }}
         >
-          <path d={icon} />
-        </svg>
-        {label}
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-[16px] w-[16px]"
+          >
+            <path d={icon} />
+          </svg>
+        </span>
       </div>
       <div className="mt-2.5">{children}</div>
     </div>
@@ -1296,10 +1302,10 @@ function GuildTab({
     <button
       onClick={onClick}
       className={[
-        "rounded px-3 py-1.5 text-xs font-medium transition",
+        "rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
         active
-          ? "bg-sky-100 text-sky-700 ring-1 ring-sky-300"
-          : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200",
+          ? "bg-[rgba(243,182,60,0.16)] text-[#ffd278]"
+          : "bg-neutral-100 text-neutral-500 hover:bg-neutral-200",
       ].join(" ")}
     >
       {children}

@@ -36,6 +36,7 @@ const ICON = {
       <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
     </>
   ),
+  hall: I(<path d="M12 2l2.9 6.3L22 9.2l-5 4.9 1.2 7L12 17.8 5.8 21 7 14.1l-5-4.9 7.1-.9z" />),
   request: I(
     <>
       <path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7" />
@@ -104,7 +105,10 @@ const ICON = {
 const GROUPS: NavGroup[] = [
   {
     title: "현황",
-    items: [{ href: "/users", label: "길드원 관리", icon: ICON.people, badge: "members" }],
+    items: [
+      { href: "/users", label: "길드원 관리", icon: ICON.people, badge: "members" },
+      { href: "/hall", label: "명예의 전당", icon: ICON.hall },
+    ],
   },
   {
     title: "운영",
@@ -138,6 +142,7 @@ const GROUPS: NavGroup[] = [
 const PAGE_META: Record<string, { title: string; desc?: string }> = {
   "/": { title: "아이템 신청", desc: "진행 중인 이벤트에서 원하는 아이템을 신청합니다." },
   "/users": { title: "길드원 관리", desc: "길드원 스탯·소속·권한을 관리합니다." },
+  "/hall": { title: "명예의 전당", desc: "보스별 클리어 현황과 명예 랭킹입니다." },
   "/request": { title: "분배 현황", desc: "진행 중·마감된 분배 이벤트와 낙찰 현황입니다." },
   "/event": { title: "분배 등록", desc: "이벤트(주차·군)와 입찰 아이템을 등록합니다." },
   "/attendance": { title: "출석 현황", desc: "주차별 출석 등록 기록과 길드원 출석율입니다." },
