@@ -33,58 +33,140 @@ function rateColor(pct: number) {
   return "#ff5d6c";
 }
 
+function cloneRow(r: HallRow): HallRow {
+  return { ...r, bossKills: { ...r.bossKills } };
+}
+
 export default function HallClient({
   rows,
   bosses,
   guilds,
+  isManager = false,
 }: {
   rows: HallRow[];
   bosses: BossCol[];
   guilds: GuildCol[];
+  isManager?: boolean;
 }) {
-  const total = rows.length;
+  const [data, setData] = useState<HallRow[]>(() => rows.map(cloneRow));
+  const [original, setOriginal] = useState<HallRow[]>(() => rows.map(cloneRow));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  const total = data.length;
   const bossCount = bosses.length;
+
+  function flash(t: string) {
+    setMsg(t);
+    window.setTimeout(() => setMsg(""), 2500);
+  }
+
+  function toggleBoss(id: number, bossId: number) {
+    setData((d) =>
+      d.map((r) =>
+        r.id === id
+          ? { ...r, bossKills: { ...r.bossKills, [bossId]: !r.bossKills[bossId] } }
+          : r
+      )
+    );
+  }
+  function toggleSkill(id: number, key: "skill1" | "skill2") {
+    setData((d) => d.map((r) => (r.id === id ? { ...r, [key]: !r[key] } : r)));
+  }
+  function setPvp(id: number, v: number) {
+    setData((d) =>
+      d.map((r) => (r.id === id ? { ...r, pvpKills: Math.max(0, v | 0) } : r))
+    );
+  }
+
+  const origMap = useMemo(() => new Map(original.map((r) => [r.id, r])), [original]);
+  const dirtyIds = useMemo(() => {
+    if (!isManager) return [];
+    return data
+      .filter((r) => {
+        const o = origMap.get(r.id);
+        if (!o) return false;
+        return (
+          o.skill1 !== r.skill1 ||
+          o.skill2 !== r.skill2 ||
+          o.pvpKills !== r.pvpKills ||
+          bosses.some((b) => !!o.bossKills[b.id] !== !!r.bossKills[b.id])
+        );
+      })
+      .map((r) => r.id);
+  }, [data, origMap, bosses, isManager]);
+
+  async function saveAll() {
+    if (dirtyIds.length === 0) {
+      flash("변경된 내용이 없습니다.");
+      return;
+    }
+    setBusy(true);
+    try {
+      for (const id of dirtyIds) {
+        const r = data.find((x) => x.id === id)!;
+        const res = await fetch(`/api/members/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            skill1: r.skill1,
+            skill2: r.skill2,
+            pvpKills: r.pvpKills,
+            bossKills: r.bossKills,
+          }),
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          throw new Error(`${r.name}: ${d.message ?? "저장 실패"}`);
+        }
+      }
+      setOriginal(data.map(cloneRow));
+      flash(`${dirtyIds.length}명 저장 완료`);
+    } catch (e) {
+      flash(e instanceof Error ? e.message : "저장 중 오류");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   // 행별 클리어 수
   const clearOf = useMemo(() => {
     const m = new Map<number, number>();
-    for (const r of rows)
+    for (const r of data)
       m.set(r.id, bosses.reduce((s, b) => s + (r.bossKills[b.id] ? 1 : 0), 0));
     return m;
-  }, [rows, bosses]);
+  }, [data, bosses]);
 
   // KPI 집계
   const kpi = useMemo(() => {
-    const allClear = bossCount > 0 ? rows.filter((r) => (clearOf.get(r.id) ?? 0) === bossCount) : [];
-    const zeroClear = rows.filter((r) => (clearOf.get(r.id) ?? 0) === 0).length;
-    const hasInc = rows.filter((r) => (clearOf.get(r.id) ?? 0) < bossCount).length;
-    const s1 = rows.filter((r) => r.skill1).length;
-    const s2 = rows.filter((r) => r.skill2).length;
-    const topPvp = rows.reduce<HallRow | null>(
+    const allClear = bossCount > 0 ? data.filter((r) => (clearOf.get(r.id) ?? 0) === bossCount) : [];
+    const zeroClear = data.filter((r) => (clearOf.get(r.id) ?? 0) === 0).length;
+    const hasInc = data.filter((r) => (clearOf.get(r.id) ?? 0) < bossCount).length;
+    const s1 = data.filter((r) => r.skill1).length;
+    const s2 = data.filter((r) => r.skill2).length;
+    const topPvp = data.reduce<HallRow | null>(
       (best, r) => (best == null || r.pvpKills > best.pvpKills ? r : best),
       null
     );
-    // 보스별 클리어 수
     const perBoss = bosses
       .map((b) => {
-        const cnt = rows.filter((r) => r.bossKills[b.id]).length;
+        const cnt = data.filter((r) => r.bossKills[b.id]).length;
         return { ...b, cnt, pct: total > 0 ? Math.round((cnt / total) * 100) : 0 };
       })
       .sort((a, b) => b.cnt - a.cnt);
     const hardest = perBoss.length ? perBoss[perBoss.length - 1] : null;
     return { allClear, zeroClear, hasInc, s1, s2, topPvp, perBoss, hardest };
-  }, [rows, bosses, bossCount, total, clearOf]);
+  }, [data, bosses, bossCount, total, clearOf]);
 
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
-  // 랭킹
   const statRank = useMemo(
-    () => [...rows].sort((a, b) => b.total - a.total).slice(0, 5),
-    [rows]
+    () => [...data].sort((a, b) => b.total - a.total).slice(0, 5),
+    [data]
   );
   const attRank = useMemo(
-    () => [...rows].sort((a, b) => b.attendanceRate - a.attendanceRate).slice(0, 5),
-    [rows]
+    () => [...data].sort((a, b) => b.attendanceRate - a.attendanceRate).slice(0, 5),
+    [data]
   );
 
   // 매트릭스 필터/정렬
@@ -97,7 +179,7 @@ export default function HallClient({
   });
 
   const matrix = useMemo(() => {
-    let list = rows.slice();
+    let list = data.slice();
     if (guildFilter !== "all") list = list.filter((r) => r.guildId === guildFilter);
     if (incOnly) list = list.filter((r) => (clearOf.get(r.id) ?? 0) < bossCount);
     const q = search.trim().toLowerCase();
@@ -112,7 +194,7 @@ export default function HallClient({
       return a.name.localeCompare(b.name);
     });
     return list;
-  }, [rows, guildFilter, incOnly, search, sort, clearOf, bossCount]);
+  }, [data, guildFilter, incOnly, search, sort, clearOf, bossCount]);
 
   const guildName = (order: number | null) => (order != null ? `${order}군` : "-");
   const toggleSort = (key: SortKey) =>
@@ -207,16 +289,30 @@ export default function HallClient({
       )}
 
       {/* 보스 클리어 매트릭스 */}
-      <h2 className="mb-3 text-[15px] font-extrabold">
-        길드원별 보스 클리어 현황{" "}
-        <span className="text-[12.5px] font-semibold text-neutral-400">
-          · 미클리어(✕) 체크용
-        </span>
-      </h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[15px] font-extrabold">
+          길드원별 보스 클리어 현황{" "}
+          <span className="text-[12.5px] font-semibold text-neutral-400">
+            {isManager ? "· ✓/✕ 클릭해 수정 후 저장" : "· 미클리어(✕) 체크용"}
+          </span>
+        </h2>
+        {isManager && (
+          <div className="flex items-center gap-2">
+            {msg && <span className="text-xs font-semibold text-emerald-500">{msg}</span>}
+            <button
+              onClick={saveAll}
+              disabled={busy || dirtyIds.length === 0}
+              className="vc-btn vc-btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              저장{dirtyIds.length > 0 ? ` (${dirtyIds.length})` : ""}
+            </button>
+          </div>
+        )}
+      </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-1.5">
           <Pill active={guildFilter === "all"} onClick={() => setGuildFilter("all")}>
-            전체 {rows.length}명
+            전체 {data.length}명
           </Pill>
           {guilds.map((g) => (
             <Pill
@@ -277,7 +373,11 @@ export default function HallClient({
                   <td className="px-3 py-2 text-neutral-400">{guildName(r.guildOrder)}</td>
                   {bosses.map((b) => (
                     <td key={b.id} className="px-2 py-2 text-center">
-                      <Chk on={!!r.bossKills[b.id]} />
+                      <Chk
+                        on={!!r.bossKills[b.id]}
+                        editable={isManager}
+                        onClick={() => toggleBoss(r.id, b.id)}
+                      />
                     </td>
                   ))}
                   <td
@@ -288,13 +388,33 @@ export default function HallClient({
                     {c}/{bossCount}
                   </td>
                   <td className="border-l border-neutral-100 px-2 py-2 text-center">
-                    <Chk on={r.skill1} />
+                    <Chk
+                      on={r.skill1}
+                      editable={isManager}
+                      onClick={() => toggleSkill(r.id, "skill1")}
+                    />
                   </td>
                   <td className="px-2 py-2 text-center">
-                    <Chk on={r.skill2} />
+                    <Chk
+                      on={r.skill2}
+                      editable={isManager}
+                      onClick={() => toggleSkill(r.id, "skill2")}
+                    />
                   </td>
-                  <td className="vc-num px-3 py-2 text-right text-neutral-500">
-                    {r.pvpKills.toLocaleString()}
+                  <td className="px-3 py-2 text-right">
+                    {isManager ? (
+                      <input
+                        type="number"
+                        min={0}
+                        value={r.pvpKills}
+                        onChange={(e) => setPvp(r.id, Number(e.target.value))}
+                        className="vc-num w-20 rounded-md border border-neutral-300 px-2 py-1 text-right text-sm focus:border-sky-400 focus:outline-none"
+                      />
+                    ) : (
+                      <span className="vc-num text-neutral-500">
+                        {r.pvpKills.toLocaleString()}
+                      </span>
+                    )}
                   </td>
                 </tr>
               );
@@ -397,16 +517,35 @@ function Kpi({
   );
 }
 
-function Chk({ on }: { on: boolean }) {
+function Chk({
+  on,
+  editable = false,
+  onClick,
+}: {
+  on: boolean;
+  editable?: boolean;
+  onClick?: () => void;
+}) {
+  const style = on
+    ? { background: "rgba(54,211,154,.16)", color: "#36d39a" }
+    : { background: "rgba(255,93,108,.14)", color: "#ff5d6c" };
+  const cls =
+    "inline-grid h-[18px] w-[18px] place-items-center rounded-md text-[11px] font-bold";
+  if (editable && onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`${cls} transition hover:opacity-70`}
+        style={style}
+        title={on ? "클리어 (클릭 시 해제)" : "미클리어 (클릭 시 클리어)"}
+      >
+        {on ? "✓" : "✕"}
+      </button>
+    );
+  }
   return (
-    <span
-      className="inline-grid h-[18px] w-[18px] place-items-center rounded-md text-[11px] font-bold"
-      style={
-        on
-          ? { background: "rgba(54,211,154,.16)", color: "#36d39a" }
-          : { background: "rgba(255,93,108,.14)", color: "#ff5d6c" }
-      }
-    >
+    <span className={cls} style={style}>
       {on ? "✓" : "✕"}
     </span>
   );

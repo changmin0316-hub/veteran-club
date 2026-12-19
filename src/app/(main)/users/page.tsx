@@ -3,7 +3,6 @@ import { getCurrentUser } from "@/lib/session";
 import UsersClient, {
   type MemberRow,
   type GuildOpt,
-  type BossOpt,
   type BaselineMap,
 } from "./UsersClient";
 import { ensureMonthlySnapshot, getStatBaseline } from "@/lib/stats";
@@ -24,14 +23,13 @@ export default async function UsersPage() {
   // 이번 달(1일 기준) 스냅샷 보장 후 전월 대비 증감 계산
   await ensureMonthlySnapshot();
 
-  const [members, guilds, bosses, baseMap, weeks, attRecords] =
+  const [members, guilds, baseMap, weeks, attRecords] =
     await Promise.all([
       prisma.member.findMany({
         include: { guild: true },
         orderBy: [{ role: "desc" }, { name: "asc" }],
       }),
       prisma.guild.findMany({ orderBy: { order: "asc" } }),
-      prisma.bossMonster.findMany({ orderBy: { sortOrder: "asc" } }),
       getStatBaseline(),
       prisma.week.findMany({ select: { id: true } }),
       prisma.attendanceRecord.findMany({
@@ -85,13 +83,10 @@ export default async function UsersPage() {
     count: members.filter((m) => m.guildId === g.id).length,
   }));
 
-  const bossOpts: BossOpt[] = bosses.map((b) => ({ id: b.id, name: b.name }));
-
   return (
     <UsersClient
       initialRows={rows}
       guilds={guildOpts}
-      bosses={bossOpts}
       baseline={baseline}
       attendanceRates={attendanceRates}
       myRole={(me?.role ?? "MEMBER") as MemberRow["role"]}

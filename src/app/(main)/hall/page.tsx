@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { getCurrentUser } from "@/lib/session";
 import HallClient, { type HallRow, type BossCol, type GuildCol } from "./HallClient";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,9 @@ function parseBossKills(raw: string): Record<string, boolean> {
 }
 
 export default async function HallPage() {
+  const me = await getCurrentUser();
+  const isManager = me?.role === "ADMIN" || me?.role === "COMMANDER";
+
   const [members, guilds, bosses, weeks, attRecords] = await Promise.all([
     prisma.member.findMany({ include: { guild: true }, orderBy: [{ name: "asc" }] }),
     prisma.guild.findMany({ orderBy: { order: "asc" } }),
@@ -50,5 +54,7 @@ export default async function HallPage() {
     name: g.name,
   }));
 
-  return <HallClient rows={rows} bosses={bossCols} guilds={guildCols} />;
+  return (
+    <HallClient rows={rows} bosses={bossCols} guilds={guildCols} isManager={isManager} />
+  );
 }

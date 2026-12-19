@@ -136,25 +136,15 @@ type SortKey =
   | "total"
   | "itemCollection";
 
-function bossKillsChanged(
-  a: Record<string, boolean>,
-  b: Record<string, boolean>,
-  bosses: BossOpt[]
-): boolean {
-  return bosses.some((boss) => !!a[boss.id] !== !!b[boss.id]);
-}
-
 export default function UsersClient({
   initialRows,
   guilds,
-  bosses,
   baseline,
   attendanceRates = {},
   myRole,
 }: {
   initialRows: MemberRow[];
   guilds: GuildOpt[];
-  bosses: BossOpt[];
   baseline: BaselineMap;
   attendanceRates?: Record<number, number>;
   myRole: RoleValue;
@@ -386,32 +376,15 @@ export default function UsersClient({
         o.primal !== r.primal ||
         o.myth1 !== r.myth1 ||
         o.myth2 !== r.myth2 ||
-        o.myth3 !== r.myth3 ||
-        o.skill1 !== r.skill1 ||
-        o.skill2 !== r.skill2 ||
-        o.pvpKills !== r.pvpKills ||
-        bossKillsChanged(o.bossKills, r.bossKills, bosses)
+        o.myth3 !== r.myth3
       )
         ids.push(r.id);
     }
     return ids;
-  }, [rows, original, bosses]);
+  }, [rows, original]);
 
   function patch(id: number, p: Partial<MemberRow>) {
     setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r)));
-  }
-
-  function toggleBoss(id: number, bossId: number) {
-    setRows((rs) =>
-      rs.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              bossKills: { ...r.bossKills, [bossId]: !r.bossKills[bossId] },
-            }
-          : r
-      )
-    );
   }
 
   function toggle(id: number) {
@@ -456,10 +429,6 @@ export default function UsersClient({
             myth1: r.myth1,
             myth2: r.myth2,
             myth3: r.myth3,
-            skill1: r.skill1,
-            skill2: r.skill2,
-            pvpKills: r.pvpKills,
-            bossKills: r.bossKills,
           }),
         });
         if (!res.ok) {
@@ -767,18 +736,6 @@ export default function UsersClient({
               </th>
               <Th>직업</Th>
               <SortTh label="소속" k="guild" sort={sort} onSort={toggleSort} />
-              {bosses.map((b) => (
-                <th key={b.id} className="px-0.5 py-2 align-bottom">
-                  <div className="mx-auto flex h-16 w-5 items-end justify-center">
-                    <span
-                      className="whitespace-nowrap text-[11px] font-semibold leading-none [writing-mode:vertical-rl]"
-                      title={b.name}
-                    >
-                      {b.name}
-                    </span>
-                  </div>
-                </th>
-              ))}
               {isManager && (
                 <>
                   <th className="px-0.5 py-2.5 text-right text-[11px] font-semibold leading-tight text-neutral-500">
@@ -793,13 +750,6 @@ export default function UsersClient({
                   <th className="px-0.5 py-2.5 text-right text-[11px] font-semibold leading-tight text-neutral-500">
                     신화<br />공명
                   </th>
-                  <th className="px-1 py-2.5 text-center text-[11px] font-semibold leading-tight text-neutral-500">
-                    스킬<br />1전스
-                  </th>
-                  <th className="px-1 py-2.5 text-center text-[11px] font-semibold leading-tight text-neutral-500">
-                    스킬<br />2전스
-                  </th>
-                  <Th right>쟁탈전</Th>
                   <SortTh label="공격" k="attack" sort={sort} onSort={toggleSort} />
                   <SortTh label="방어" k="defense" sort={sort} onSort={toggleSort} />
                   <SortTh label="명중" k="accuracy" sort={sort} onSort={toggleSort} />
@@ -900,30 +850,6 @@ export default function UsersClient({
                       </span>
                     )}
                   </td>
-                  {bosses.map((b) => {
-                    const on = !!r.bossKills[b.id];
-                    return (
-                      <td key={b.id} className="px-0.5 py-1.5 text-center">
-                        <button
-                          type="button"
-                          disabled={!isManager || !editable}
-                          onClick={() => toggleBoss(r.id, b.id)}
-                          title={`${b.name} · ${on ? "처치" : "미처치"}`}
-                          className={[
-                            "h-6 w-6 rounded text-xs font-bold",
-                            on
-                              ? "bg-emerald-500 text-white"
-                              : "border border-neutral-300 bg-white text-neutral-400",
-                            isManager && editable
-                              ? "transition hover:opacity-80"
-                              : "cursor-default",
-                          ].join(" ")}
-                        >
-                          {on ? "✓" : "✕"}
-                        </button>
-                      </td>
-                    );
-                  })}
                   {isManager && (
                     <>
                       <TextCell
@@ -949,21 +875,6 @@ export default function UsersClient({
                         width="w-10"
                         disabled={!editable}
                         onChange={(v) => patch(r.id, { myth3: v })}
-                      />
-                      <OXCell
-                        on={r.skill1}
-                        disabled={!editable}
-                        onToggle={() => patch(r.id, { skill1: !r.skill1 })}
-                      />
-                      <OXCell
-                        on={r.skill2}
-                        disabled={!editable}
-                        onToggle={() => patch(r.id, { skill2: !r.skill2 })}
-                      />
-                      <NumCell
-                        value={r.pvpKills}
-                        disabled={!editable}
-                        onChange={(v) => patch(r.id, { pvpKills: v })}
                       />
                       <NumCell
                         value={r.attack}
@@ -1029,7 +940,7 @@ export default function UsersClient({
             {visible.length === 0 && (
               <tr>
                 <td
-                  colSpan={3 + bosses.length + (isManager ? 14 : 0)}
+                  colSpan={3 + (isManager ? 12 : 0)}
                   className="py-8 text-center text-neutral-400"
                 >
                   해당 군에 길드원이 없습니다.
@@ -1334,37 +1245,6 @@ function TextCell({
         onChange={(e) => onChange(e.target.value)}
         className={`${width} rounded border border-transparent bg-transparent px-0.5 py-1 text-right text-sm tabular-nums hover:border-neutral-200 focus:border-sky-400 focus:bg-white focus:outline-none disabled:text-neutral-500`}
       />
-    </td>
-  );
-}
-
-// O/X 토글 셀 (1전스/2전스 등)
-function OXCell({
-  on,
-  disabled,
-  onToggle,
-}: {
-  on: boolean;
-  disabled: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <td className="px-1 py-1.5 text-center">
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onToggle}
-        title={on ? "O (보유)" : "X (미보유)"}
-        className={[
-          "h-6 w-6 rounded text-xs font-bold",
-          on
-            ? "bg-emerald-500 text-white"
-            : "border border-neutral-300 bg-white text-neutral-400",
-          disabled ? "cursor-default" : "transition hover:opacity-80",
-        ].join(" ")}
-      >
-        {on ? "O" : "X"}
-      </button>
     </td>
   );
 }
