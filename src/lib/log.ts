@@ -10,6 +10,7 @@ const FIELD_LABEL: Record<string, string> = {
   defense: "방어",
   accuracy: "명중",
   legendSkill: "전설스킬",
+  primal: "태초성의",
   myth1: "신화성의",
   myth2: "신화사역마",
   myth3: "신화공명",

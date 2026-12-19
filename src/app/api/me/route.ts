@@ -33,6 +33,7 @@ export async function GET() {
       defense: true,
       accuracy: true,
       legendSkill: true,
+      primal: true,
       myth1: true,
       myth2: true,
       myth3: true,
@@ -56,6 +57,7 @@ const schema = z.object({
   defense: z.number().int().min(0).optional(),
   accuracy: z.number().int().min(0).optional(),
   legendSkill: z.boolean().optional(),
+  primal: z.string().trim().max(20).optional(),
   myth1: z.string().trim().max(20).optional(),
   myth2: z.string().trim().max(20).optional(),
   myth3: z.string().trim().max(20).optional(),
@@ -115,6 +117,7 @@ export async function PATCH(req: NextRequest) {
   if (d.defense !== undefined) data.defense = d.defense;
   if (d.accuracy !== undefined) data.accuracy = d.accuracy;
   if (d.legendSkill !== undefined) data.legendSkill = d.legendSkill;
+  if (d.primal !== undefined) data.primal = d.primal;
   if (d.myth1 !== undefined) data.myth1 = d.myth1;
   if (d.myth2 !== undefined) data.myth2 = d.myth2;
   if (d.myth3 !== undefined) data.myth3 = d.myth3;

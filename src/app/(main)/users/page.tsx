@@ -67,6 +67,7 @@ export default async function UsersPage() {
     attack: m.attack,
     defense: m.defense,
     accuracy: m.accuracy,
+    primal: m.primal,
     myth1: m.myth1,
     myth2: m.myth2,
     myth3: m.myth3,

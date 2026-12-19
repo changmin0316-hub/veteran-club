@@ -16,6 +16,7 @@ const updateSchema = z.object({
   accuracy: z.number().int().min(0).optional(),
   legendSkill: z.boolean().optional(),
   bossKills: z.record(z.string(), z.boolean()).optional(),
+  primal: z.string().trim().max(20).optional(),
   myth1: z.string().trim().max(20).optional(),
   myth2: z.string().trim().max(20).optional(),
   myth3: z.string().trim().max(20).optional(),

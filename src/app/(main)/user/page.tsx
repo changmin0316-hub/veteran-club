@@ -32,6 +32,7 @@ export default async function UserPage() {
         defense: member.defense,
         accuracy: member.accuracy,
         legendSkill: member.legendSkill,
+        primal: member.primal,
         myth1: member.myth1,
         myth2: member.myth2,
         myth3: member.myth3,

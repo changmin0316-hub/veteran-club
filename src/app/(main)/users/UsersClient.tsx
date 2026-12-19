@@ -14,6 +14,7 @@ export interface MemberRow {
   attack: number;
   defense: number;
   accuracy: number;
+  primal: string;
   myth1: string;
   myth2: string;
   myth3: string;
@@ -382,6 +383,7 @@ export default function UsersClient({
         o.attack !== r.attack ||
         o.defense !== r.defense ||
         o.accuracy !== r.accuracy ||
+        o.primal !== r.primal ||
         o.myth1 !== r.myth1 ||
         o.myth2 !== r.myth2 ||
         o.myth3 !== r.myth3 ||
@@ -450,6 +452,7 @@ export default function UsersClient({
             attack: r.attack,
             defense: r.defense,
             accuracy: r.accuracy,
+            primal: r.primal,
             myth1: r.myth1,
             myth2: r.myth2,
             myth3: r.myth3,
@@ -779,6 +782,9 @@ export default function UsersClient({
               {isManager && (
                 <>
                   <th className="px-0.5 py-2.5 text-right text-[11px] font-semibold leading-tight text-neutral-500">
+                    태초
+                  </th>
+                  <th className="px-0.5 py-2.5 text-right text-[11px] font-semibold leading-tight text-neutral-500">
                     신화<br />성의
                   </th>
                   <th className="px-0.5 py-2.5 text-right text-[11px] font-semibold leading-tight text-neutral-500">
@@ -920,6 +926,12 @@ export default function UsersClient({
                   })}
                   {isManager && (
                     <>
+                      <TextCell
+                        value={r.primal}
+                        width="w-10"
+                        disabled={!editable}
+                        onChange={(v) => patch(r.id, { primal: v })}
+                      />
                       <TextCell
                         value={r.myth1}
                         width="w-10"
@@ -1108,6 +1120,7 @@ function AddMemberModal({
         attack: m.attack,
         defense: m.defense,
         accuracy: m.accuracy,
+        primal: m.primal ?? "0(0)",
         myth1: m.myth1 ?? "0(0)",
         myth2: m.myth2 ?? "0(0)",
         myth3: m.myth3 ?? "0(0)",

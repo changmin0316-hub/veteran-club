@@ -35,6 +35,7 @@ model Member {
   defense      Int      @default(0)
   accuracy     Int      @default(0)
   legendSkill  Boolean  @default(false) // 전설스킬 유무
+  primal       String   @default("0(0)") // 태초성의 예: 4(4)
   myth1        String   @default("0(0)") // 신화성의(각성) 예: 4(4)
   myth2        String   @default("0(0)") // 신화사역마(각성) 예: 3(3)
   myth3        String   @default("0(0)") // 신화공명(각성)

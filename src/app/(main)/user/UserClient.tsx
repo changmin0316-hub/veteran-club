@@ -35,6 +35,7 @@ interface Profile {
   defense: number;
   accuracy: number;
   legendSkill: boolean;
+  primal: string;
   myth1: string;
   myth2: string;
   myth3: string;
@@ -128,6 +129,7 @@ export default function UserClient({
         attack: form.attack,
         defense: form.defense,
         accuracy: form.accuracy,
+        primal: form.primal,
         myth1: form.myth1,
         myth2: form.myth2,
         myth3: form.myth3,
@@ -283,6 +285,15 @@ export default function UserClient({
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <Field label="태초성의">
+            <input
+              value={form.primal}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => set("primal", e.target.value)}
+              placeholder="예: 4(4)"
+              className={input}
+            />
+          </Field>
           <Field label="신화성의(각성)">
             <input
               value={form.myth1}
