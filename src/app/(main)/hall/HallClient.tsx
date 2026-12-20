@@ -24,7 +24,7 @@ export interface GuildCol {
   name: string;
 }
 
-type SortKey = "name" | "clear" | "pvp";
+type SortKey = "name" | "clear" | "pvp" | "total";
 
 // 쟁탈전 업적 달성 기준(킬)
 const PVP_GOAL = 500;
@@ -165,10 +165,6 @@ export default function HallClient({
 
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
-  const statRank = useMemo(
-    () => [...data].sort((a, b) => b.total - a.total).slice(0, 5),
-    [data]
-  );
   const attRank = useMemo(
     () => [...data].sort((a, b) => b.attendanceRate - a.attendanceRate).slice(0, 5),
     [data]
@@ -178,9 +174,10 @@ export default function HallClient({
   const [guildFilter, setGuildFilter] = useState<number | "all">("all");
   const [incOnly, setIncOnly] = useState(false);
   const [search, setSearch] = useState("");
+  // 기본 정렬: 투력(3대 총합) 내림차순
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({
-    key: "clear",
-    dir: 1,
+    key: "total",
+    dir: -1,
   });
 
   const matrix = useMemo(() => {
@@ -190,7 +187,13 @@ export default function HallClient({
     const q = search.trim().toLowerCase();
     if (q) list = list.filter((r) => r.name.toLowerCase().includes(q));
     const val = (r: HallRow) =>
-      sort.key === "name" ? r.name : sort.key === "pvp" ? r.pvpKills : clearOf.get(r.id) ?? 0;
+      sort.key === "name"
+        ? r.name
+        : sort.key === "pvp"
+          ? r.pvpKills
+          : sort.key === "total"
+            ? r.total
+            : clearOf.get(r.id) ?? 0;
     list.sort((a, b) => {
       const va = val(a);
       const vb = val(b);
@@ -442,17 +445,12 @@ export default function HallClient({
           <Chk on={false} /> 미클리어
         </span>
         <span className="text-xs text-neutral-400">
-          열 머리글(캐릭명·클리어·쟁탈전) 클릭 시 정렬
+          기본 투력순 · 열 머리글(캐릭명·클리어·쟁탈전) 클릭 시 정렬
         </span>
       </div>
 
-      {/* 랭킹 */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <RankCard
-          accent="#f3b63c"
-          title="3대 총합 랭킹"
-          rows={statRank.map((r) => ({ name: r.name, value: r.total.toLocaleString() }))}
-        />
+      {/* 랭킹 (투력 랭킹은 비공개) */}
+      <div className="grid gap-4">
         <RankCard
           accent="#36d39a"
           title="출석율 랭킹"
