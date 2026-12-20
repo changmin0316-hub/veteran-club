@@ -539,7 +539,7 @@ function ImageSlot({
   );
 }
 
-// 이미지를 최대 변 maxDim 이하로 리사이즈 후 JPEG data URL 로 변환
+// 이미지를 최대 변 maxDim 이하로 리사이즈 후 WebP data URL 로 변환
 function resizeToDataUrl(
   file: File,
   maxDim: number,
@@ -562,7 +562,13 @@ function resizeToDataUrl(
         const ctx = canvas.getContext("2d");
         if (!ctx) return reject(new Error("canvas unavailable"));
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/jpeg", quality));
+        // WebP 우선 저장, 미지원 브라우저는 JPEG로 폴백
+        const webp = canvas.toDataURL("image/webp", quality);
+        resolve(
+          webp.startsWith("data:image/webp")
+            ? webp
+            : canvas.toDataURL("image/jpeg", quality)
+        );
       };
       img.onerror = reject;
       img.src = reader.result as string;
