@@ -1,12 +1,9 @@
 import { Prisma, type Week, type Member, type Guild, type AttendanceCategory, type BossMonster } from "@prisma/client";
-import { neon } from "@neondatabase/serverless";
+import { menuSql } from "./neon-transport";
 import { prisma } from "@/lib/db";
 
 // 읽기 전용. Neon에서는 HTTP로 묶어 전송하고, 다른 DB나 연결 장애 시 Prisma 사용.
-const url = process.env.DATABASE_URL;
-const sql = url && new URL(url).hostname.endsWith(".neon.tech")
-  ? neon(url, { fetchOptions: { cache: "no-store" } })
-  : null;
+const sql = menuSql();
 
 async function read<T>(
   query: (db: NonNullable<typeof sql>) => Promise<T>,

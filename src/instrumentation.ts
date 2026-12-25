@@ -22,6 +22,13 @@ function kstNow(): { ym: string; day: number } {
 }
 
 export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs" &&
+      process.env.NEXT_PHASE !== "phase-production-build" &&
+      (process.env.VERCEL_ENV === "production" || process.env.LOCAL_MENU_PREPARE === "1")) {
+    void import("./lib/neon-transport")
+      .then(({ prepareMenuConnections }) => prepareMenuConnections())
+      .catch(() => console.warn("Menu connection preparation skipped."));
+  }
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   if (process.env.DISABLE_INPROCESS_CRON === "true") return;
   if (global.__vcSnapshotTimer) return;
