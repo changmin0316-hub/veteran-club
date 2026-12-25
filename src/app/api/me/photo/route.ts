@@ -1,4 +1,3 @@
-import sharp from "sharp";
 import { getCurrentUser } from "@/lib/session";
 import { loadPhoto } from "@/lib/profile-read";
 
@@ -45,6 +44,7 @@ export async function GET(request: Request) {
       headers.set("Content-Length", String(bytes.length));
       return new Response(new Uint8Array(bytes), { headers });
     }
+    const { default: sharp } = await import("sharp");
     const image = sharp(bytes, { limitInputPixels: 24_000_000, failOn: "error" });
     const meta = await image.metadata();
     const mime = meta.format === "jpeg" ? "image/jpeg" : "image/" + meta.format;

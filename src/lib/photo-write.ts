@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
+import { clearFirstPhotos } from "./profile-pending";
 
 type Changes = { equipImage?: string | null; heavenImage?: string | null };
 
@@ -26,7 +27,7 @@ export async function saveWithPreviews<T>(id: number, changes: Changes,
     return { kind, preview: value == null ? null : await encode(value) };
   })).catch(() => null);
   if (!previews) return null;
-  return prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
     const member = await update(tx);
     for (const { kind, preview } of previews) {
       if (!preview) {
@@ -39,4 +40,6 @@ export async function saveWithPreviews<T>(id: number, changes: Changes,
     }
     return member;
   }, { timeout: 15000 });
+  clearFirstPhotos(id);
+  return result;
 }

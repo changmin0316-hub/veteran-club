@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { readProfileForm, photoUrl } from "@/lib/profile-read";
+import { readProfileForm, photoUrl, prepareProfilePhotos } from "@/lib/profile-read";
+import { headers } from "next/headers";
 import { getCurrentUser } from "@/lib/session";
 import UserClient from "./UserClient";
 
@@ -9,7 +10,14 @@ export default async function UserPage() {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
 
-  const [member, bosses] = await readProfileForm(me.memberId);
+  const profile = readProfileForm(me.memberId);
+  const request = await headers();
+  if (request.get("sec-fetch-dest") === "document" && !request.has("rsc") &&
+      !request.has("next-router-prefetch") && request.get("purpose") !== "prefetch" &&
+      !request.get("cache-control")?.includes("max-age=0")) {
+    prepareProfilePhotos(me.memberId);
+  }
+  const [member, bosses] = await profile;
   if (!member) redirect("/login");
 
   let bossKills: Record<string, boolean> = {};

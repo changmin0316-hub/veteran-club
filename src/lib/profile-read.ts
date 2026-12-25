@@ -2,6 +2,7 @@ import type { Member } from "@prisma/client";
 import { readBatch, readRows, select } from "./menu-read";
 
 import { createHash } from "node:crypto";
+import { startFirstPhotos, takeFirstPhoto, type PreviewRow } from "./profile-pending";
 
 type Kind = "equip" | "heaven";
 type Photo = { version: string; image: string | null };
@@ -55,9 +56,18 @@ export function photoUrl(id: number, kind: Kind, version: string) {
   return `/api/me/photo?kind=${kind}&v=${photoTag(id, kind, version)}`;
 }
 
-// 프로필 페이지에서는 이미지 본문 대신 버전별 주소만 보낸다.
+export function prepareProfilePhotos(id: number) {
+  startFirstPhotos(id, () => readRows<PreviewRow>`
+    SELECT m.xmin::text || ':' || m."updatedAt"::text AS version, p.kind, p.body, p."rawSize"
+    FROM "PhotoPreview" p JOIN "Member" m ON m.id=p."memberId"
+    WHERE p."memberId"=${id} AND octet_length(p.body)<=262144 LIMIT 2`);
+}
+
 export async function loadPhoto(id: number, kind: Kind, tag: string, conditional: boolean, original = false) {
   if (!original && !conditional) {
+    const early = await takeFirstPhoto(id, kind);
+    if (early && photoTag(id, kind, early.version) === tag)
+      return { status: 200 as const, data: early.body, rawSize: early.rawSize, hit: true };
     const [row] = await readRows<{version: string; body: string; rawSize: number}>`
       SELECT m.xmin::text || ':' || m."updatedAt"::text AS version, p.body, p."rawSize"
       FROM "PhotoPreview" p JOIN "Member" m ON m.id=p."memberId"

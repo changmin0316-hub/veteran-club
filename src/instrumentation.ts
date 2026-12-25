@@ -25,6 +25,8 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs" &&
       process.env.NEXT_PHASE !== "phase-production-build" &&
       (process.env.VERCEL_ENV === "production" || process.env.LOCAL_MENU_PREPARE === "1")) {
+    void Promise.all([import("./lib/profile-read"), import("./lib/session")])
+      .catch(() => console.warn("Profile modules will load on demand"));
     void import("./lib/neon-transport")
       .then(({ prepareMenuConnections }) => prepareMenuConnections())
       .catch(() => console.warn("Menu connection preparation skipped."));
