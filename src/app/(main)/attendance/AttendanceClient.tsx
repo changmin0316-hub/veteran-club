@@ -143,7 +143,7 @@ export default function AttendanceClient({
         </div>
       )}
 
-      <div className="tbl-sticky overflow-auto vc-tablewrap">
+      <div tabIndex={0} className="vc-grid-scroll vc-name-grid">
         <table className="w-full min-w-[900px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">

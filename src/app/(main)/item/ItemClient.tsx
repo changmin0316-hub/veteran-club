@@ -201,7 +201,7 @@ export default function ItemClient({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border border-neutral-200 bg-white">
+      <div tabIndex={0} className="vc-grid-scroll vc-item-grid">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -209,7 +209,7 @@ export default function ItemClient({
               <th className="px-3 py-2.5 text-left font-semibold">등급</th>
               <th className="px-3 py-2.5 text-left font-semibold">카테고리</th>
               <th className="px-3 py-2.5 text-right font-semibold">기본가격</th>
-              <th className="w-12 px-3 py-2.5" />
+              <th className="w-12 px-3 py-2.5" aria-label="관리" />
             </tr>
           </thead>
           <tbody>

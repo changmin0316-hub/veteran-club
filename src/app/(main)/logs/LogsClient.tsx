@@ -91,7 +91,7 @@ export default function LogsClient({
         {actorId !== "all" || q.trim() ? ` · 전체 ${rows.length.toLocaleString()}건 중` : ""}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+      <div tabIndex={0} className="vc-grid-scroll vc-log-grid">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">

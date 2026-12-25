@@ -302,6 +302,15 @@ body.login-bg {
    ========================================================= */
 .vc-card { background: #161a26; border: 1px solid #242a3a; border-radius: 16px; padding: 16px 18px; }
 .vc-tablewrap { background: #161a26; border: 1px solid #242a3a; border-radius: 16px; }
+
+/* Align all primary values on the same line when a stats delta occupies a second line. */
+.vc-member-rows .vc-row-delta { height: 1rem; line-height: 1rem; white-space: nowrap; }
+.vc-member-rows td:has(.vc-row-delta) > .vc-num:not(.vc-row-delta):not(input) {
+  line-height: 2.125rem;
+}
+.vc-member-rows tr:has(.vc-row-delta) > td:not(:has(.vc-row-delta)) {
+  padding-block: 0.375rem 1.375rem;
+}
 .vc-note { color: #949cb0; font-size: 12.5px; margin-top: 10px; line-height: 1.6; }
 .vc-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -312,3 +321,65 @@ body.login-bg {
 .vc-btn:disabled { opacity: .5; cursor: default; }
 .vc-btn-primary { background: #f3b63c; color: #17120a; border-color: #f3b63c; }
 .vc-btn-primary:hover:not(:disabled) { background: #ffd278; }
+
+
+/* Menu tables: one scrolling surface owns both sticky axes. */
+.vc-grid-scroll {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 68vh;
+  overflow: auto;
+  isolation: isolate;
+  background: var(--vc-panel);
+  border: 1px solid var(--vc-border);
+  border-radius: 12px;
+  scrollbar-color: #444e60 var(--vc-panel);
+}
+.vc-grid-scroll:focus-visible { outline: 2px solid var(--vc-gold); }
+.vc-grid-scroll table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.vc-grid-scroll :is(th,td) {
+  height: 46px;
+  padding-inline: 10px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--vc-border);
+}
+.vc-grid-scroll tr > * + * { border-left: 1px solid #222832; }
+.vc-grid-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  height: 42px;
+  background: var(--vc-panel-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vc-grid-scroll tbody tr:not([class*=" bg-"],[class^="bg-"]) { background-color: var(--vc-panel); }
+.vc-grid-scroll tbody tr:last-child td { border-bottom: 0; }
+.vc-grid-scroll td.text-right { white-space: nowrap; }
+.vc-grid-scroll td button:not([role="checkbox"]) { min-height: 30px; white-space: nowrap; }
+.vc-grid-scroll td:not([colspan]):not(.text-right) { overflow-wrap: anywhere; }
+.vc-pick-grid table { min-width: 550px; }
+.vc-payout-grid table,.vc-gift-grid table { min-width: 680px; }
+.vc-pick-grid tr > :first-child:not([colspan]) { width: 52px; min-width: 52px; }
+.vc-members-grid tr:has(> .left-10) > :first-child { width: 2.5rem; min-width: 2.5rem; }
+.vc-grid-scroll:not(.vc-members-grid,.vc-log-grid) tr > :first-child:not([colspan]),
+.vc-pick-grid tr > :nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+.vc-pick-grid tr > :nth-child(2) { left: 52px; }
+.vc-grid-scroll:not(.vc-members-grid,.vc-log-grid,.vc-pick-grid) tr > :first-child:not([colspan]),
+.vc-pick-grid tr > :nth-child(2) { min-width: 112px; max-width: 180px; }
+.vc-grid-scroll:not(.vc-members-grid,.vc-log-grid) th:first-child,
+.vc-pick-grid th:nth-child(2),.vc-grid-scroll th.sticky { z-index: 15; }
+.vc-grid-scroll:not(.vc-members-grid,.vc-log-grid) td:first-child:not([colspan]),
+.vc-pick-grid td:nth-child(2) { background-color: inherit; }
+@media (hover:hover) {
+  .vc-grid-scroll tbody tr:hover td { box-shadow: inset 0 0 0 999px #f3b63c0d; }
+}
+@media(max-width:640px){
+  .vc-grid-scroll :is(th,td) { padding-inline: 8px; }
+  .vc-grid-scroll td button:not([role="checkbox"]) { min-height: 34px; }
+}

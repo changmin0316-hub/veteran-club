@@ -75,7 +75,7 @@ export default function ConfigClient({
         </div>
       )}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* 주차 */}
         <Panel title="주차">
           <AddRow
@@ -91,7 +91,7 @@ export default function ConfigClient({
               flash("주차가 등록되었습니다.");
             }}
           />
-          <ul className="mt-2 grid gap-1.5">
+          <ul className="mt-2 grid grid-cols-1 gap-1.5">
             {weeks.map((w) => (
               <EditableRow
                 key={w.id}
@@ -126,7 +126,7 @@ export default function ConfigClient({
               flash("카테고리가 등록되었습니다.");
             }}
           />
-          <ul className="mt-2 grid gap-1.5">
+          <ul className="mt-2 grid grid-cols-1 gap-1.5">
             {categories.map((c) => (
               <CategoryRow
                 key={c.id}
@@ -150,7 +150,7 @@ export default function ConfigClient({
         </Panel>
 
         {/* 군 + 보스 */}
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <Panel title="길드(군)">
             <GuildAdd
               nextOrder={Math.max(0, ...guilds.map((g) => g.order)) + 1}
@@ -162,7 +162,7 @@ export default function ConfigClient({
                 flash("군이 등록되었습니다.");
               }}
             />
-            <ul className="mt-2 grid gap-1.5">
+            <ul className="mt-2 grid grid-cols-1 gap-1.5">
               {guilds.map((g) => (
                 <div key={g.id} className="flex items-center gap-2">
                   <span className="w-10 shrink-0 text-center text-xs text-neutral-400">
@@ -195,7 +195,7 @@ export default function ConfigClient({
                 flash("보스가 등록되었습니다.");
               }}
             />
-            <ul className="mt-2 grid gap-1.5">
+            <ul className="mt-2 grid grid-cols-1 gap-1.5">
               {bosses.map((b) => (
                 <EditableRow
                   key={b.id}
@@ -275,7 +275,7 @@ function AddRow({
           onChange={(e) => setVal(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
           placeholder={placeholder}
-          className="flex-1 rounded border border-neutral-300 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
+          className="min-w-0 flex-1 rounded border border-neutral-300 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
         />
         <button
           onClick={submit}
@@ -305,11 +305,11 @@ function EditableRow({
   const dirty = v !== value;
 
   return (
-    <li className="flex items-center gap-1.5">
+    <li className="flex flex-wrap items-center gap-1.5">
       <input
         value={v}
         onChange={(e) => setV(e.target.value)}
-        className="flex-1 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
+        className="min-w-0 flex-1 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
       />
       <button
         onClick={async () => {
@@ -405,7 +405,7 @@ function CategoryAdd({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="카테고리 이름 ex) 고대성채"
-          className="flex-1 rounded border border-neutral-300 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
+          className="min-w-0 flex-1 rounded border border-neutral-300 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
         />
         <input
           type="number"
@@ -445,11 +445,11 @@ function CategoryRow({
   const dirty = name !== cat.name || weight !== cat.weight;
 
   return (
-    <li className="flex items-center gap-1.5">
+    <li className="flex flex-wrap items-center gap-1.5">
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        className="flex-1 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
+        className="min-w-0 flex-1 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
       />
       <input
         type="number"
@@ -551,7 +551,7 @@ function GuildAdd({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="길드명"
-          className="flex-1 rounded border border-neutral-300 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
+          className="min-w-0 flex-1 rounded border border-neutral-300 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
         />
         <button
           onClick={submit}

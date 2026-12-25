@@ -710,7 +710,7 @@ export default function UsersClient({
         </div>
       )}
 
-      <div ref={tableRef} className="tbl-sticky overflow-auto rounded-2xl border border-neutral-200 bg-white">
+      <div ref={tableRef} tabIndex={0} className="vc-grid-scroll vc-members-grid">
         <table className="w-full text-sm" style={{ minWidth: isManager ? 1140 : 520 }}>
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -763,12 +763,12 @@ export default function UsersClient({
                     onSort={toggleSort}
                   />
                   <Th>권한</Th>
-                  <th className="w-12 px-3 py-2.5" />
+                  <th className="w-12 px-3 py-2.5" aria-label="관리" />
                 </>
               )}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="vc-member-rows">
             {!tableReady && (
               <tr><td colSpan={isManager ? 15 : 3} className="py-8 text-center" role="status">
                 길드원 목록을 불러오는 중입니다.
@@ -1279,14 +1279,14 @@ function DeltaBadge({ value, pct }: { value?: number; pct?: boolean }) {
   // 퍼센트 값(템컬렉)은 소수 2자리 + %p, 정수 스탯은 천단위 구분
   const rounded = pct ? Math.round(value * 100) / 100 : value;
   if (rounded === 0)
-    return <div className="text-right text-[11px] text-neutral-400">±0</div>;
+      return <div className="vc-row-delta text-right text-[11px] text-neutral-400">±0</div>;
   const up = rounded > 0;
   const text = pct
     ? `${Math.abs(rounded).toFixed(2)}%p`
     : Math.abs(rounded).toLocaleString();
   return (
     <div
-      className={`vc-num text-right text-[11px] font-medium ${up ? "text-red-500" : "text-blue-500"}`}
+      className={`vc-row-delta vc-num text-right text-[11px] font-medium ${up ? "text-red-500" : "text-blue-500"}`}
     >
       {up ? "▲" : "▼"} {text}
     </div>
@@ -1335,7 +1335,7 @@ function SortTh({
   onSort: (k: SortKey) => void;
 }) {
   return (
-    <th className="px-2 py-2.5 text-right font-semibold">
+    <th className={`px-2 py-2.5 font-semibold ${k === "guild" ? "text-left" : "text-right"}`}>
       <button
         onClick={() => onSort(k)}
         className="inline-flex items-center gap-1 font-semibold hover:text-sky-600"

@@ -177,7 +177,7 @@ export default function MatchingClient({
         </div>
         {err && <p className="mt-2 text-xs text-red-500">{err}</p>}
         {canApply && (
-          <div className="mt-3 flex items-center gap-2 border-t border-neutral-100 pt-3">
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3">
             <button
               onClick={applyToBoard}
               className="rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
@@ -197,10 +197,10 @@ export default function MatchingClient({
           등록된 길드가 없습니다.
         </div>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           {byServer.map(([srv, list]) => (
             <div key={srv} className="rounded-2xl border border-neutral-200 bg-white p-4">
-              <div className="mb-2 flex items-center gap-2">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{srv}</span>
                 <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-500">
                   {list.length}개 길드
@@ -212,26 +212,26 @@ export default function MatchingClient({
                   서버 리셋
                 </button>
               </div>
-              <div className="grid gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 {groupByFaction(list).map(([fac, items]) => (
-                  <div key={fac} className="grid gap-1.5">
+                  <div key={fac} className="grid grid-cols-1 gap-1.5">
                     <div className="flex items-center gap-2 border-l-2 border-neutral-300 pl-2">
                       <span className="text-xs font-bold text-neutral-600">{fac}</span>
                       <span className="text-[11px] text-neutral-400">{items.length}</span>
                     </div>
-                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-1.5">
                       {items.map((g) => (
                         <span
                           key={g.id}
                           className="flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs"
                         >
                           <span
-                            className={`w-9 shrink-0 rounded px-1 py-0.5 text-center text-[10px] font-bold text-white ${sideBg(g.side)}`}
+                            className={`min-w-9 shrink-0 whitespace-nowrap rounded px-1 py-0.5 text-center text-[10px] font-bold text-white ${sideBg(g.side)}`}
                           >
                             {g.side}
                           </span>
                           <span
-                            className="min-w-0 flex-1 truncate font-medium text-neutral-800"
+                            className="min-w-0 flex-1 [overflow-wrap:anywhere] font-medium text-neutral-800"
                             title={g.name}
                           >
                             {g.name}

@@ -490,7 +490,7 @@ export default function AwardsClient({
             분배금 내역이 없습니다.
           </div>
         ) : (
-          <div className="overflow-hidden vc-tablewrap">
+          <div tabIndex={0} className="vc-grid-scroll vc-payout-grid">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -550,7 +550,7 @@ export default function AwardsClient({
               return (
                 <div
                   key={g.key}
-                  className="overflow-hidden vc-tablewrap"
+                  className="min-w-0 overflow-hidden vc-tablewrap"
                 >
                   <div className="flex flex-wrap items-center gap-2 border-l-4 border-amber-400 bg-neutral-50 px-4 py-2.5">
                     <span className="text-sm font-bold text-neutral-800">
@@ -568,7 +568,12 @@ export default function AwardsClient({
                       낙찰 {g.items.length}건
                     </span>
                   </div>
-                  <table className="w-full text-sm">
+                  <div tabIndex={0} className="vc-grid-scroll vc-name-grid">
+                  <table className="w-full min-w-[680px] table-fixed text-sm [overflow-wrap:anywhere]">
+                    <colgroup>
+                      <col /><col className="w-[16%]" /><col className="w-[18%]" />
+                      <col className="w-[15%]" /><col className="w-44" />
+                    </colgroup>
                     <thead>
                       <tr className="border-b border-neutral-100 bg-neutral-50/50 text-neutral-500">
                         <th className="px-3 py-1.5 text-left font-medium">아이템</th>
@@ -603,6 +608,7 @@ export default function AwardsClient({
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               );
             })}
@@ -872,7 +878,7 @@ export default function AwardsClient({
               <div className="border-b border-neutral-100 px-4 py-2.5 text-sm font-semibold text-neutral-700">
                 전체 통계 (길드원별)
               </div>
-              <div className="overflow-x-auto">
+              <div tabIndex={0} className="vc-grid-scroll vc-gift-grid">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">

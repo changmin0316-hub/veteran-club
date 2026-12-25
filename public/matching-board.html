@@ -32,12 +32,12 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.5}
-.wrap{max-width:1320px;margin:0 auto;padding:24px 18px 60px}
+.wrap{word-break:keep-all;overflow-wrap:anywhere;max-width:1320px;margin:0 auto;padding:24px 18px 60px}
 h1{font-family:"Black Han Sans","Malgun Gothic",sans-serif;font-weight:400;font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 6px;letter-spacing:-.5px}
 .sub{color:var(--muted);margin:0 0 20px;max-width:760px}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.tabs{display:flex;gap:6px;border-bottom:2px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
 .tab{background:none;border:0;padding:10px 16px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
 .controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:16px}
@@ -85,7 +85,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
 .rbar .bar i{display:block}
 .rbar .a{color:var(--ally)} .rbar .e{color:var(--enemy)} .rbar .n{color:var(--neu)}
 .card-b{padding:10px 14px 12px}
-.duel{display:grid;grid-template-columns:44px 1fr 30px 1fr;gap:6px;align-items:start;padding:8px 0;border-top:1px solid var(--soft)}
+.duel{display:grid;grid-template-columns:max-content minmax(0,1fr) 30px minmax(0,1fr);gap:6px;align-items:start;padding:8px 0;border-top:1px solid var(--soft)}
+.duel.pair{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr)}
 .duel:first-child{border-top:0}
 .glabel{font-size:12px;color:var(--muted);padding-top:3px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .vs{font-family:"Black Han Sans",sans-serif;color:var(--gold);text-align:center;padding-top:2px}
@@ -99,7 +100,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
 .urow .lab{flex:0 0 auto;padding-top:1px}
 .urow.me{background:var(--gold-soft);border-radius:6px;padding:4px 4px}
 @media (max-width:560px){
-  .duel{grid-template-columns:1fr}
+  .duel,.duel.pair{grid-template-columns:minmax(0,1fr)}
   .duel .vs{text-align:left}
   .glabel{flex-direction:row;align-items:center}
   .cols{grid-template-columns:1fr!important}
@@ -142,6 +143,41 @@ select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid va
 .ftab .c5{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
 .hidden{display:none!important}
 .info{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--muted);margin-bottom:16px}
+
+/* Let chips wrap within their own team, including narrow embedded cards. */
+.card{container-type:inline-size}
+.cols>*,.urow,.gl,.svs,.seg,.weeknav{min-width:0}
+.gl,.g,.svs,.weeknav,.rbar,.glabel{flex-wrap:wrap}
+.g,.nm,.card-h{overflow-wrap:anywhere;white-space:normal}
+.g i,.g small,.meb{white-space:nowrap}
+select,.seg,.rbar{max-width:100%}
+@container (max-width:460px){
+  .cols,.duel,.duel.pair{grid-template-columns:minmax(0,1fr)!important}
+  .glabel{flex-direction:row;align-items:center}
+  .duel .vs{text-align:left}
+}
+@media(max-width:420px){
+  .wrap{padding:16px 8px 32px}
+  .card-b,.card-h{padding-inline:10px}
+  .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+  .tab{padding:9px 2px;font-size:13px;white-space:normal;word-break:keep-all}
+  .weeknav .seg{flex:1}
+  .weeknav{width:100%}
+  .weeknav .arrow{flex:none}
+  .urow{flex-wrap:wrap}
+}
+.scroll{max-height:72vh;overflow:auto;isolation:isolate}
+table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+th,td{vertical-align:middle;height:44px}
+tr>*+*{border-left:1px solid var(--line)}
+thead th{position:sticky;top:0;z-index:2}
+tbody tr>:first-child{position:sticky;left:0;z-index:1;background:var(--panel)}
+thead th:first-child{left:0;z-index:3}
+tbody tr:hover>*{box-shadow:inset 0 0 0 999px #f3b63c0d}
+#b23 tr>:first-child{min-width:128px;max-width:155px}
+#gtable td:not(.wk){min-width:86px}
+.heat td.fn{min-width:clamp(132px,34vw,190px)}
+.ftab td.wk{min-width:64px}
 </style>
 </head>
 <body>
@@ -441,7 +477,7 @@ function renderGuild(){
   const g=G[st.g]||G[0];document.getElementById('gsel').value=g.id;
   document.getElementById('ghead').innerHTML=`<span class="nm">${esc(g.n)}</span>${chip(g.f)}${svt(g.sv)}<span class="g r${g.r}"><i>${REL[g.r]}</i></span>`;
   const p=find2(g);const i3=find3(g);
-  const c2=`<article class="card" style="--fl:var(--f2)"><div class="card-h"><span class="mt">2층</span><span class="svs">매칭 ${p.m} · ${p.i+1}그룹</span></div><div class="card-b"><div class="duel" style="grid-template-columns:1fr 30px 1fr">${unitBlock(p.grp[0],p.grp[1])}<div class="vs">VS</div>${unitBlock(p.grp[2],p.grp[3])}</div></div></article>`;
+  const c2=`<article class="card" style="--fl:var(--f2)"><div class="card-h"><span class="mt">2층</span><span class="svs">매칭 ${p.m} · ${p.i+1}그룹</span></div><div class="card-b"><div class="duel pair">${unitBlock(p.grp[0],p.grp[1])}<div class="vs">VS</div>${unitBlock(p.grp[2],p.grp[3])}</div></div></article>`;
   const c3=`<article class="card" style="--fl:var(--f3)"><div class="card-h"><span class="mt">3층</span><span class="svs">${i3+1}그룹 · ${F3[i3].map(x=>x[0]).join('×')}</span>${rbar(room3(F3[i3]).filter(x=>x.id!==g.id))}</div><div class="card-b"><div class="cols" style="grid-template-columns:1fr 1fr">`+
     F3[i3].map(([sv,fs])=>`<div><div class="col-h">${svt(sv)}</div>${fs.map(f=>`<div class="urow ${sv===g.sv&&f===g.f?'me':''}"><span class="lab">${chip(f,1)}</span>${glist(unitG(sv,f))}</div>`).join('')}</div>`).join('')+`</div></div></article>`;
   document.getElementById('g23').innerHTML=c2+c3;

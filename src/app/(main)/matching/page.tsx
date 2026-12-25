@@ -13,7 +13,7 @@ export default async function MatchingPage() {
     ORDER BY server, grade DESC, name`;
 
   return (
-    <section className="grid gap-5">
+    <section className="grid grid-cols-1 gap-5">
       {/* 주단위 매칭 보드 (분석) */}
       <div>
         <div className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-700">
@@ -25,7 +25,7 @@ export default async function MatchingPage() {
             data-guilds={JSON.stringify(rows)}
             src="/matching-board.html"
             title="어비스 2~5층 매칭 보드"
-            className="h-[80vh] w-full border-0"
+            className="block h-[80vh] w-full border-0"
           />
         </div>
       </div>

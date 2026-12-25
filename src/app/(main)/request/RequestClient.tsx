@@ -300,7 +300,7 @@ export default function RequestClient({
             return (
               <div
                 key={it.eventItemId}
-                className="rounded-2xl border border-neutral-200 bg-white p-4"
+                className="min-w-0 rounded-2xl border border-neutral-200 bg-white p-4"
               >
                 <div className="mb-2 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -356,8 +356,12 @@ export default function RequestClient({
                       : "해당 군의 신청자가 없습니다."}
                   </p>
                 ) : (
-                  <div className="overflow-hidden rounded border border-neutral-100">
-                    <table className="w-full text-sm">
+                  <div tabIndex={0} className="vc-grid-scroll vc-name-grid">
+                    <table className="w-full min-w-[680px] table-fixed text-sm [overflow-wrap:anywhere]">
+                      <colgroup>
+                        <col /><col className="w-[16%]" /><col className="w-[18%]" />
+                        <col className="w-[18%]" /><col className="w-[13%]" /><col className="w-28" />
+                      </colgroup>
                       <thead>
                         <tr className="bg-neutral-50 text-neutral-500">
                           <th className="px-3 py-1.5 text-left font-medium">신청자</th>
@@ -365,7 +369,7 @@ export default function RequestClient({
                           <th className="px-3 py-1.5 text-left font-medium">소속</th>
                           <th className="px-3 py-1.5 text-right font-medium">3대</th>
                           <th className="px-3 py-1.5 text-right font-medium">참석율</th>
-                          <th className="w-20 px-3 py-1.5" />
+                          <th className="px-3 py-1.5" aria-label="관리" />
                         </tr>
                       </thead>
                       <tbody>

@@ -114,7 +114,7 @@ export default function ClosingClient({
 
   return (
     <section>
-      <div className="subbar-sticky mb-3 flex items-center gap-2">
+      <div className="subbar-sticky mb-3 flex flex-wrap items-center gap-2">
         <div className="w-72">
           <WeekSelect weeks={weeks} weekId={weekId} onChange={setWeekId} />
         </div>
@@ -130,7 +130,7 @@ export default function ClosingClient({
       </div>
 
       {/* 힐비 비율 (군별) */}
-      <div className="mb-3 flex items-end gap-2">
+      <div className="mb-3 flex flex-wrap items-end gap-2">
         <label className="grid gap-1 text-xs text-neutral-500">
           <span>
             {(() => {
@@ -218,7 +218,7 @@ export default function ClosingClient({
         </div>
       )}
 
-      <div className="mb-2 flex items-center justify-between rounded-lg bg-neutral-100 px-4 py-2.5 text-sm text-neutral-500">
+      <div className="mb-2 flex flex-wrap gap-2 items-center justify-between rounded-lg bg-neutral-100 px-4 py-2.5 text-sm text-neutral-500">
         <span>분배 제외시킬 길드원을 선택해주세요</span>
         <button
           onClick={saveExclusions}
@@ -229,11 +229,11 @@ export default function ClosingClient({
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+      <div tabIndex={0} className="vc-grid-scroll vc-pick-grid">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
-              <th className="w-12 px-3 py-2.5" />
+              <th className="w-12 px-3 py-2.5" aria-label="선택" />
               <SortTh label="캐릭터이름" k="name" sort={sort} onSort={sortBy} align="left" />
               <SortTh label="3대" k="statTotal" sort={sort} onSort={sortBy} />
               <SortTh label="출석율" k="attendanceRate" sort={sort} onSort={sortBy} />
