@@ -189,6 +189,14 @@ export default function AppShell({
     setOpen(false);
   }, [pathname]);
 
+  // Clear the drawer when rotation restores the desktop sidebar.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1025px)");
+    const closeDrawer = () => setOpen(false);
+    desktop.addEventListener("change", closeDrawer);
+    return () => desktop.removeEventListener("change", closeDrawer);
+  }, []);
+
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 
@@ -206,7 +214,7 @@ export default function AppShell({
     <div className="vc-shell">
       {open && <div className="vc-backdrop" onClick={() => setOpen(false)} aria-hidden />}
 
-      <aside className={open ? "vc-side open" : "vc-side"}>
+      <aside id="vc-navigation" className={open ? "vc-side open" : "vc-side"}>
         <Link href="/request" className="vc-brand">
           <div className="logo">VC</div>
           <div>
@@ -267,6 +275,8 @@ export default function AppShell({
           <button
             type="button"
             className="vc-burger"
+            aria-expanded={open}
+            aria-controls="vc-navigation"
             onClick={() => setOpen(true)}
             aria-label="메뉴 열기"
           >

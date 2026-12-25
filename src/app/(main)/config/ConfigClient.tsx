@@ -75,7 +75,7 @@ export default function ConfigClient({
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-4">
         {/* 주차 */}
         <Panel title="주차">
           <AddRow
@@ -164,7 +164,7 @@ export default function ConfigClient({
             />
             <ul className="mt-2 grid grid-cols-1 gap-1.5">
               {guilds.map((g) => (
-                <div key={g.id} className="flex items-center gap-2">
+                <div key={g.id} className="flex items-center gap-2 [&>li]:min-w-0 [&>li]:flex-1">
                   <span className="w-10 shrink-0 text-center text-xs text-neutral-400">
                     {g.order}군
                   </span>
@@ -309,7 +309,7 @@ function EditableRow({
       <input
         value={v}
         onChange={(e) => setV(e.target.value)}
-        className="min-w-0 flex-1 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
+        className="min-w-24 flex-1 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
       />
       <button
         onClick={async () => {
@@ -449,7 +449,7 @@ function CategoryRow({
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        className="min-w-0 flex-1 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
+        className="min-w-24 flex-1 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
       />
       <input
         type="number"

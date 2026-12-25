@@ -139,13 +139,13 @@ export default function ItemClient({
 
       {/* 등록 폼 */}
       <div className="mb-4 rounded-2xl border border-neutral-200 bg-white p-3">
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="vc-item-entry">
           <input
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && create()}
             placeholder="아이템 이름"
-            className="flex-1 rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none"
+            className="min-w-0 rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none"
           />
           <select
             value={newRarity}
@@ -171,7 +171,7 @@ export default function ItemClient({
             value={newPrice}
             onChange={(e) => setNewPrice(Number(e.target.value))}
             placeholder="기본가격"
-            className="w-28 rounded border border-neutral-300 px-3 py-2 text-sm"
+            className="min-w-0 rounded border border-neutral-300 px-3 py-2 text-sm"
           />
           <button
             onClick={create}

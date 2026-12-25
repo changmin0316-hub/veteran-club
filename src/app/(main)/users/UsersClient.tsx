@@ -711,7 +711,7 @@ export default function UsersClient({
       )}
 
       <div ref={tableRef} tabIndex={0} className="vc-grid-scroll vc-members-grid">
-        <table className="w-full text-sm" style={{ minWidth: isManager ? 1140 : 520 }}>
+        <table className={isManager ? "w-full text-sm vc-member-edit" : "w-full text-sm vc-member-view"}>
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
               {isManager && (

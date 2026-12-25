@@ -262,14 +262,14 @@ body.login-bg {
 /* 모바일 상단바 + 드로어 */
 .vc-mtop { display: none; }
 .vc-backdrop { display: none; }
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   :root { --vc-main-pad: 16px; --nav-h: 60px; }
-  .vc-shell { grid-template-columns: 1fr; }
+  .vc-shell { grid-template-columns: minmax(0, 1fr); }
   .vc-side {
     position: fixed; left: 0; top: 0; width: 266px; transform: translateX(-100%);
-    transition: transform .22s ease; box-shadow: 0 0 44px rgba(0, 0, 0, .55);
+    visibility: hidden; box-shadow: 0 0 44px rgba(0, 0, 0, .55);
   }
-  .vc-side.open { transform: translateX(0); }
+  .vc-side.open { visibility: visible; transform: translateX(0); transition: transform .22s ease; }
   .vc-backdrop { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .5); z-index: 39; }
   .vc-mtop {
     display: flex; align-items: center; gap: 12px; padding: 11px 16px;
@@ -283,7 +283,7 @@ body.login-bg {
   .vc-burger svg { width: 20px; height: 20px; stroke: currentColor; }
   .vc-mtop .mnm { font-weight: 800; font-size: 14.5px; letter-spacing: .04em; color: #e9ecf1; }
   .vc-mtop .mnm b { color: #f3b63c; }
-  .vc-main { padding: 16px 16px 40px; }
+  .vc-main { padding: 16px var(--vc-main-pad) 40px; }
 }
 
 /* =========================================================
@@ -382,4 +382,44 @@ body.login-bg {
 @media(max-width:640px){
   .vc-grid-scroll :is(th,td) { padding-inline: 8px; }
   .vc-grid-scroll td button:not([role="checkbox"]) { min-height: 34px; }
+}
+
+
+/* Size the form by available panel width, including when the sidebar is visible. */
+.vc-item-entry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.vc-item-entry > * { min-width: 0; width: 100%; }
+.vc-item-entry > :first-child { grid-column: 1 / -1; }
+@media (min-width: 680px) {
+  .vc-item-entry { grid-template-columns: minmax(10rem, 1fr) auto auto 7rem auto; }
+  .vc-item-entry > :first-child { grid-column: auto; }
+}
+.vc-member-edit { min-width: 1140px; }
+.vc-member-view { min-width: 520px; }
+@media (max-width: 1024px) {
+  :root { --vc-main-pad: 10px; }
+  .vc-side { height: 100dvh; overflow-y: auto; }
+  .vc-member-edit { min-width: 960px; }
+  .vc-member-view { min-width: 100%; }
+  .vc-members-grid :is(th,td) { padding-inline: 5px; }
+  .vc-members-grid th { font-size: 12px; }
+  .vc-members-grid td :is(input:not([type="checkbox"]),select) { padding-inline: 4px; }
+  .vc-members-grid td input[type="number"] { width: 4rem; }
+  .vc-members-grid td.sticky { max-width: 8rem; white-space: normal; }
+  .vc-members-grid th.left-10 { min-width: 6rem; }
+  .vc-members-grid .vc-member-view tr > :first-child { min-width: 6rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) {
+  :root { --nav-h: 44px; }
+  .vc-mtop { padding-block: 3px; }
+  .vc-main { padding-block: 6px 12px; }
+  .vc-phead { margin-bottom: 8px; }
+  .vc-main .subbar-sticky { position: static; }
+  .vc-grid-scroll { max-height: calc(100dvh - var(--nav-h) - 8px); }
+  .vc-grid-scroll th { height: 36px; padding-block: 5px; }
+  .vc-grid-scroll td { height: 40px; }
+  .vc-main iframe#matchBoard { height: calc(100dvh - var(--nav-h) - 8px); }
 }
