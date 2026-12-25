@@ -2,7 +2,7 @@ import type { Member } from "@prisma/client";
 import { readBatch, readRows, select } from "./menu-read";
 
 import { createHash } from "node:crypto";
-import { startFirstPhotos, takeFirstPhoto, type PreviewRow } from "./profile-pending";
+import { startFirstPhotos, takeFirstPhoto, notePhotoRequest, type PreviewRow } from "./profile-pending";
 
 type Kind = "equip" | "heaven";
 type Photo = { version: string; image: string | null };
@@ -56,15 +56,18 @@ export function photoUrl(id: number, kind: Kind, version: string) {
   return `/api/me/photo?kind=${kind}&v=${photoTag(id, kind, version)}`;
 }
 
-export function prepareProfilePhotos(id: number) {
-  startFirstPhotos(id, () => readRows<PreviewRow>`
+export function prepareProfilePhotos(id: number, demand = false) {
+  startFirstPhotos(id, requested => readRows<PreviewRow>`
     SELECT m.xmin::text || ':' || m."updatedAt"::text AS version, p.kind, p.body, p."rawSize"
     FROM "PhotoPreview" p JOIN "Member" m ON m.id=p."memberId"
-    WHERE p."memberId"=${id} AND octet_length(p.body)<=262144 LIMIT 2`);
+    WHERE p."memberId"=${id} AND p.kind=coalesce(${requested}::text,p.kind)
+      AND octet_length(p.body)<=262144 LIMIT 2`, demand);
 }
 
 export async function loadPhoto(id: number, kind: Kind, tag: string, conditional: boolean, original = false) {
+  if (!original) notePhotoRequest(id);
   if (!original && !conditional) {
+    prepareProfilePhotos(id, true);
     const early = await takeFirstPhoto(id, kind);
     if (early && photoTag(id, kind, early.version) === tag)
       return { status: 200 as const, data: early.body, rawSize: early.rawSize, hit: true };
