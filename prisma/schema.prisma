@@ -24,8 +24,18 @@ model Guild {
   events  Event[]
 }
 
+model PhotoPreview {
+  memberId Int
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  kind String
+  body String
+  rawSize Int
+  @@id([memberId, kind])
+}
+
 /// 길드원(캐릭터). 로그인 아이디 = 캐릭터명(name).
 model Member {
+  previews PhotoPreview[]
   id           Int      @id @default(autoincrement())
   name         String   @unique // 캐릭터명 (로그인 ID)
   passwordHash String
