@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const JOBS = [
@@ -52,12 +52,14 @@ type ImgKind = "equipImage" | "heavenImage";
 
 export default function UserClient({
   profile,
+  images,
   bosses,
   targetMemberId,
   canEditName = false,
   canDelete = false,
 }: {
   profile: Profile;
+  images?: { equip?: Promise<string | null>; heaven?: Promise<string | null> };
   bosses: { id: number; name: string }[];
   // 지정 시: 관리자/운영진이 해당 길드원 정보를 수정하는 모드
   targetMemberId?: number;
@@ -75,8 +77,13 @@ export default function UserClient({
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [imgBusy, setImgBusy] = useState<ImgKind | null>(null);
+  const [imageEdits, setImageEdits] = useState<Partial<Record<ImgKind, string | null>>>({});
+  const [savedImages, setSavedImages] = useState<Partial<Record<ImgKind, string | null>>>({});
 
   function set<K extends keyof Profile>(k: K, v: Profile[K]) {
+    if (k === "equipImage" || k === "heavenImage") {
+      setImageEdits(prev => ({ ...prev, [k]: v }));
+    }
     setForm((f) => ({ ...f, [k]: v }));
   }
 
@@ -138,8 +145,9 @@ export default function UserClient({
         pvpKills: form.pvpKills,
         itemCollection: form.itemCollection,
         bossKills: form.bossKills,
-        equipImage: form.equipImage,
-        heavenImage: form.heavenImage,
+        // 기존 사진은 전송하지 않는다. 명시적 삭제만 null로 보낸다.
+        ...Object.fromEntries(Object.entries(imageEdits).filter(([key, value]) =>
+          savedImages[key as ImgKind] !== value)),
       };
       // 본인 모드일 때만 비밀번호 변경 지원
       if (!isManagerEdit && newPassword) {
@@ -157,6 +165,7 @@ export default function UserClient({
       const d = await res.json();
       if (!res.ok) throw new Error(d.message ?? "저장 실패");
       setNewPassword("");
+      setSavedImages(imageEdits);
       setCurrentPassword("");
       setMsg("저장되었습니다.");
       router.refresh();
@@ -239,6 +248,7 @@ export default function UserClient({
             <ImageSlot
               label="첨부파일1 · 장비 이미지"
               value={form.equipImage}
+              source={"equipImage" in imageEdits ? undefined : images?.equip}
               busy={imgBusy === "equipImage"}
               onPick={(f) => handleImage("equipImage", f)}
               onRemove={() => set("equipImage", null)}
@@ -246,6 +256,7 @@ export default function UserClient({
             <ImageSlot
               label="첨부파일2 · 헤븐스톤 이미지"
               value={form.heavenImage}
+              source={"heavenImage" in imageEdits ? undefined : images?.heaven}
               busy={imgBusy === "heavenImage"}
               onPick={(f) => handleImage("heavenImage", f)}
               onRemove={() => set("heavenImage", null)}
@@ -472,24 +483,39 @@ const input =
 function ImageSlot({
   label,
   value,
+  source,
   busy,
   onPick,
   onRemove,
 }: {
   label: string;
   value: string | null;
+  source?: Promise<string | null>;
   busy: boolean;
   onPick: (file: File) => void;
   onRemove: () => void;
 }) {
+  const [loaded, setLoaded] = useState<{ source: Promise<string | null>; data: string | null }>();
+  useEffect(() => {
+    if (!source) return;
+    let active = true;
+    source.then(data => { if (active) setLoaded({ source, data }); },
+      () => { if (active) setLoaded({ source, data: null }); });
+    return () => { active = false; };
+  }, [source]);
+  const preview = source ? (loaded?.source === source ? loaded.data : undefined) : value;
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white p-3">
       <p className="mb-2 text-xs font-medium text-neutral-600">{label}</p>
-      {value ? (
+      {source && !preview ? (
+        <p className="grid h-64 place-items-center text-sm" role="status">
+          {preview === undefined ? "이미지 불러오는 중…" : "이미지를 불러오지 못했습니다. 새로고침해 주세요."}
+        </p>
+      ) : preview ? (
         <div className="group relative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={value}
+            src={preview}
             alt={label}
             className="max-h-[32rem] w-full rounded border border-neutral-100 object-contain"
           />

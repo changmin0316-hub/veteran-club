@@ -189,8 +189,11 @@ export default function UsersClient({
   // 초기화면이 아니라 보던 위치로 복원한다.
   const STORE_KEY = "vc_users_list_state";
   const tableRef = useRef<HTMLDivElement>(null);
+  // 수백 개의 입력란을 HTML과 React 데이터 양쪽에 중복 전송하지 않는다.
+  const [tableReady, setTableReady] = useState(false);
   const firstPersistRef = useRef(true);
   useEffect(() => {
+    setTableReady(true);
     let saved: {
       guild?: number | "all";
       search?: string;
@@ -766,7 +769,12 @@ export default function UsersClient({
             </tr>
           </thead>
           <tbody>
-            {visible.map((r) => {
+            {!tableReady && (
+              <tr><td colSpan={isManager ? 15 : 3} className="py-8 text-center" role="status">
+                길드원 목록을 불러오는 중입니다.
+              </td></tr>
+            )}
+            {tableReady && visible.map((r) => {
               const editable = canEditRow(r);
               const g = guilds.find((x) => x.id === r.guildId);
               const d = rowDelta(r);
@@ -925,7 +933,7 @@ export default function UsersClient({
                 </tr>
               );
             })}
-            {visible.length === 0 && (
+            {tableReady && visible.length === 0 && (
               <tr>
                 <td
                   colSpan={3 + (isManager ? 12 : 0)}

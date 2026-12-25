@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { readProfile } from "@/lib/menu-read";
+import { readProfileForm, readProfileImage } from "@/lib/profile-read";
 import { getCurrentUser } from "@/lib/session";
 import UserClient from "./UserClient";
 
@@ -9,7 +9,10 @@ export default async function UserPage() {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
 
-  const [member, bosses] = await readProfile(me.memberId);
+  const details = readProfileForm(me.memberId);
+  const equip = readProfileImage(me.memberId, "equip");
+  const heaven = readProfileImage(me.memberId, "heaven");
+  const [member, bosses] = await details;
   if (!member) redirect("/login");
 
   let bossKills: Record<string, boolean> = {};
@@ -22,6 +25,7 @@ export default async function UserPage() {
   return (
     <UserClient
       canEditName
+      images={{ equip: member.hasEquip ? equip : undefined, heaven: member.hasHeaven ? heaven : undefined }}
       profile={{
         name: member.name,
         job: member.job ?? "",
@@ -38,8 +42,8 @@ export default async function UserPage() {
         pvpKills: member.pvpKills,
         itemCollection: member.itemCollection,
         bossKills,
-        equipImage: member.equipImage ?? null,
-        heavenImage: member.heavenImage ?? null,
+        equipImage: null,
+        heavenImage: null,
       }}
       bosses={bosses.map((b) => ({ id: b.id, name: b.name }))}
     />
