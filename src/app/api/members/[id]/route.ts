@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireManager, requireAdmin, AuthError } from "@/lib/guard";
 import { logActivity, memberDiff } from "@/lib/log";
+import { saveWithPreviews } from "@/lib/photo-write";
 
 export const dynamic = "force-dynamic";
 
@@ -102,7 +103,7 @@ export async function PATCH(
     me.role === "ADMIN" && name !== undefined && name !== target.name
       ? { name }
       : {};
-  const member = await prisma.member.update({
+  const member = await saveWithPreviews(memberId, data, tx => tx.member.update({
     where: { id: memberId },
     data: {
       ...rest,
@@ -112,7 +113,8 @@ export async function PATCH(
         : {}),
     },
     include: { guild: true },
-  });
+  }));
+  if (!member) return NextResponse.json({ message: "이미지를 확인해 주세요." }, { status: 400 });
 
   const changes = {
     ...rest,

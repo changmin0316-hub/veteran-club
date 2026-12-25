@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const JOBS = [
@@ -59,7 +59,7 @@ export default function UserClient({
   canDelete = false,
 }: {
   profile: Profile;
-  images?: { equip?: Promise<string | null>; heaven?: Promise<string | null> };
+  images?: { equip?: string; heaven?: string };
   bosses: { id: number; name: string }[];
   // 지정 시: 관리자/운영진이 해당 길드원 정보를 수정하는 모드
   targetMemberId?: number;
@@ -490,36 +490,30 @@ function ImageSlot({
 }: {
   label: string;
   value: string | null;
-  source?: Promise<string | null>;
+  source?: string;
   busy: boolean;
   onPick: (file: File) => void;
   onRemove: () => void;
 }) {
-  const [loaded, setLoaded] = useState<{ source: Promise<string | null>; data: string | null }>();
-  useEffect(() => {
-    if (!source) return;
-    let active = true;
-    source.then(data => { if (active) setLoaded({ source, data }); },
-      () => { if (active) setLoaded({ source, data: null }); });
-    return () => { active = false; };
-  }, [source]);
-  const preview = source ? (loaded?.source === source ? loaded.data : undefined) : value;
+  const preview = source ?? value;
+  const [failed, setFailed] = useState<string>();
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white p-3">
       <p className="mb-2 text-xs font-medium text-neutral-600">{label}</p>
-      {source && !preview ? (
-        <p className="grid h-64 place-items-center text-sm" role="status">
-          {preview === undefined ? "이미지 불러오는 중…" : "이미지를 불러오지 못했습니다. 새로고침해 주세요."}
-        </p>
-      ) : preview ? (
+      {preview ? (
         <div className="group relative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={preview}
             alt={label}
+            onError={() => setFailed(preview)}
+            onLoad={() => setFailed(undefined)}
             className="max-h-[32rem] w-full rounded border border-neutral-100 object-contain"
           />
+          {failed === preview && <p role="alert" className="text-sm text-red-600">이미지를 불러오지 못했습니다.</p>}
           <div className="mt-2 flex gap-2">
+            {source && <a href={source + "&original=1"} target="_blank" rel="noreferrer"
+              className="rounded border border-sky-300 px-3 py-1.5 text-xs text-sky-700">원본 보기</a>}
             <label className="flex-1 cursor-pointer rounded border border-neutral-300 bg-neutral-50 px-3 py-1.5 text-center text-xs text-neutral-700 hover:bg-neutral-100">
               {busy ? "처리 중..." : "이미지 교체"}
               <input

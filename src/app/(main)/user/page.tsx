@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { readProfile } from "@/lib/profile-read";
+import { readProfileForm, photoUrl } from "@/lib/profile-read";
 import { getCurrentUser } from "@/lib/session";
 import UserClient from "./UserClient";
 
@@ -9,7 +9,7 @@ export default async function UserPage() {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
 
-  const { member, bosses, equip, heaven } = await readProfile(me.memberId);
+  const [member, bosses] = await readProfileForm(me.memberId);
   if (!member) redirect("/login");
 
   let bossKills: Record<string, boolean> = {};
@@ -22,7 +22,10 @@ export default async function UserPage() {
   return (
     <UserClient
       canEditName
-      images={{ equip: member.hasEquip ? equip : undefined, heaven: member.hasHeaven ? heaven : undefined }}
+      images={{
+        equip: member.hasEquip ? photoUrl(me.memberId, "equip", member.version) : undefined,
+        heaven: member.hasHeaven ? photoUrl(me.memberId, "heaven", member.version) : undefined,
+      }}
       profile={{
         name: member.name,
         job: member.job ?? "",

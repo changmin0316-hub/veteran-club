@@ -1,6 +1,8 @@
 import type { Member } from "@prisma/client";
 import { readBatch, readRows, select } from "./menu-read";
 
+import { createHash } from "node:crypto";
+
 type Kind = "equip" | "heaven";
 type Photo = { version: string; image: string | null };
 type Entry = Photo & { until: number };
@@ -45,34 +47,42 @@ async function fetchPhoto(id: number, kind: Kind) {
   }
 }
 
-export async function readProfile(id: number) {
-  const details = readProfileForm(id);
-  function photo(kind: Kind) {
-    const key = id + ":" + kind;
-    const old = cache.get(key);
-    const pending = old && old.until > Date.now() ? null : fetchPhoto(id, kind);
-    return details.then(async ([member]) => {
-      if (!member) {
-        discard(key);
-        return null;
-      }
-      if (!(kind === "equip" ? member.hasEquip : member.hasHeaven)) {
-        if (!old || old.version !== member.version || old.until <= Date.now()) {
-          remember(key, { version: member.version, image: null });
-        }
-        return null;
-      }
-      if (old?.image && old.until > Date.now() && old.version === member.version) return old.image;
-      const result = await (pending ?? fetchPhoto(id, kind));
-      if (!result?.image || result.version !== member.version) return null;
-      remember(key, result);
-      return result.image;
-    }, () => null);
+export function photoTag(id: number, kind: Kind, version: string) {
+  return createHash("sha256").update(JSON.stringify(["preview-v2", id, kind, version])).digest("hex");
+}
+
+export function photoUrl(id: number, kind: Kind, version: string) {
+  return `/api/me/photo?kind=${kind}&v=${photoTag(id, kind, version)}`;
+}
+
+// 프로필 페이지에서는 이미지 본문 대신 버전별 주소만 보낸다.
+export async function loadPhoto(id: number, kind: Kind, tag: string, conditional: boolean, original = false) {
+  if (!original && !conditional) {
+    const [row] = await readRows<{version: string; body: string; rawSize: number}>`
+      SELECT m.xmin::text || ':' || m."updatedAt"::text AS version, p.body, p."rawSize"
+      FROM "PhotoPreview" p JOIN "Member" m ON m.id=p."memberId"
+      WHERE p."memberId"=${id} AND p.kind=${kind}`;
+    if (row) {
+      if (photoTag(id, kind, row.version) !== tag) return null;
+      return { status: 200 as const, data: row.body, rawSize: row.rawSize, hit: false };
+    }
   }
-  const equip = photo("equip");
-  const heaven = photo("heaven");
-  const [member, bosses] = await details;
-  return { member, bosses, equip, heaven };
+  const key = id + ":" + kind;
+  const old = cache.get(key);
+  if (conditional || (old && old.until > Date.now())) {
+    const [live] = await readRows<{version: string}>`
+      SELECT xmin::text || ':' || "updatedAt"::text AS version
+      FROM "Member" WHERE id = ${id} AND coalesce(octet_length(
+        CASE WHEN ${kind}::text = 'equip' THEN "equipImage" ELSE "heavenImage" END),0)>0`;
+    if (!live || photoTag(id, kind, live.version) !== tag) return null;
+    if (conditional) return { status: 304 as const };
+    if (old?.image && old.version === live.version && old.until > Date.now())
+      return { status: 200 as const, data: old.image, hit: true };
+  }
+  const result = await fetchPhoto(id, kind);
+  if (!result?.image || photoTag(id, kind, result.version) !== tag) return null;
+  remember(key, { version: result.version, image: result.image });
+  return { status: 200 as const, data: result.image, hit: false };
 }
 
 type ProfileRow = Pick<Member, "name" | "job" | "attack" | "defense" | "accuracy" |
@@ -83,7 +93,7 @@ type ProfileRow = Pick<Member, "name" | "job" | "attack" | "defense" | "accuracy
   version: string;
 };
 
-async function readProfileForm(id: number) {
+export async function readProfileForm(id: number) {
   const [members, bosses] = await readBatch(
     select<ProfileRow>`SELECT xmin::text || ':' || "updatedAt"::text AS version,
       name, job, attack, defense, accuracy, "legendSkill",

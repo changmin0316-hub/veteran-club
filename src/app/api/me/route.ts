@@ -5,6 +5,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth";
 import { requireUser, AuthError } from "@/lib/guard";
 import { logActivity, memberDiff } from "@/lib/log";
 import { getSession } from "@/lib/session";
+import { saveWithPreviews } from "@/lib/photo-write";
 
 export const dynamic = "force-dynamic";
 
@@ -143,7 +144,9 @@ export async function PATCH(req: NextRequest) {
     data.passwordHash = await hashPassword(d.newPassword);
   }
 
-  await prisma.member.update({ where: { id: me.memberId }, data });
+  const saved = await saveWithPreviews(me.memberId, d, tx =>
+    tx.member.update({ where: { id: me.memberId }, data, select: { id: true } }));
+  if (!saved) return NextResponse.json({ message: "이미지를 확인해 주세요." }, { status: 400 });
   // 이름이 바뀌면 세션의 이름 스냅샷도 갱신(헤더/표시 즉시 반영)
   if (typeof data.name === "string") {
     const session = await getSession();
