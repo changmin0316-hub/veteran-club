@@ -7,7 +7,8 @@ export function menuSql() {
   const url = process.env.DATABASE_URL;
   if (!url || !new URL(url).hostname.endsWith(".neon.tech")) return null;
   const agent = globalThis.__vcMenuAgent ??= new Agent({
-    keepAlive: true, maxFreeSockets: 4, timeout: 90000,
+    // 유휴 소켓만 더 오래 유지한다. 준비 쿼리 수와 개별 요청 제한은 그대로다.
+    keepAlive: true, maxFreeSockets: 4, timeout: 240000,
   });
   neonConfig.fetchFunction = (endpoint, options) =>
     fetch(endpoint, { ...options, agent, redirect: "error", timeout: 10000 });

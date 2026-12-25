@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { readProfileForm, readProfileImage } from "@/lib/profile-read";
+import { readProfile } from "@/lib/profile-read";
 import { getCurrentUser } from "@/lib/session";
 import UserClient from "./UserClient";
 
@@ -9,10 +9,7 @@ export default async function UserPage() {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
 
-  const details = readProfileForm(me.memberId);
-  const equip = readProfileImage(me.memberId, "equip");
-  const heaven = readProfileImage(me.memberId, "heaven");
-  const [member, bosses] = await details;
+  const { member, bosses, equip, heaven } = await readProfile(me.memberId);
   if (!member) redirect("/login");
 
   let bossKills: Record<string, boolean> = {};
