@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { compareKorean, koreanDate } from "@/lib/korean-display";
 import { loadPayStats } from "./loadPayStats";
@@ -26,12 +26,10 @@ export interface Award {
   eventItemId: number;
   itemName: string;
   category: string;
-  rarity: string;
   eventName: string;
   eventDate: string;
   weekId: number | null;
   weekLabel: string | null;
-  winnerId: number;
   winnerName: string;
   winnerGuildId: number | null;
 }
@@ -79,6 +77,11 @@ export default function AwardsClient({
   isManager?: boolean;
 }) {
   const router = useRouter();
+  // Large tables otherwise arrive twice: as HTML and as React props.
+  // Render every row in the browser from the same response, without an extra fetch.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const showRows = mounted || awards.length <= 150;
   const [view, setView] = useState<"items" | "pay" | "gift">("items");
   const [payStats, setPayStats] = useState<PayStat[]>([]);
   const [payState, setPayState] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -353,6 +356,7 @@ export default function AwardsClient({
   );
 
   const filtered = useMemo(() => {
+    if (!showRows) return [];
     const q = search.trim();
     return awards.filter(
       (a) =>
@@ -360,7 +364,7 @@ export default function AwardsClient({
         (category === "all" || a.category === category) &&
         (!q || a.winnerName.includes(q) || a.itemName.includes(q))
     );
-  }, [awards, guildId, category, search]);
+  }, [awards, guildId, category, search, showRows]);
 
   // 주차별 그룹 (최근 주차 먼저). 주차 미연동 이벤트는 이벤트명으로 묶음.
   const byWeek = useMemo(() => {
@@ -368,23 +372,29 @@ export default function AwardsClient({
       key: string;
       label: string;
       latest: number; // 정렬용(최근 일시)
-      items: Award[];
+      items: (Award & { timestamp: number; day: string })[];
     };
     const map = new Map<string, Grp>();
+    const dates = new Map<string, { timestamp: number; day: string }>();
     for (const a of filtered) {
       const key = a.weekId != null ? `w:${a.weekId}` : `e:${a.eventName}`;
       const label = a.weekLabel ?? a.eventName;
-      const t = new Date(a.eventDate).getTime();
+      let date = dates.get(a.eventDate);
+      if (!date) {
+        date = { timestamp: Date.parse(a.eventDate), day: koreanDate(a.eventDate) };
+        dates.set(a.eventDate, date);
+      }
+      const t = date.timestamp;
       if (!map.has(key)) map.set(key, { key, label, latest: t, items: [] });
       const g = map.get(key)!;
-      g.items.push(a);
+      g.items.push({ ...a, ...date });
       if (t > g.latest) g.latest = t;
     }
     // 그룹 내부: 이벤트(최근순) → 카테고리 → 아이템명
     for (const g of map.values()) {
       g.items.sort(
         (a, b) =>
-          new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime() ||
+          b.timestamp - a.timestamp ||
           compareKorean(a.category, b.category) ||
           compareKorean(a.itemName, b.itemName)
       );
@@ -521,7 +531,9 @@ export default function AwardsClient({
 
       {/* 주차별 낙찰 현황 (대시보드) */}
       {view === "items" &&
-        (byWeek.length === 0 ? (
+        (!showRows ? (
+          <div role="status" className="py-8 text-center">낙찰 내역을 표시하는 중입니다.</div>
+        ) : byWeek.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
             낙찰 내역이 없습니다.
           </div>
@@ -585,7 +597,7 @@ export default function AwardsClient({
                             {guildName(a.winnerGuildId)}
                           </td>
                           <td className="vc-num px-3 py-1.5 text-right text-xs text-neutral-400">
-                            {koreanDate(a.eventDate)}
+                            {a.day}
                           </td>
                         </tr>
                       ))}

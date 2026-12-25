@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { WeekOpt, GuildOpt } from "../settlement-types";
-import { useSettlement } from "../useSettlement";
+import type { WeekOpt, GuildOpt, SettlementResult } from "../settlement-types";
+import { useAttendanceTable } from "./useAttendanceTable";
 import { WeekSelect, GuildTabs, SortTh, useRowSort } from "../SettlementControls";
-import SessionManager from "./SessionManager";
 import type { SessionList } from "@/lib/attendance-read";
+import SessionManager from "./SessionManager";
 
 type Edits = Record<string, number>; // `${memberId}:${categoryId}` -> count
 
 export default function AttendanceClient({
+  initial,
   initialSessions,
   weeks,
   guilds,
@@ -18,6 +19,7 @@ export default function AttendanceClient({
   myName,
 }: {
   initialSessions: SessionList | null;
+  initial: SettlementResult | null;
   weeks: WeekOpt[];
   guilds: GuildOpt[];
   isManager: boolean;
@@ -25,7 +27,7 @@ export default function AttendanceClient({
 }) {
   const router = useRouter();
   const { weekId, setWeekId, guildId, setGuildId, data, loading, error, reload } =
-    useSettlement(weeks, guilds);
+    useAttendanceTable(weeks, guilds, initial);
   const { sorted, sort, toggle } = useRowSort(data?.rows ?? []);
   const [edits, setEdits] = useState<Edits>({});
   const [busy, setBusy] = useState(false);

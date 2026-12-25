@@ -1,19 +1,20 @@
 import { readBatch, weeksQuery, guildsQuery } from "@/lib/menu-read";
-import { readSessions } from "@/lib/attendance-read";
-import { getCurrentUser } from "@/lib/session";
+import { readFirstAttendance } from "@/lib/attendance-initial";
+import { requireUserPage } from "@/lib/page-guard";
 import AttendanceClient from "./AttendanceClient";
 import type { WeekOpt, GuildOpt } from "../settlement-types";
 
 export const dynamic = "force-dynamic";
 
 export default async function AttendancePage() {
-  const me = await getCurrentUser();
+  const me = await requireUserPage();
   const isManager = me?.role === "ADMIN" || me?.role === "COMMANDER";
 
-  const [[weeks, guilds], records] = await Promise.all([
-    readBatch(weeksQuery, guildsQuery),
-    me ? readSessions(null).catch(() => null) : null,
-  ]);
+  const { weeks, guilds, records, data } = await readFirstAttendance(me).catch(async () => {
+    console.warn("Attendance preload failed, using the normal API.");
+    const [weeks, guilds] = await readBatch(weeksQuery, guildsQuery);
+    return { weeks, guilds, records: null, data: null };
+  });
 
   const weekOpts: WeekOpt[] = weeks.map((w) => ({
     id: w.id,
@@ -27,6 +28,7 @@ export default async function AttendancePage() {
 
   return (
     <AttendanceClient
+      initial={data}
       initialSessions={records?.weekId === weeks[0]?.id ? records : null}
       weeks={weekOpts}
       guilds={guildOpts}

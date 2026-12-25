@@ -17,10 +17,10 @@ export default async function AwardsPage() {
 
   const [awards, guilds, donationRows, payoutRows, members] = await readBatch(
     select<Award>`
-      SELECT x.id AS "eventItemId",i.name AS "itemName",i.category,i.rarity,
+      SELECT x.id AS "eventItemId",i.name AS "itemName",i.category,
         e.name AS "eventName",to_char(e."createdAt",'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "eventDate",
         e."weekId",coalesce(w.name,w.number::text || '주차') AS "weekLabel",
-        m.id AS "winnerId",m.name AS "winnerName",m."guildId" AS "winnerGuildId"
+        m.name AS "winnerName",m."guildId" AS "winnerGuildId"
       FROM "EventItem" x JOIN "Item" i ON i.id=x."itemId"
       JOIN "Event" e ON e.id=x."eventId" JOIN "Member" m ON m.id=x."winnerId"
       LEFT JOIN "Week" w ON w.id=e."weekId" ORDER BY x.id DESC`,

@@ -3,6 +3,7 @@
 import { useRef, useCallback, useEffect, useState } from "react";
 
 import type { SessionList } from "@/lib/attendance-read";
+import { fetchAttendance } from "@/lib/attendance-fetch";
 import { koreanSessionTime } from "@/lib/korean-display";
 
 interface SessMember {
@@ -71,7 +72,7 @@ export default function SessionManager({
     setPending(true);
     setFailed(false);
     try {
-      const res = await fetch(`/api/attendance/sessions?weekId=${weekId}`);
+      const res = await fetchAttendance(`/api/attendance/sessions?weekId=${weekId}`, () => seq === version.current);
       const d = await res.json();
       if (seq !== version.current) return;
       if (!res.ok || !Array.isArray(d.sessions)) throw new Error();
