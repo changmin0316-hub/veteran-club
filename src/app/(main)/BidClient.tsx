@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { koreanDateTime } from "@/lib/korean-display";
 
 export interface BidItem {
   eventItemId: number;
@@ -131,7 +132,7 @@ export default function BidClient({
         </select>
         <p className="mt-2 text-xs text-neutral-400">
           진행중인 이벤트 {events.length}개 · 선택:{" "}
-          {new Date(view.eventCreatedAt).toLocaleString("ko-KR")}
+          {koreanDateTime(view.eventCreatedAt)}
         </p>
       </div>
 
@@ -198,7 +199,7 @@ export default function BidClient({
                         {it.name}
                       </span>
                       <span className="text-amber-600">
-                        {it.basePrice.toLocaleString()}원
+                        {it.basePrice.toLocaleString("ko-KR")}원
                       </span>
                       <span className="text-neutral-400">/ 신청 {it.bidCount}</span>
                     </span>

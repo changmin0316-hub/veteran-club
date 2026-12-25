@@ -3,6 +3,7 @@
 import { useRef, useCallback, useEffect, useState } from "react";
 
 import type { SessionList } from "@/lib/attendance-read";
+import { koreanSessionTime } from "@/lib/korean-display";
 
 interface SessMember {
   id: number;
@@ -162,14 +163,6 @@ export default function SessionManager({
   const candidates = (s: Session) =>
     roster.filter((m) => (s.guildId ? m.guildId === s.guildId : true));
 
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleString("ko-KR", {
-      month: "numeric",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
   return (
     <div className="mt-6">
       <div className="mb-2 flex items-center justify-between">
@@ -216,7 +209,7 @@ export default function SessionManager({
                 {s.members.length}명
               </span>
               <span className="ml-auto text-xs text-neutral-400">
-                {fmt(s.createdAt)}
+                {koreanSessionTime(s.createdAt)}
                 {s.actorName ? ` · ${s.actorName}` : ""}
               </span>
             </div>

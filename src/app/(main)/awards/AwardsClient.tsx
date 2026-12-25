@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { compareKorean, koreanDate } from "@/lib/korean-display";
 import { loadPayStats } from "./loadPayStats";
 
 // 회차/날짜(1차·2차·3차 등)별 색상 구분 팔레트 (같은 값은 항상 같은 색)
@@ -167,7 +168,7 @@ export default function AwardsClient({
         total: v.total,
         rows: [...v.rows].sort((a, b) => b.quantity - a.quantity),
       }))
-      .sort((a, b) => b.total - a.total || a.itemName.localeCompare(b.itemName));
+      .sort((a, b) => b.total - a.total || compareKorean(a.itemName, b.itemName));
   }, [donateFiltered]);
 
   const donateTotal = useMemo(
@@ -241,7 +242,7 @@ export default function AwardsClient({
         total: v.total,
         rows: [...v.rows].sort((a, b) => b.quantity - a.quantity),
       }))
-      .sort((a, b) => b.total - a.total || a.itemName.localeCompare(b.itemName));
+      .sort((a, b) => b.total - a.total || compareKorean(a.itemName, b.itemName));
   }, [payoutFiltered]);
 
   // 아이템명별 고정 색상 맵 (총수량 많은 순으로 팔레트 순환 → 인접 아이템은 서로 다른 색)
@@ -252,7 +253,7 @@ export default function AwardsClient({
     for (const d of payouts)
       totals.set(d.itemName, (totals.get(d.itemName) ?? 0) + d.quantity);
     const ordered = [...totals.entries()].sort(
-      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+      (a, b) => b[1] - a[1] || compareKorean(a[0], b[0])
     );
     const map = new Map<string, string>();
     ordered.forEach(([name], i) =>
@@ -308,7 +309,7 @@ export default function AwardsClient({
     const orderOf = (totals: Map<string, number>) => {
       const idx = new Map<string, number>();
       [...totals.entries()]
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .sort((a, b) => b[1] - a[1] || compareKorean(a[0], b[0]))
         .forEach(([name], i) => idx.set(name, i));
       return idx;
     };
@@ -384,8 +385,8 @@ export default function AwardsClient({
       g.items.sort(
         (a, b) =>
           new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime() ||
-          a.category.localeCompare(b.category) ||
-          a.itemName.localeCompare(b.itemName)
+          compareKorean(a.category, b.category) ||
+          compareKorean(a.itemName, b.itemName)
       );
     }
     return [...map.values()].sort((a, b) => b.latest - a.latest);
@@ -584,7 +585,7 @@ export default function AwardsClient({
                             {guildName(a.winnerGuildId)}
                           </td>
                           <td className="vc-num px-3 py-1.5 text-right text-xs text-neutral-400">
-                            {new Date(a.eventDate).toLocaleDateString("ko-KR")}
+                            {koreanDate(a.eventDate)}
                           </td>
                         </tr>
                       ))}

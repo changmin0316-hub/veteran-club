@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { compareKorean } from "@/lib/korean-display";
 
 export type Side = "아군" | "적군" | "중립";
 export interface MatchGuildRow {
@@ -61,7 +62,7 @@ export default function MatchingClient({
           sideRank[a.side] - sideRank[b.side] ||
           facRank(a.faction) - facRank(b.faction) ||
           b.grade - a.grade ||
-          a.name.localeCompare(b.name)
+          compareKorean(a.name, b.name)
       );
     }
     return [...m.entries()].sort(
