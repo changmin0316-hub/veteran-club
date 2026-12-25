@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
 export type RoleValue = "ADMIN" | "COMMANDER" | "MEMBER";
@@ -154,7 +154,7 @@ export default function UsersClient({
 
   // 현재 입력값(행) vs 전월 말일 기준선 → 실시간 증감 계산.
   // 기준선이 없으면(이번 달 스냅샷 미생성) 현재값을 기준선으로 보아 ±0 처리.
-  function rowDelta(r: MemberRow): StatDelta {
+  const rowDelta = useCallback((r: MemberRow): StatDelta => {
     const b = baseline[r.id] ?? {
       attack: r.attack,
       defense: r.defense,
@@ -169,7 +169,7 @@ export default function UsersClient({
         r.attack + r.defense + r.accuracy - (b.attack + b.defense + b.accuracy),
       itemCollection: r.itemCollection - b.itemCollection,
     };
-  }
+  }, [baseline]);
 
   const [rows, setRows] = useState<MemberRow[]>(initialRows);
   const [original, setOriginal] = useState<Map<number, MemberRow>>(
@@ -256,7 +256,6 @@ export default function UsersClient({
       el?.removeEventListener("scroll", onScroll);
       if (restoreTimer) window.clearTimeout(restoreTimer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 소속/검색/정렬 변경 저장(최초 복원 렌더는 건너뜀)
@@ -338,8 +337,7 @@ export default function UsersClient({
       avgDelta: scoped.length ? Math.round(deltaSum / scoped.length) : 0,
       avgAttendance: scoped.length ? attendSum / scoped.length : 0,
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, activeGuild]);
+  }, [rows, activeGuild, attendanceRates, rowDelta]);
 
   // 직업 분포 — 선택한 군 기준, 약칭(표시명)으로 묶어 전체 클래스 표시 (KPI 미니바)
   const jobDist = useMemo(() => {
@@ -390,7 +388,8 @@ export default function UsersClient({
   function toggle(id: number) {
     setSelected((s) => {
       const next = new Set(s);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }
@@ -788,6 +787,7 @@ export default function UsersClient({
                     {isManager ? (
                       <Link
                         href={`/users/${r.id}`}
+                        prefetch={false}
                         className={`hover:underline ${ROLE_NAME_CLS[r.role] || "text-sky-600"}`}
                         title={`${r.name} · 개인 정보 수정`}
                       >
@@ -801,23 +801,11 @@ export default function UsersClient({
                   </td>
                   <td className="px-2 py-1.5">
                     {isManager ? (
-                      <select
-                        value={r.job}
+                      <JobSelect
+                        job={r.job}
                         disabled={!editable}
-                        onChange={(e) => patch(r.id, { job: e.target.value })}
-                        className={`${cellInput} w-16`}
-                        title={r.job || "미지정"}
-                      >
-                        <option value="">-</option>
-                        {!JOBS_ALL.includes(r.job) && r.job && (
-                          <option value={r.job}>{shortJob(r.job)}</option>
-                        )}
-                        {JOBS_ALL.map((j) => (
-                          <option key={j} value={j}>
-                            {shortJob(j)}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(job) => patch(r.id, { job })}
+                      />
                     ) : (
                       <span className="text-neutral-700" title={r.job || "-"}>
                         {r.job ? shortJob(r.job) : "-"}
@@ -1374,3 +1362,34 @@ const btnGhost =
   "rounded border border-neutral-300 bg-neutral-50 px-4 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50";
 const btnPrimary =
   "rounded-lg bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50";
+
+
+// 전체 명단에는 선택값만 렌더링하고 편집 직전에 직업 선택지를 준비한다.
+function JobSelect({ job, disabled, onChange }: {
+  job: string;
+  disabled: boolean;
+  onChange: (job: string) => void;
+}) {
+  const [ready, setReady] = useState(false);
+  const prepare = () => setReady(true);
+  return (
+    <select
+      value={job}
+      disabled={disabled}
+      onPointerDown={prepare}
+      onPointerEnter={prepare}
+      onFocus={prepare}
+      onChange={e => onChange(e.target.value)}
+      className={cellInput + " w-16"}
+      title={job || "미지정"}
+    >
+      {ready ? (
+        <>
+          <option value="">-</option>
+          {job && !JOBS_ALL.includes(job) && <option value={job}>{shortJob(job)}</option>}
+          {JOBS_ALL.map(j => <option key={j} value={j}>{shortJob(j)}</option>)}
+        </>
+      ) : <option value={job}>{job ? shortJob(job) : "-"}</option>}
+    </select>
+  );
+}

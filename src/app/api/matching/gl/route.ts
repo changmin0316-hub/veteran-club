@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { readRows } from "@/lib/menu-read";
+import type { MatchGuild } from "@prisma/client";
 import { requireUser, AuthError } from "@/lib/guard";
 
 export const dynamic = "force-dynamic";
@@ -15,9 +16,8 @@ export async function GET() {
       return NextResponse.json({ message: e.message }, { status: e.status });
     throw e;
   }
-  const guilds = await prisma.matchGuild.findMany({
-    orderBy: [{ server: "asc" }, { faction: "asc" }, { name: "asc" }],
-  });
+  const guilds = await readRows<Pick<MatchGuild, "server" | "faction" | "name" | "side" | "grade">>`
+    SELECT server, faction, name, side, grade FROM "MatchGuild" ORDER BY server, faction, name`;
   const gl = guilds
     .filter((g) => g.faction)
     .map((g) => [g.server, g.faction, g.name, SIDE_TO_REL[g.side] ?? "N", g.grade]);

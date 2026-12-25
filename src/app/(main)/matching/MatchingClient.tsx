@@ -29,7 +29,10 @@ export default function MatchingClient({
   // 등록된 길드 데이터로 위 매칭 보드를 갱신 (보드 iframe 새로고침)
   function applyToBoard() {
     const el = document.getElementById("matchBoard") as HTMLIFrameElement | null;
-    if (el) el.src = el.src;
+    if (el) {
+      delete el.dataset.guilds;
+      el.src = el.src;
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   const [server, setServer] = useState(SERVERS[0]);

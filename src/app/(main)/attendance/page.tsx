@@ -1,4 +1,5 @@
-import { prisma } from "@/lib/db";
+import { readBatch, weeksQuery, guildsQuery } from "@/lib/menu-read";
+import { readSessions } from "@/lib/attendance-read";
 import { getCurrentUser } from "@/lib/session";
 import AttendanceClient from "./AttendanceClient";
 import type { WeekOpt, GuildOpt } from "../settlement-types";
@@ -9,9 +10,9 @@ export default async function AttendancePage() {
   const me = await getCurrentUser();
   const isManager = me?.role === "ADMIN" || me?.role === "COMMANDER";
 
-  const [weeks, guilds] = await Promise.all([
-    prisma.week.findMany({ orderBy: { number: "desc" } }),
-    prisma.guild.findMany({ orderBy: { order: "asc" } }),
+  const [[weeks, guilds], records] = await Promise.all([
+    readBatch(weeksQuery, guildsQuery),
+    me ? readSessions(null).catch(() => null) : null,
   ]);
 
   const weekOpts: WeekOpt[] = weeks.map((w) => ({
@@ -26,6 +27,7 @@ export default async function AttendancePage() {
 
   return (
     <AttendanceClient
+      initialSessions={records?.weekId === weeks[0]?.id ? records : null}
       weeks={weekOpts}
       guilds={guildOpts}
       isManager={isManager}

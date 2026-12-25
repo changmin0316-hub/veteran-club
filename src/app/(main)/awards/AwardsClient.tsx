@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { loadPayStats } from "./loadPayStats";
 
 // 회차/날짜(1차·2차·3차 등)별 색상 구분 팔레트 (같은 값은 항상 같은 색)
 const OCCASION_PALETTE = [
@@ -64,7 +65,6 @@ export interface MemberOpt {
 export default function AwardsClient({
   awards,
   guilds,
-  payStats,
   donations,
   payouts,
   members,
@@ -72,7 +72,6 @@ export default function AwardsClient({
 }: {
   awards: Award[];
   guilds: GuildOpt[];
-  payStats: PayStat[];
   donations: DonationRow[];
   payouts: PayoutRow[];
   members: MemberOpt[];
@@ -80,6 +79,19 @@ export default function AwardsClient({
 }) {
   const router = useRouter();
   const [view, setView] = useState<"items" | "pay" | "gift">("items");
+  const [payStats, setPayStats] = useState<PayStat[]>([]);
+  const [payState, setPayState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  async function openPay() {
+    setView("pay");
+    if (payState === "loading" || payState === "ready") return;
+    setPayState("loading");
+    try {
+      setPayStats(await loadPayStats());
+      setPayState("ready");
+    } catch {
+      setPayState("error");
+    }
+  }
   const [guildId, setGuildId] = useState<number | "all">("all");
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
@@ -389,7 +401,7 @@ export default function AwardsClient({
         <Tab active={view === "items"} onClick={() => setView("items")}>
           낙찰 아이템
         </Tab>
-        <Tab active={view === "pay"} onClick={() => setView("pay")}>
+        <Tab active={view === "pay"} onClick={openPay}>
           분배금 통계
         </Tab>
         <Tab active={view === "gift"} onClick={() => setView("gift")}>
@@ -398,7 +410,11 @@ export default function AwardsClient({
       </div>
 
       {/* 요약 (분배금/기부·지급 탭만 — 낙찰 아이템은 주차별 대시보드로 대체) */}
-      {view === "pay" ? (
+      {view === "pay" && payState !== "ready" ? (
+        payState === "error" ? (
+          <p role="alert">분배금 통계를 불러오지 못했습니다. <button onClick={openPay}>다시 시도</button></p>
+        ) : <p role="status">분배금 통계를 불러오는 중입니다.</p>
+      ) : view === "pay" ? (
         <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Card label="총 분배금" value={`${payTotal.toLocaleString()}원`} tone="sky" />
           <Card label="수령 인원" value={`${payFiltered.length}명`} />
@@ -457,7 +473,7 @@ export default function AwardsClient({
       </div>
 
       {/* 분배금 통계 */}
-      {view === "pay" &&
+      {view === "pay" && payState === "ready" &&
         (payFiltered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-10 text-center text-sm text-neutral-400">
             분배금 내역이 없습니다.

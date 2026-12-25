@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { readRows } from "@/lib/menu-read";
 import { requireUserPage } from "@/lib/page-guard";
 import MatchingClient, { type MatchGuildRow } from "./MatchingClient";
 
@@ -8,17 +8,9 @@ export default async function MatchingPage() {
   const me = await requireUserPage();
   const isManager = me.role === "ADMIN" || me.role === "COMMANDER";
 
-  const guilds = await prisma.matchGuild.findMany({
-    orderBy: [{ server: "asc" }, { grade: "desc" }, { name: "asc" }],
-  });
-  const rows: MatchGuildRow[] = guilds.map((g) => ({
-    id: g.id,
-    server: g.server,
-    faction: g.faction,
-    name: g.name,
-    side: g.side as MatchGuildRow["side"],
-    grade: g.grade,
-  }));
+  const rows = await readRows<MatchGuildRow>`
+    SELECT id, server, faction, name, side, grade FROM "MatchGuild"
+    ORDER BY server, grade DESC, name`;
 
   return (
     <section className="grid gap-5">
@@ -30,6 +22,7 @@ export default async function MatchingPage() {
         <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
           <iframe
             id="matchBoard"
+            data-guilds={JSON.stringify(rows)}
             src="/matching-board.html"
             title="어비스 2~5층 매칭 보드"
             className="h-[80vh] w-full border-0"

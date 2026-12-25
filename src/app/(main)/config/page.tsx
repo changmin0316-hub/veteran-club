@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { readBatch, weeksQuery, categoriesQuery, guildsQuery, bossesQuery } from "@/lib/menu-read";
 import ConfigClient from "./ConfigClient";
 import { requireManagerPage } from "@/lib/page-guard";
 
@@ -6,12 +6,9 @@ export const dynamic = "force-dynamic";
 
 export default async function ConfigPage() {
   const me = await requireManagerPage();
-  const [weeks, categories, guilds, bosses] = await Promise.all([
-    prisma.week.findMany({ orderBy: { number: "desc" } }),
-    prisma.attendanceCategory.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.guild.findMany({ orderBy: { order: "asc" } }),
-    prisma.bossMonster.findMany({ orderBy: { sortOrder: "asc" } }),
-  ]);
+  const [weeks, categories, guilds, bosses] = await readBatch(
+    weeksQuery, categoriesQuery, guildsQuery, bossesQuery,
+  );
 
   return (
     <ConfigClient

@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
+
+import type { SessionList } from "@/lib/attendance-read";
 
 interface SessMember {
   id: number;
@@ -29,49 +31,70 @@ interface Session {
 }
 
 export default function SessionManager({
+  initial,
   weekId,
   settled,
   canEdit,
   onChanged,
 }: {
+  initial: SessionList | null;
   weekId: number | null;
   settled: boolean;
   canEdit: boolean;
   onChanged: () => void;
 }) {
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [roster, setRoster] = useState<RosterMember[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [sessions, setSessions] = useState<Session[]>(initial?.sessions ?? []);
+  const [roster, setRoster] = useState<RosterMember[]>(initial?.roster ?? []);
+  const [categories, setCategories] = useState<Category[]>(initial?.categories ?? []);
+  const first = useRef(initial?.weekId);
+  const [loadedWeek, setLoadedWeek] = useState(initial?.weekId ?? null);
+  const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(false);
+  const loading = pending || weekId !== loadedWeek;
   const [editId, setEditId] = useState<number | null>(null);
   const [draft, setDraft] = useState<Set<number>>(new Set());
   const [draftCat, setDraftCat] = useState<number | "">("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
+  const version = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++version.current;
     if (!weekId) {
       setSessions([]);
+      setLoadedWeek(null);
+      setPending(false);
+      setFailed(false);
       return;
     }
-    setLoading(true);
+    setPending(true);
+    setFailed(false);
     try {
       const res = await fetch(`/api/attendance/sessions?weekId=${weekId}`);
       const d = await res.json();
-      setSessions(d.sessions ?? []);
+      if (seq !== version.current) return;
+      if (!res.ok || !Array.isArray(d.sessions)) throw new Error();
+      setSessions(d.sessions);
       setRoster(d.roster ?? []);
       setCategories(d.categories ?? []);
     } catch {
-      setSessions([]);
+      if (seq === version.current) setFailed(true);
     } finally {
-      setLoading(false);
+      if (seq === version.current) {
+        setLoadedWeek(weekId);
+        setPending(false);
+      }
     }
   }, [weekId]);
 
   useEffect(() => {
-    load();
+    const invalidate = () => { version.current += 1; };
+    if (first.current === weekId) return invalidate;
+    first.current = undefined;
+    const timer = window.setTimeout(load, 0);
     setEditId(null);
-  }, [load]);
+    return () => { window.clearTimeout(timer); invalidate(); };
+  }, [load, weekId]);
 
   function flash(m: string) {
     setMsg(m);
@@ -87,7 +110,8 @@ export default function SessionManager({
   function toggle(id: number) {
     setDraft((s) => {
       const n = new Set(s);
-      n.has(id) ? n.delete(id) : n.add(id);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
       return n;
     });
   }
@@ -151,7 +175,7 @@ export default function SessionManager({
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-neutral-700">
           출석 등록 기록{" "}
-          <span className="text-neutral-400">({sessions.length})</span>
+          <span className="text-neutral-400">{loading ? "조회 중" : failed ? "" : "(" + sessions.length + ")"}</span>
         </h3>
         {msg && <span className="text-xs text-sky-600">{msg}</span>}
       </div>
@@ -162,14 +186,15 @@ export default function SessionManager({
       </p>
 
       {loading && <p className="py-4 text-center text-sm text-neutral-400">불러오는 중...</p>}
-      {!loading && sessions.length === 0 && (
+      {!loading && failed && <p role="alert">출석 기록을 불러오지 못했습니다. <button onClick={load}>다시 시도</button></p>}
+      {!loading && !failed && sessions.length === 0 && (
         <p className="rounded-lg border border-dashed border-neutral-200 py-6 text-center text-sm text-neutral-400">
           이 주차의 출석 등록 기록이 없습니다.
         </p>
       )}
 
       <div className="space-y-2">
-        {sessions.map((s) => (
+        {!loading && !failed && sessions.map((s) => (
           <div
             key={s.id}
             className="rounded-2xl border border-neutral-200 bg-white p-3"

@@ -6,15 +6,18 @@ import type { WeekOpt, GuildOpt } from "../settlement-types";
 import { useSettlement } from "../useSettlement";
 import { WeekSelect, GuildTabs, SortTh, useRowSort } from "../SettlementControls";
 import SessionManager from "./SessionManager";
+import type { SessionList } from "@/lib/attendance-read";
 
 type Edits = Record<string, number>; // `${memberId}:${categoryId}` -> count
 
 export default function AttendanceClient({
+  initialSessions,
   weeks,
   guilds,
   isManager,
   myName,
 }: {
+  initialSessions: SessionList | null;
   weeks: WeekOpt[];
   guilds: GuildOpt[];
   isManager: boolean;
@@ -259,6 +262,7 @@ export default function AttendanceClient({
       </p>
 
       <SessionManager
+        initial={initialSessions}
         weekId={weekId}
         settled={settled}
         canEdit={isManager}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import type { EventResults } from "@/lib/event-results";
+import { useRef, useCallback, useEffect, useState } from "react";
 
 export interface EventOpt {
   id: number;
@@ -43,11 +44,13 @@ interface Limits {
 }
 
 export default function RequestClient({
+  initial,
   events,
   guilds,
   members,
   isAdmin,
 }: {
+  initial: EventResults | null;
   events: EventOpt[];
   guilds: GuildOpt[];
   members: MemberOpt[];
@@ -57,13 +60,16 @@ export default function RequestClient({
     events.find((e) => e.active)?.id ?? events[0]?.id ?? null
   );
   const [guildId, setGuildId] = useState<number | "all">("all");
-  const [items, setItems] = useState<ResultItem[]>([]);
-  const [limits, setLimits] = useState<Limits>({ high: 3, mid: 2, low: 1 });
+  const first = useRef(initial?.eventId === eventId ? initial : null);
+  const version = useRef(0);
+  const [items, setItems] = useState<ResultItem[]>(first.current?.items ?? []);
+  const [limits, setLimits] = useState<Limits>(first.current?.limits ?? { high: 3, mid: 2, low: 1 });
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    const seq = ++version.current;
     if (!eventId) {
       setItems([]);
       return;
@@ -72,16 +78,24 @@ export default function RequestClient({
     try {
       const res = await fetch(`/api/events/${eventId}/results`);
       const d = await res.json();
+      if (seq !== version.current) return;
+      if (!res.ok) throw new Error(d.message);
       setItems(d.items ?? []);
       if (d.limits) setLimits(d.limits);
+    } catch {
+      if (seq === version.current) setMsg("목록을 불러오지 못했습니다.");
     } finally {
-      setLoading(false);
+      if (seq === version.current) setLoading(false);
     }
   }, [eventId]);
 
   useEffect(() => {
+    if (first.current?.eventId === eventId) return;
+    first.current = null;
+    setItems([]);
     load();
-  }, [load]);
+    return () => { version.current++; };
+  }, [load,eventId]);
 
   function flash(m: string) {
     setMsg(m);

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/db";
+import { readProfile } from "@/lib/menu-read";
 import { getCurrentUser } from "@/lib/session";
 import UserClient from "./UserClient";
 
@@ -9,10 +9,7 @@ export default async function UserPage() {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
 
-  const [member, bosses] = await Promise.all([
-    prisma.member.findUnique({ where: { id: me.memberId } }),
-    prisma.bossMonster.findMany({ orderBy: { sortOrder: "asc" } }),
-  ]);
+  const [member, bosses] = await readProfile(me.memberId);
   if (!member) redirect("/login");
 
   let bossKills: Record<string, boolean> = {};

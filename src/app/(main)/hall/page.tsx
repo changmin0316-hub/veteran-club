@@ -1,4 +1,5 @@
-import { prisma } from "@/lib/db";
+import type { Member } from "@prisma/client";
+import { readBatch, select, guildsQuery, bossesQuery, weeksQuery, attendedQuery } from "@/lib/menu-read";
 import { getCurrentUser } from "@/lib/session";
 import HallClient, { type HallRow, type BossCol, type GuildCol } from "./HallClient";
 
@@ -16,16 +17,13 @@ export default async function HallPage() {
   const me = await getCurrentUser();
   const isManager = me?.role === "ADMIN" || me?.role === "COMMANDER";
 
-  const [members, guilds, bosses, weeks, attRecords] = await Promise.all([
-    prisma.member.findMany({ include: { guild: true }, orderBy: [{ name: "asc" }] }),
-    prisma.guild.findMany({ orderBy: { order: "asc" } }),
-    prisma.bossMonster.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.week.findMany({ select: { id: true } }),
-    prisma.attendanceRecord.findMany({
-      where: { count: { gt: 0 } },
-      select: { memberId: true, weekId: true },
-    }),
-  ]);
+  type HallMember = Pick<Member, "id" | "name" | "guildId" | "attack" | "defense" | "accuracy"
+    | "skill1" | "skill2" | "pvpKills" | "bossKills">;
+  const [members, guilds, bosses, weeks, attRecords] = await readBatch(
+    select<HallMember>`SELECT id, name, "guildId", attack, defense, accuracy, skill1, skill2,
+      "pvpKills", "bossKills" FROM "Member" ORDER BY name`,
+    guildsQuery, bossesQuery, weeksQuery, attendedQuery,
+  );
 
   const totalWeeks = weeks.length;
   const attended = new Map<number, Set<number>>();
@@ -38,7 +36,7 @@ export default async function HallPage() {
     id: m.id,
     name: m.name,
     guildId: m.guildId,
-    guildOrder: m.guild?.order ?? null,
+    guildOrder: guilds.find(g=>g.id===m.guildId)?.order ?? null,
     total: m.attack + m.defense + m.accuracy,
     skill1: m.skill1,
     skill2: m.skill2,

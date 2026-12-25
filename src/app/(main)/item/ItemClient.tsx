@@ -22,7 +22,8 @@ export default function ItemClient({
 }) {
   const [rows, setRows] = useState<ItemRow[]>(initialRows);
   const [count, setCount] = useState(total);
-  const [q, setQ] = useState("");
+  // null은 최초 서버 목록, 빈 문자열은 사용자가 검색을 지운 상태다.
+  const [q, setQ] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   // 기본가격 입력 중 값 (행별)
@@ -55,14 +56,25 @@ export default function ItemClient({
 
   // 검색 (디바운스)
   useEffect(() => {
+    if (q === null) return;
+    const controller = new AbortController();
     const t = setTimeout(async () => {
-      const res = await fetch(
-        `/api/items?limit=100${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`
-      );
-      const d = await res.json();
-      setRows(d.items ?? []);
+      try {
+        const res = await fetch(
+          `/api/items?limit=100${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) throw new Error();
+        const d = await res.json();
+        if (!controller.signal.aborted) setRows(d.items ?? []);
+      } catch {
+        if (!controller.signal.aborted) flash("검색 결과를 불러오지 못했습니다.");
+      }
     }, 250);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
   }, [q]);
 
   async function create() {
@@ -173,7 +185,7 @@ export default function ItemClient({
 
       <div className="mb-2 flex items-center justify-between gap-2">
         <input
-          value={q}
+          value={q ?? ""}
           onChange={(e) => setQ(e.target.value)}
           placeholder="아이템 검색"
           className="w-full max-w-xs rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none"

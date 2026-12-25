@@ -1,5 +1,5 @@
 @import "tailwindcss";
-/* 폰트는 app/layout.tsx의 <head> <link>에서 로드(@import 순서 문제 회피) */
+/* 외부 글꼴을 기다리지 않고 시스템 글꼴로 먼저 표시한다. */
 
 :root {
   /* 베테랑클럽 리뉴얼 토큰 — 다크 데이터-덴스 대시보드 + 골드 브랜드 */

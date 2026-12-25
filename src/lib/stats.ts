@@ -96,10 +96,9 @@ export async function recordMonthlySnapshot(force = false): Promise<number> {
  * 전월 말일 기준선(= 이번 달 스냅샷)을 멤버별로 반환.
  * 이번 달 1일(크론) 또는 그 달 첫 조회 시점에 캡처된 "전월 말일까지 저장된" 값.
  */
-export async function getStatBaseline(): Promise<
+export async function getStatBaseline(ym = ymOf()): Promise<
   Map<number, { attack: number; defense: number; accuracy: number; itemCollection: number }>
 > {
-  const ym = ymOf();
   const base = await prisma.monthlyStat.findMany({ where: { ym } });
   return new Map(
     base.map((s) => [

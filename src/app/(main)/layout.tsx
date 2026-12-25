@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/db";
+import { readMemberCount } from "@/lib/menu-read";
 import { getCurrentUser } from "@/lib/session";
 import AppShell from "./AppShell";
 
@@ -13,7 +13,7 @@ export default async function MainLayout({
 
   const isManager = user.role === "ADMIN" || user.role === "COMMANDER";
   const isAdmin = user.role === "ADMIN";
-  const memberCount = await prisma.member.count();
+  const memberCount = await readMemberCount();
 
   return (
     <AppShell

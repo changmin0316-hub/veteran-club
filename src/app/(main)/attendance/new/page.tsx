@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { readBatch, select, weeksQuery, guildsQuery, categoriesQuery, type MemberOption } from "@/lib/menu-read";
 import AttendanceNewClient, {
   type Opt,
   type MemberOpt,
@@ -13,15 +13,10 @@ export default async function AttendanceNewPage({
 }) {
   const { squad } = await searchParams;
 
-  const [weeks, guilds, categories, members] = await Promise.all([
-    prisma.week.findMany({ orderBy: { number: "desc" } }),
-    prisma.guild.findMany({ orderBy: { order: "asc" } }),
-    prisma.attendanceCategory.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.member.findMany({
-      orderBy: [{ guildId: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, guildId: true },
-    }),
-  ]);
+  const [weeks, guilds, categories, members] = await readBatch(
+    weeksQuery, guildsQuery, categoriesQuery,
+    select<MemberOption>`SELECT id, name, "guildId" FROM "Member" ORDER BY "guildId", name`,
+  );
 
   return (
     <AttendanceNewClient

@@ -1,11 +1,13 @@
 import { prisma } from "@/lib/db";
-import { getCurrentUser } from "@/lib/session";
+import type { Member } from "@prisma/client";
+import { readBatch, select, guildsQuery } from "@/lib/menu-read";
+import { requireUserPage } from "@/lib/page-guard";
 import UsersClient, {
   type MemberRow,
   type GuildOpt,
   type BaselineMap,
 } from "./UsersClient";
-import { ensureMonthlySnapshot, getStatBaseline } from "@/lib/stats";
+import { getStatBaseline, ymOf } from "@/lib/stats";
 
 export const dynamic = "force-dynamic";
 
@@ -18,39 +20,42 @@ function parseBossKills(raw: string): Record<string, boolean> {
 }
 
 export default async function UsersPage() {
-  const me = await getCurrentUser();
+  const me = await requireUserPage();
 
   // 이번 달(1일 기준) 스냅샷 보장 후 전월 대비 증감 계산
-  await ensureMonthlySnapshot();
+  const ym = ymOf();
 
-  const [members, guilds, baseMap, weeks, attRecords] =
-    await Promise.all([
-      prisma.member.findMany({
-        include: { guild: true },
-        orderBy: [{ role: "desc" }, { name: "asc" }],
-      }),
-      prisma.guild.findMany({ orderBy: { order: "asc" } }),
-      getStatBaseline(),
-      prisma.week.findMany({ select: { id: true } }),
-      prisma.attendanceRecord.findMany({
-        where: { count: { gt: 0 } },
-        select: { memberId: true, weekId: true },
-      }),
-    ]);
+  type ListedMember = Pick<Member, "id" | "name" | "job" | "role" | "guildId" | "attack"
+    | "defense" | "accuracy" | "primal" | "myth1" | "myth2" | "myth3" | "skill1"
+    | "skill2" | "pvpKills" | "itemCollection" | "bossKills">;
+  const [members, guilds, stats] = await readBatch(
+    select<ListedMember & { attendance: number }>`
+      SELECT m.id, name, job, role, "guildId", attack, defense, accuracy, primal, myth1, myth2,
+             myth3, skill1, skill2, "pvpKills", "itemCollection", "bossKills",
+             coalesce(a.weeks::float8 / nullif((SELECT count(*) FROM "Week"), 0), 0) AS attendance
+      FROM "Member" m LEFT JOIN (
+        SELECT "memberId", count(DISTINCT "weekId") AS weeks
+        FROM "AttendanceRecord" WHERE count > 0 GROUP BY "memberId"
+      ) a ON a."memberId" = m.id
+      ORDER BY role DESC, name`,
+    guildsQuery,
+    select<BaselineMap[number] & { memberId: number }>`
+      SELECT "memberId", attack, defense, accuracy, "itemCollection"
+      FROM "MonthlyStat" WHERE ym = ${ym}`,
+  );
+  const baseMap = new Map(stats.map(({ memberId, ...values }) => [memberId, values]));
 
-  // 평균 출석율 = 멤버별(출석한 주차 수 / 전체 주차 수) 평균
-  const totalWeeks = weeks.length;
-  const attendedWeeks = new Map<number, Set<number>>();
-  for (const r of attRecords) {
-    if (!attendedWeeks.has(r.memberId)) attendedWeeks.set(r.memberId, new Set());
-    attendedWeeks.get(r.memberId)!.add(r.weekId);
+  const missing = members.filter(m=>!baseMap.has(m.id));
+  if (missing.length) {
+    await prisma.monthlyStat.createMany({
+      data: missing.map(({id,attack,defense,accuracy,itemCollection}) =>
+        ({memberId:id,ym,attack,defense,accuracy,itemCollection})),
+      skipDuplicates:true,
+    });
+    for (const [id,stats] of await getStatBaseline(ym)) baseMap.set(id,stats);
   }
-  // 멤버별 출석율(출석 주차/전체 주차) — 군 필터에 맞춰 클라이언트에서 평균
-  const attendanceRates: Record<number, number> = {};
-  for (const m of members) {
-    attendanceRates[m.id] =
-      totalWeeks > 0 ? (attendedWeeks.get(m.id)?.size ?? 0) / totalWeeks : 0;
-  }
+
+  const attendanceRates = Object.fromEntries(members.map(m => [m.id, m.attendance]));
 
   // 전월 말일 기준선(멤버별). 클라이언트에서 현재 입력값과 비교해 증감을 실시간 계산.
   const baseline: BaselineMap = {};
