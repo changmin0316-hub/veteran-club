@@ -1,4 +1,5 @@
 "use client";
+import ScrollGrid from "../ScrollGrid";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -710,7 +711,7 @@ export default function UsersClient({
         </div>
       )}
 
-      <div ref={tableRef} tabIndex={0} className="vc-grid-scroll vc-members-grid">
+      <ScrollGrid ref={tableRef} className="vc-grid-scroll vc-members-grid">
         <table className={isManager ? "w-full text-sm vc-member-edit" : "w-full text-sm vc-member-view"}>
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -945,7 +946,7 @@ export default function UsersClient({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollGrid>
 
       {showAdd && (
         <AddMemberModal
@@ -1045,10 +1046,10 @@ function AddMemberModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-        <h3 className="mb-4 text-base font-bold">길드원 등록</h3>
-        <div className="grid gap-3">
+    <div className="vc-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div role="dialog" aria-modal="true" aria-label="길드원 등록" className="vc-modal w-full max-w-md rounded-lg bg-white shadow-xl">
+        <h3 className="vc-modal-title text-base font-bold">길드원 등록</h3>
+        <div className="vc-modal-body grid gap-3">
           <Field label="캐릭터 이름">
             <input
               className={modalInput}
@@ -1139,7 +1140,7 @@ function AddMemberModal({
           </div>
           {err && <p className="text-sm text-red-500">{err}</p>}
         </div>
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="vc-modal-actions flex justify-end gap-2">
           <button onClick={onClose} disabled={busy} className={btnGhost}>
             취소
           </button>

@@ -1,4 +1,5 @@
 "use client";
+import ScrollGrid from "../ScrollGrid";
 
 import { useEffect, useState } from "react";
 import type { WeekOpt, GuildOpt } from "../settlement-types";
@@ -229,7 +230,7 @@ export default function ClosingClient({
         </button>
       </div>
 
-      <div tabIndex={0} className="vc-grid-scroll vc-pick-grid">
+      <ScrollGrid className="vc-grid-scroll vc-pick-grid">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -282,7 +283,7 @@ export default function ClosingClient({
               })}
           </tbody>
         </table>
-      </div>
+      </ScrollGrid>
     </section>
   );
 }

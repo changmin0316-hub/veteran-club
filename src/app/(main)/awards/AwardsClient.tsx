@@ -1,4 +1,5 @@
 "use client";
+import ScrollGrid from "../ScrollGrid";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -490,7 +491,7 @@ export default function AwardsClient({
             분배금 내역이 없습니다.
           </div>
         ) : (
-          <div tabIndex={0} className="vc-grid-scroll vc-payout-grid">
+          <ScrollGrid className="vc-grid-scroll vc-payout-grid">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -526,7 +527,7 @@ export default function AwardsClient({
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollGrid>
         ))}
 
       {/* 주차별 낙찰 현황 (대시보드) */}
@@ -568,7 +569,7 @@ export default function AwardsClient({
                       낙찰 {g.items.length}건
                     </span>
                   </div>
-                  <div tabIndex={0} className="vc-grid-scroll vc-name-grid">
+                  <ScrollGrid className="vc-grid-scroll vc-name-grid">
                   <table className="w-full min-w-[680px] table-fixed text-sm [overflow-wrap:anywhere]">
                     <colgroup>
                       <col /><col className="w-[16%]" /><col className="w-[18%]" />
@@ -608,7 +609,7 @@ export default function AwardsClient({
                       ))}
                     </tbody>
                   </table>
-                  </div>
+                  </ScrollGrid>
                 </div>
               );
             })}
@@ -878,7 +879,7 @@ export default function AwardsClient({
               <div className="border-b border-neutral-100 px-4 py-2.5 text-sm font-semibold text-neutral-700">
                 전체 통계 (길드원별)
               </div>
-              <div tabIndex={0} className="vc-grid-scroll vc-gift-grid">
+              <ScrollGrid className="vc-grid-scroll vc-gift-grid">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -910,7 +911,7 @@ export default function AwardsClient({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollGrid>
             </div>
           )}
         </div>

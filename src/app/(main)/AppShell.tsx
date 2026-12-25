@@ -1,4 +1,5 @@
 "use client";
+import MobileViewport from "./MobileViewport";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -271,6 +272,7 @@ export default function AppShell({
       </aside>
 
       <main className="vc-main">
+        <MobileViewport />
         <div className="vc-mtop">
           <button
             type="button"

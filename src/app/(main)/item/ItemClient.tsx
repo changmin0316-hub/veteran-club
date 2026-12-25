@@ -1,4 +1,5 @@
 "use client";
+import ScrollGrid from "../ScrollGrid";
 
 import { useEffect, useState } from "react";
 
@@ -201,7 +202,7 @@ export default function ItemClient({
         </div>
       )}
 
-      <div tabIndex={0} className="vc-grid-scroll vc-item-grid">
+      <ScrollGrid className="vc-grid-scroll vc-item-grid">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -293,7 +294,7 @@ export default function ItemClient({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollGrid>
       {!q && count > rows.length && (
         <p className="mt-2 text-xs text-neutral-400">
           전체 {count}개 중 {rows.length}개 표시. 검색으로 원하는 아이템을 찾으세요.

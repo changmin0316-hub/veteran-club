@@ -423,3 +423,45 @@ body.login-bg {
   .vc-grid-scroll td { height: 40px; }
   .vc-main iframe#matchBoard { height: calc(100dvh - var(--nav-h) - 8px); }
 }
+
+/* Keep dialog controls within the visible viewport, including a software keyboard. */
+body:has(.vc-overlay) { overflow: hidden; }
+.vc-main .vc-overlay {
+  top: var(--vc-offset, 0px);
+  bottom: auto;
+  height: var(--vc-visible, 100dvh);
+  padding: max(6px, env(safe-area-inset-top)) 12px max(6px, env(safe-area-inset-bottom));
+}
+.vc-modal { display: flex; flex-direction: column; max-height: 100%; overflow: hidden; }
+.vc-modal-title, .vc-modal-actions { flex: none; padding: 12px 16px; }
+.vc-modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px; }
+.vc-modal-actions { border-top: 1px solid var(--vc-border); }
+.vc-grid-tools {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-block: 4px; font-size: 12px; color: var(--vc-muted, #aab2c6);
+}
+.vc-grid-tools button {
+  width: 44px; height: 44px; border: 1px solid var(--vc-border);
+  border-radius: 10px; background: var(--vc-panel-2); color: #ffd278; font-size: 20px;
+}
+.vc-grid-tools button:disabled { opacity: .38; }
+.vc-grid-scroll { overscroll-behavior-x: contain; }
+@media (max-width: 1440px), (pointer: coarse), (max-height: 500px) {
+  .vc-shell button, .vc-side .out, .vc-grid-scroll td button:not([role="checkbox"]) {
+    min-width: 44px; min-height: 44px;
+  }
+  .vc-main .vc-mtop { padding-block: 7px; }
+  .vc-side .who { min-height: 44px; display: grid; align-content: center; }
+  .vc-nav a { min-height: 44px; }
+  .vc-main button[title="삭제"] { margin-left: 4px; border-radius: 8px; background: #ef444412; }
+  .vc-main :is(input,textarea) { scroll-margin-block: 16px; }
+  .vc-main :is(input,textarea):focus { font-size: 16px; }
+  .vc-main:has(input:focus,textarea:focus) { padding-bottom: max(48px, 40dvh); }
+  .vc-modal-body input { min-width: 0; max-width: 100%; }
+  .vc-modal-body label { min-width: 0; }
+}
+@media (max-height: 500px) {
+  .vc-main .vc-mtop { padding-block: 0; }
+  .vc-modal-title, .vc-modal-actions { padding: 4px 12px; }
+  .vc-modal-body { padding-block: 4px; }
+}

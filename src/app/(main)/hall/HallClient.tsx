@@ -1,4 +1,5 @@
 "use client";
+import ScrollGrid from "../ScrollGrid";
 
 import { useMemo, useState } from "react";
 
@@ -341,7 +342,7 @@ export default function HallClient({
         <span className="vc-num text-xs text-neutral-400">{matrix.length}명</span>
       </div>
 
-      <div tabIndex={0} className="vc-grid-scroll vc-name-grid">
+      <ScrollGrid className="vc-grid-scroll vc-name-grid">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-500">
@@ -436,7 +437,7 @@ export default function HallClient({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollGrid>
       <div className="mb-6 mt-2 flex flex-wrap items-center gap-4 px-1">
         <span className="flex items-center gap-1.5 text-xs text-neutral-400">
           <Chk on /> 클리어

@@ -1,4 +1,5 @@
 "use client";
+import ScrollGrid from "../ScrollGrid";
 
 import type { EventResults } from "@/lib/event-results";
 import { useRef, useCallback, useEffect, useState } from "react";
@@ -356,7 +357,7 @@ export default function RequestClient({
                       : "해당 군의 신청자가 없습니다."}
                   </p>
                 ) : (
-                  <div tabIndex={0} className="vc-grid-scroll vc-name-grid">
+                  <ScrollGrid className="vc-grid-scroll vc-name-grid">
                     <table className="w-full min-w-[680px] table-fixed text-sm [overflow-wrap:anywhere]">
                       <colgroup>
                         <col /><col className="w-[16%]" /><col className="w-[18%]" />
@@ -426,7 +427,7 @@ export default function RequestClient({
                         })}
                       </tbody>
                     </table>
-                  </div>
+                  </ScrollGrid>
                 )}
 
                 {isAdmin && (

@@ -1,4 +1,5 @@
 "use client";
+import ScrollGrid from "../ScrollGrid";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -143,7 +144,7 @@ export default function AttendanceClient({
         </div>
       )}
 
-      <div tabIndex={0} className="vc-grid-scroll vc-name-grid">
+      <ScrollGrid className="vc-grid-scroll vc-name-grid">
         <table className="w-full min-w-[900px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -255,7 +256,7 @@ export default function AttendanceClient({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollGrid>
 
       <p className="vc-note">
         {isManager

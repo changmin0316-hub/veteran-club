@@ -646,95 +646,97 @@ function ItemRegisterModal({
   const exactExists = results.some((r) => r.name === q.trim());
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-neutral-100 p-4">
+    <div className="vc-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div role="dialog" aria-modal="true" aria-label="아이템 등록" className="vc-modal w-full max-w-lg rounded-lg bg-white shadow-xl">
+        <div className="vc-modal-title flex items-center justify-between border-b border-neutral-100">
           <h3 className="text-base font-bold">아이템 등록 · {event.name}</h3>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700">
+          <button aria-label="닫기" onClick={onClose} className="text-neutral-400 hover:text-neutral-700">
             ✕
           </button>
         </div>
 
-        <div className="border-b border-neutral-100 p-4">
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="아이템 이름 검색"
-            className="w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none"
-          />
-          {q.trim() && (
-            <div className="mt-2 max-h-40 overflow-y-auto rounded border border-neutral-100">
-              {results.map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() => addItem(r.id)}
-                  disabled={busy}
-                  className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-sky-50"
-                >
-                  <span className="flex items-center gap-1.5">
-                    {r.name}
-                    {addedCount.get(r.id) ? (
-                      <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
-                        등록 {addedCount.get(r.id)}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="text-xs text-neutral-400">
-                    {r.rarity} · {r.category}
-                  </span>
-                </button>
-              ))}
-              {!exactExists && (
-                <button
-                  onClick={createAndAdd}
-                  disabled={busy}
-                  className="w-full px-3 py-2 text-left text-sm text-sky-600 hover:bg-sky-50"
-                >
-                  “{q.trim()}” 신규 아이템으로 등록하고 추가
-                </button>
-              )}
-            </div>
-          )}
-          {err && <p className="mt-2 text-sm text-red-500">{err}</p>}
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4">
-          <p className="mb-2 text-xs font-semibold text-neutral-500">
-            등록된 입찰 아이템 ({items.length})
-          </p>
-          {loading ? (
-            <p className="py-6 text-center text-sm text-neutral-400">불러오는 중...</p>
-          ) : items.length === 0 ? (
-            <p className="py-6 text-center text-sm text-neutral-400">
-              아직 등록된 아이템이 없습니다.
-            </p>
-          ) : (
-            <ul className="grid gap-1.5">
-              {items.map((ei) => (
-                <li
-                  key={ei.id}
-                  className="flex items-center justify-between rounded border border-neutral-100 px-3 py-2 text-sm"
-                >
-                  <span>{ei.item.name}</span>
-                  <span className="flex items-center gap-3">
-                    <span className="text-xs text-neutral-400">
-                      신청 {ei._count.bids}
+        <div className="vc-modal-body">
+          <div className="border-b border-neutral-100 p-4">
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="아이템 이름 검색"
+              className="w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none"
+            />
+            {q.trim() && (
+              <div className="mt-2 max-h-40 overflow-y-auto rounded border border-neutral-100">
+                {results.map((r) => (
+                  <button
+                    key={r.id}
+                    onClick={() => addItem(r.id)}
+                    disabled={busy}
+                    className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-sky-50"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {r.name}
+                      {addedCount.get(r.id) ? (
+                        <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
+                          등록 {addedCount.get(r.id)}
+                        </span>
+                      ) : null}
                     </span>
-                    <button
-                      onClick={() => removeItem(ei.id)}
-                      disabled={busy}
-                      className="text-neutral-300 hover:text-red-500"
-                    >
-                      ✕
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                    <span className="text-xs text-neutral-400">
+                      {r.rarity} · {r.category}
+                    </span>
+                  </button>
+                ))}
+                {!exactExists && (
+                  <button
+                    onClick={createAndAdd}
+                    disabled={busy}
+                    className="w-full px-3 py-2 text-left text-sm text-sky-600 hover:bg-sky-50"
+                  >
+                    “{q.trim()}” 신규 아이템으로 등록하고 추가
+                  </button>
+                )}
+              </div>
+            )}
+            {err && <p className="mt-2 text-sm text-red-500">{err}</p>}
+          </div>
 
-        <div className="border-t border-neutral-100 p-3 text-right">
+          <div className="p-4">
+            <p className="mb-2 text-xs font-semibold text-neutral-500">
+              등록된 입찰 아이템 ({items.length})
+            </p>
+            {loading ? (
+              <p className="py-6 text-center text-sm text-neutral-400">불러오는 중...</p>
+            ) : items.length === 0 ? (
+              <p className="py-6 text-center text-sm text-neutral-400">
+                아직 등록된 아이템이 없습니다.
+              </p>
+            ) : (
+              <ul className="grid gap-1.5">
+                {items.map((ei) => (
+                  <li
+                    key={ei.id}
+                    className="flex items-center justify-between rounded border border-neutral-100 px-3 py-2 text-sm"
+                  >
+                    <span>{ei.item.name}</span>
+                    <span className="flex items-center gap-3">
+                      <span className="text-xs text-neutral-400">
+                        신청 {ei._count.bids}
+                      </span>
+                      <button
+                        onClick={() => removeItem(ei.id)}
+                        disabled={busy}
+                        className="text-neutral-300 hover:text-red-500"
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+        </div>
+        <div className="vc-modal-actions border-t border-neutral-100 text-right">
           <button
             onClick={onClose}
             className="rounded-lg bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700"

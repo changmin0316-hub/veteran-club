@@ -242,6 +242,7 @@ export default function MatchingClient({
                           <button
                             onClick={() => removeGuild(g.id)}
                             className="shrink-0 text-neutral-400 hover:text-red-500"
+                            aria-label={g.name + " 삭제"}
                             title="삭제"
                           >
                             ×

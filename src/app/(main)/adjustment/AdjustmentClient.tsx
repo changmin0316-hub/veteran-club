@@ -1,4 +1,5 @@
 "use client";
+import ScrollGrid from "../ScrollGrid";
 
 import { useEffect, useState } from "react";
 import type { WeekOpt, GuildOpt } from "../settlement-types";
@@ -226,7 +227,7 @@ export default function AdjustmentClient({
 
         {/* 정산 테이블 */}
         <div className="lg:col-span-3">
-          <div tabIndex={0} className="vc-grid-scroll vc-pick-grid">
+          <ScrollGrid className="vc-grid-scroll vc-pick-grid">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -299,7 +300,7 @@ export default function AdjustmentClient({
                   })}
               </tbody>
             </table>
-          </div>
+          </ScrollGrid>
           <p className="mt-2 text-xs text-neutral-400">
             분배금 = 실 분배 재원 × (내 출석점수 / 제외 제외한 전체 점수), 원 단위 내림.
           </p>
