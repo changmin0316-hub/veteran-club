@@ -342,7 +342,7 @@ export default function HallClient({
         <span className="vc-num text-xs text-neutral-400">{matrix.length}명</span>
       </div>
 
-      <ScrollGrid className="vc-grid-scroll vc-name-grid">
+      <ScrollGrid className="vc-grid-scroll vc-name-grid vc-hall-grid">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-500">

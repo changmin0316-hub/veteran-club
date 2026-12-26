@@ -379,6 +379,10 @@ body.login-bg {
 @media (hover:hover) {
   .vc-grid-scroll tbody tr:hover td { box-shadow: inset 0 0 0 999px #f3b63c0d; }
 }
+/* Leave room for seven boss columns and the vertical scrollbar on tablets. */
+@media (max-width: 1440px) {
+  .vc-hall-grid :is(th,td) { padding-inline: 8px; }
+}
 @media(max-width:640px){
   .vc-grid-scroll :is(th,td) { padding-inline: 8px; }
   .vc-grid-scroll td button:not([role="checkbox"]) { min-height: 34px; }
