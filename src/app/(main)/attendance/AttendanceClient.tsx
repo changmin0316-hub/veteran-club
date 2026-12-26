@@ -144,8 +144,8 @@ export default function AttendanceClient({
         </div>
       )}
 
-      <ScrollGrid className="vc-grid-scroll vc-name-grid">
-        <table className="w-full min-w-[900px] text-sm">
+      <ScrollGrid className="vc-grid-scroll vc-name-grid vc-attendance-grid">
+        <table className="w-full min-w-[710px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
               <SortTh label="캐릭명" k="name" sort={sort} onSort={toggle} align="left" />
@@ -199,7 +199,7 @@ export default function AttendanceClient({
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <div className="h-2 w-20 overflow-hidden rounded-full bg-neutral-100">
+                      <div className="h-2 w-14 lg:w-20 overflow-hidden rounded-full bg-neutral-100">
                         <div
                           className="h-full rounded-full bg-emerald-400"
                           style={{ width: `${Math.round(r.attendanceRate * 100)}%` }}

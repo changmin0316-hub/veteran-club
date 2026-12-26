@@ -203,7 +203,7 @@ export default function ItemClient({
       )}
 
       <ScrollGrid className="vc-grid-scroll vc-item-grid">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[580px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
               <th className="px-3 py-2.5 text-left font-semibold">아이템 이름</th>

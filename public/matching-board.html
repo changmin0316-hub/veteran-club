@@ -178,6 +178,15 @@ tbody tr:hover>*{box-shadow:inset 0 0 0 999px #f3b63c0d}
 #gtable td:not(.wk){min-width:86px}
 .heat td.fn{min-width:clamp(132px,34vw,190px)}
 .ftab td.wk{min-width:64px}
+/* Use the board's viewport, which is narrower than the surrounding page. */
+@media(max-width:900px){
+  #b23 :is(th,td),#gtable :is(th,td),.ftab :is(th,td){padding-inline:5px}
+  #b23 tr>:first-child{min-width:118px}
+  .heat td.fn{min-width:clamp(132px,30vw,166px)}
+  #gtable td:not(.wk){min-width:76px}
+  .ftab td:not(.wk){min-width:98px}
+  .ftab .c4{flex-wrap:wrap}
+}
 @media(max-width:1024px),(pointer:coarse){.seg button,.arrow,.tab{min-width:44px;min-height:44px}.seg{flex-wrap:wrap}}
 </style>
 </head>

@@ -401,14 +401,23 @@ body.login-bg {
   .vc-item-entry { grid-template-columns: minmax(10rem, 1fr) auto auto 7rem auto; }
   .vc-item-entry > :first-child { grid-column: auto; }
 }
-.vc-member-edit { min-width: 1140px; }
+.vc-member-edit { min-width: 1060px; }
 .vc-member-view { min-width: 520px; }
+/* Keep the pinned checkbox column and the form controls at their original sizes. */
+@media (max-width: 1440px) {
+  .vc-member-edit :is(th,td) { padding-inline: 6px; }
+  .vc-member-edit td.left-10 { white-space: normal; }
+  .vc-item-grid :is(th,td) { padding-inline: 6px; }
+  .vc-attendance-grid :is(th,td) { padding-inline: 6px; }
+}
 @media (max-width: 1024px) {
   :root { --vc-main-pad: 10px; }
   .vc-side { height: 100dvh; overflow-y: auto; }
   .vc-member-edit { min-width: 960px; }
   .vc-member-view { min-width: 100%; }
   .vc-members-grid :is(th,td) { padding-inline: 5px; }
+  .vc-members-grid .vc-member-edit :is(th,td) { padding-inline: 2px; }
+  .vc-attendance-grid :is(th,td) { padding-inline: 3px; }
   .vc-members-grid th { font-size: 12px; }
   .vc-members-grid td :is(input:not([type="checkbox"]),select) { padding-inline: 4px; }
   .vc-members-grid td input[type="number"] { width: 4rem; }
