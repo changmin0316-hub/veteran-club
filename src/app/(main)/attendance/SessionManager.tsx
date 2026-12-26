@@ -19,7 +19,12 @@ interface Category {
   id: number;
   name: string;
 }
+import AttendanceTitle from "./AttendanceTitle";
 interface Session {
+  clock?:string|null;
+  bonus?:number|null;
+  war?: boolean;
+  title?: string;
   day: string | null;
   historyDay?: string | null;
   id: number;
@@ -39,6 +44,7 @@ export default function SessionManager({
   initial,
   weekId,
   settled,
+  canEditTitle, admin,
   canEdit,
   onChanged,
 }: {
@@ -46,12 +52,16 @@ export default function SessionManager({
   initial: SessionList | null;
   weekId: number | null;
   settled: boolean;
+  canEditTitle: boolean;
+  admin: boolean;
   canEdit: boolean;
   onChanged: () => void;
 }) {
   const [allSessions, setSessions] = useState<Session[]>(initial?.sessions ?? []);
   const [showShared, setShowShared] = useState(false);
-  const sessions = allSessions.filter((s) => (showShared ? s.guildId === null : s.guildId === guildId));
+  const sessions = allSessions.filter((s) => (showShared ? s.guildId === null : s.guildId === guildId))
+    .sort((a,b)=>(b.day??b.historyDay??"").localeCompare(a.day??a.historyDay??"") ||
+      (a.clock??"99").localeCompare(b.clock??"99"));
   const [roster, setRoster] = useState<RosterMember[]>(initial?.roster ?? []);
   const [categories, setCategories] = useState<Category[]>(initial?.categories ?? []);
   const first = useRef(initial?.weekId);
@@ -157,7 +167,7 @@ export default function SessionManager({
   async function remove(s: Session) {
     if (
       !window.confirm(
-        `이 출석 기록(${s.categoryName}, ${s.members.length}명)을 삭제할까요? 누적 출석에서 차감됩니다.`,
+        `이 출석 기록(${s.bonus ? "특별점수 "+s.bonus+"점" : s.categoryName}, ${s.members.length}명)을 삭제할까요? 누적 출석에서 차감됩니다.`,
       )
     )
       return;
@@ -179,6 +189,9 @@ export default function SessionManager({
   // 편집 중인 세션의 소속에 맞는 후보 길드원
   const candidates = (s: Session) => roster.filter((m) => (s.guildId ? m.guildId === s.guildId : true));
 
+  const bonuses = new Map<number,{name:string;points:number}>();
+  for(const s of sessions) if(s.bonus) for(const m of s.members)
+    bonuses.set(m.id,{name:m.name,points:(bonuses.get(m.id)?.points??0)+s.bonus});
   const totals = new Map<number, { name: string; enter: number; exit: number }>();
   if (!loading && !failed && !showShared) {
     for (const m of roster)
@@ -198,6 +211,10 @@ export default function SessionManager({
     exited = values.reduce((n, r) => n + r.exit, 0);
   return (
     <div className="mt-6">
+      {!loading && !failed && bonuses.size>0 && <details className="ac-weekly" open>
+        <summary>주차별 특별점수 · {Array.from(bonuses.values()).reduce((n,b)=>n+b.points,0)}점 (정산 제외)</summary>
+        {Array.from(bonuses,([id,b])=><div key={id} className="flex justify-between gap-2"><span>{b.name}</span><b>{b.points}점</b></div>)}
+      </details>}
       {!loading && !failed && !showShared && (
         <details className="ac-weekly" open={entered + exited > 0}>
           <summary>
@@ -263,6 +280,7 @@ export default function SessionManager({
           !failed &&
           sessions.map((s) => (
             <div key={s.id} className="rounded-2xl border border-neutral-200 bg-white p-3">
+              <AttendanceTitle id={s.id} initial={s.title} editable={!settled && (admin || (canEditTitle && !showShared))} />
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">
                   {s.guildName}
@@ -273,7 +291,7 @@ export default function SessionManager({
                 <span>{s.day ?? (s.historyDay ? s.historyDay+" · 과거 연결" : "출석일 미확인")}</span>
                 {s.time && (
                   <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
-                    ⏱ {s.time}
+                    ⏱ {s.clock ?? "시간 미지정"} {s.war ? "쟁 출석" : s.time.includes(":") ? (s.bonus ? "" : "기타 출석") : s.time}
                   </span>
                 )}
                 <span className="text-xs text-neutral-400">×{s.plays}회</span>

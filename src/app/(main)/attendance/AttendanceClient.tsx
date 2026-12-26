@@ -13,6 +13,7 @@ import SessionManager from "./SessionManager";
 type Edits = Record<string, number>; // `${memberId}:${categoryId}` -> count
 
 export default function AttendanceClient({
+  titleGuildId,
   openRegister,
   initial,
   initialSessions,
@@ -22,6 +23,7 @@ export default function AttendanceClient({
   isAdmin,
   myName,
 }: {
+  titleGuildId?: number | null;
   openRegister: (guild:number, week:number)=>void;
   initialSessions: SessionList | null;
   initial: SettlementResult | null;
@@ -300,6 +302,8 @@ export default function AttendanceClient({
         weekId={weekId}
         settled={settled}
         canEdit={isManager}
+        canEditTitle={isAdmin || (isManager && !!titleGuildId && titleGuildId===guildId)}
+        admin={isAdmin}
         onChanged={reload}
       />
     </section>

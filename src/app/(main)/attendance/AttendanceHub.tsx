@@ -5,7 +5,12 @@ import AttendanceClient from "./AttendanceClient";
 import Register from "./new/AttendanceNewClient";
 import "./calendar.css";
 
+import AttendanceTitle, { TitleContext } from "./AttendanceTitle";
 export type Slot = {
+  clock?: string | null;
+  bonus?: number | null;
+  war?: boolean;
+  title?: string;
   history?: string | null;
   id: number;
   day: string;
@@ -35,6 +40,8 @@ export const kst = () => new Date(Date.now() + 9 * 3600000).toISOString();
 const pad = (n: number) => String(n).padStart(2, "0");
 const statusNames = ["일정 없음", "예정", "미등록", "일부 등록", "등록 완료"];
 export default function AttendanceHub(p: Props) {
+  const [titles,setTitles] = useState<Record<number,string>>({});
+  const titleGuildId = p.members.find(m=>m.id===p.actor)?.guildId;
   const router = useRouter();
   const detail = useRef<HTMLElement>(null);
   function pick(date: string) {
@@ -52,6 +59,21 @@ export default function AttendanceHub(p: Props) {
   const [week, setWeek] = useState(p.weeks.find((w) => w.id === p.week)?.id ?? p.weeks[0]?.id ?? 0);
   const [data, setData] = useState<{ month: string; rows: Slot[] } | null>(null);
   const [error, setError] = useState(false);
+  const [timing,setTiming] = useState<{id:number;clock:string;error?:string}|null>(null);
+  async function changeClock(s:Slot) {
+    if(!timing?.clock || pending) return;
+    setPending(true);
+    try {
+      const response=await fetch("/api/attendance/register",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"retime",slotId:s.id,version:s.version,weekId:s.weekId,guildId:s.guildId,
+          categoryId:s.categoryId,time:s.time,day:s.day,clock:timing.clock})});
+      if(!response.ok) throw Error((await response.json()).message);
+      setTiming(null);
+      refresh();
+      router.refresh();
+    } catch(e) {setTiming({...timing,error:e instanceof Error ? e.message : "시간 변경 실패"});}
+    finally {setPending(false);}
+  }
   const [message, setMessage] = useState("");
   const [rev, setRev] = useState(0);
   const [pending, setPending] = useState(false);
@@ -91,7 +113,7 @@ export default function AttendanceHub(p: Props) {
   const filtered = scoped.filter((s) => s.day.startsWith(month));
   const isShift = (s: Slot) => s.time === "출근" || s.time === "퇴근";
   const monday = Date.parse(day) - ((new Date(day).getUTCDay() + 6) % 7) * 86400000;
-  const shifts = scoped.filter((s) => isShift(s) && s.sessionId);
+  const shifts = scoped.filter((s) => (isShift(s) || s.bonus) && s.sessionId);
   function totals(label: string, list: Slot[]) {
     const sum = (t: string) => list.reduce((n, s) => n + (s.time === t ? (mine ? 1 : s.total) : 0), 0);
     return (
@@ -99,6 +121,7 @@ export default function AttendanceHub(p: Props) {
         <b>{label}</b>
         <span>출근 {sum("출근")}회</span>
         <span>퇴근 {sum("퇴근")}회</span>
+        <span>특별 {list.reduce((n,s)=>n+(s.bonus??0)*(mine?1:s.total),0)}점</span>
       </div>
     );
   }
@@ -118,6 +141,7 @@ export default function AttendanceHub(p: Props) {
   const navigate = (step: number) =>
     setDay(new Date(Date.UTC(y, m - 1 + step, 1)).toISOString().slice(0, 10));
   function show(next: number) {
+    setTiming(null);
     setQuick("");
     setSlot(null);
     setTab(next);
@@ -148,11 +172,11 @@ export default function AttendanceHub(p: Props) {
   async function undo(s: Slot) {
     const action = s.sessionId ? "reopen" : "cancel";
     const text = s.sessionId
-      ? "출석을 취소하고 예정 일정으로 되돌릴까요? 참석자의 누적 횟수도 차감됩니다."
+      ? s.bonus ? "특별점수를 취소하고 예정 일정으로 되돌릴까요?" : "출석을 취소하고 예정 일정으로 되돌릴까요? 참석자의 누적 횟수도 차감됩니다."
       : "예정 일정을 삭제할까요?";
     if (
       !window.confirm(
-        s.day + " " + s.time + " · " + group(s.guildId) + " · " + category(s.categoryId) + "\n" + text,
+        s.day + " " + s.time + " · " + group(s.guildId) + " · " + (s.bonus ? "특별점수" : category(s.categoryId)) + "\n" + text,
       )
     )
       return;
@@ -175,7 +199,7 @@ export default function AttendanceHub(p: Props) {
   if (!day) return <p role="status">출석 달력을 준비하고 있습니다.</p>;
   const sorted = [...p.members].sort((a, b) => a.name.localeCompare(b.name, "ko"));
   return (
-    <>
+    <TitleContext.Provider value={{titles,update:(id,title)=>setTitles(old=>({...old,[id]:title}))}}>
       <div className="ac">
         {p.canReview && tab===0 && <a className="vc-btn mb-3" href="/attendance?view=history">과거 출석 달력 · 직접 확인</a>}
         <div className="ac-tabs">
@@ -481,14 +505,25 @@ export default function AttendanceHub(p: Props) {
                 ) : (
                   selected.map((s) => (
                     <article key={s.id}>
+                      {s.sessionId && <AttendanceTitle id={s.sessionId} initial={s.title}
+                        editable={!mine && !p.locked.includes(s.weekId) && (p.isAdmin || (p.isManager && titleGuildId===s.guildId))} />}
                       <div className="ac-line">
-                        <strong>{s.time}</strong>
+                        <strong>{s.clock ?? "시간 미지정"} · {s.bonus ? "특별점수" : s.war ? "쟁 출석" : isShift(s) ? s.time : "기타 출석"}</strong>
                         <span>{group(s.guildId)}</span>
                         <b className={s.sessionId ? "st4" : late(s) ? "st2" : "st1"}>
                           {s.sessionId ? (mine ? "참여" : "등록 완료") : late(s) ? "미등록" : "예정"}
                         </b>
                       </div>
-                        <h3>{category(s.categoryId)} {s.history && (" · "+s.history+(isShift(s)&&s.history==="과거 자동 연결"?" (출퇴근 추정)":""))}</h3>
+                        {s.sessionId && !mine && !s.history && !p.locked.includes(s.weekId) &&
+                          (p.isAdmin || (p.isManager && titleGuildId===s.guildId)) &&
+                          (timing?.id===s.id ? <div className="ac-line">
+                            <label>시간 (한국)<input type="time" value={timing.clock} disabled={pending}
+                              onChange={e=>setTiming({id:s.id,clock:e.target.value})}/></label>
+                            <button disabled={pending || !timing.clock} onClick={()=>changeClock(s)}>시간 저장</button>
+                            <button disabled={pending} onClick={()=>setTiming(null)}>취소</button>
+                            {timing.error && <p role="alert">{timing.error}</p>}
+                          </div> : <button disabled={pending} onClick={()=>setTiming({id:s.id,clock:s.clock??""})}>시간 수정</button>)}
+                        <h3>{s.bonus ? "1인당 "+s.bonus+"점 · 정산 제외" : category(s.categoryId)} {s.history && (" · "+s.history+(isShift(s)&&s.history==="과거 자동 연결"?" (출퇴근 추정)":""))}</h3>
                       <p>
                         {p.weeks.find((w) => w.id === s.weekId)?.label}{" "}
                         {s.sessionId && " · " + s.total + "명 · " + s.plays + "회"}{" "}
@@ -528,7 +563,7 @@ export default function AttendanceHub(p: Props) {
           </>
         )}
       </div>
-      {tab === 2 && <AttendanceClient {...p} openRegister={openRegister} />}
-    </>
+      {tab === 2 && <AttendanceClient {...p} titleGuildId={titleGuildId} openRegister={openRegister} />}
+    </TitleContext.Provider>
   );
 }

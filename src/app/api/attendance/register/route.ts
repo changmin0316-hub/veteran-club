@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { attendanceTitle } from "@/lib/attendance-title";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireManager, requireUser, AuthError } from "@/lib/guard";
@@ -6,7 +7,11 @@ import { requireManager, requireUser, AuthError } from "@/lib/guard";
 export const dynamic = "force-dynamic";
 const positive = z.number().int().positive().max(2147483647);
 const schema = z.object({
-  action: z.enum(["plan", "register", "edit", "cancel", "reopen"]),
+  clock: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional(),
+  bonus: positive.max(999).nullable().optional(),
+  war: z.boolean().optional(),
+  title: attendanceTitle.optional(),
+  action: z.enum(["plan", "register", "edit", "cancel", "reopen", "retime"]),
   weekId: positive,
   guildId: positive,
   categoryId: positive,
@@ -37,12 +42,14 @@ export async function GET(req: NextRequest) {
     const edge = (offset: number, d: number) =>
       new Date(Date.UTC(y, m - 1 + offset, d)).toISOString().slice(0, 10);
     const rows = await prisma.$queryRaw`
-      SELECT a.*, COALESCE(s.plays,0) AS plays, s."actorName",
+      SELECT a.*, e.bonus, COALESCE(e.clock, CASE WHEN a.time LIKE '__:__' THEN a.time END) AS clock, EXISTS(SELECT 1 FROM "AttendanceWarSlot" WHERE "slotId"=a.id) AS war, COALESCE(t.title,'') AS title, COALESCE(s.plays,0) AS plays, s."actorName",
         ARRAY(SELECT p."memberId" FROM "AttendanceSessionMember" p
           WHERE p."sessionId"=a."sessionId" AND (${user.role !== "MEMBER"} OR p."memberId"=${user.memberId})) AS members,
         (SELECT count(*)::int FROM "AttendanceSessionMember" p WHERE p."sessionId"=a."sessionId") AS total
       FROM "AttendanceCalendar" a LEFT JOIN "AttendanceSession" s ON s.id=a."sessionId"
-      WHERE a.day BETWEEN ${edge(0, -5)} AND ${edge(1, 6)} ORDER BY a.day,a.time,a."guildId",a.id`;
+      LEFT JOIN "AttendanceEvent" e ON e."slotId"=a.id
+      LEFT JOIN "AttendanceTitle" t ON t."sessionId"=s.id
+      WHERE a.day BETWEEN ${edge(0, -5)} AND ${edge(1, 6)} ORDER BY a.day,clock NULLS LAST,a."guildId",a.id`;
     return NextResponse.json(rows, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     return error(e);
@@ -57,7 +64,12 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) throw new AuthError("날짜, 시간, 소속, 카테고리와 횟수를 확인하세요.", 400);
     const { action, day, time, weekId, guildId, categoryId, memberIds, delta, slotId, version } =
       parsed.data;
+    const { clock, bonus, war } = parsed.data;
     const shift = time === "출근" || time === "퇴근";
+    if (bonus && (shift || war || categoryId !== 1 || delta !== 1))
+      fail("특별점수는 별도로 1회씩 등록해 주세요.", 400);
+    if (action === "retime" && (!slotId || !clock)) fail("변경할 시각을 확인하세요.",400);
+    if (shift && parsed.data.war) fail("출퇴근과 쟁 출석은 별도 항목입니다.", 400);
     if (shift && (delta !== 1 || categoryId !== 1)) fail("출근·퇴근은 각각 1회만 등록됩니다.", 400);
     const recording = action === "register" || action === "edit";
     if (recording && (!memberIds.length || new Set(memberIds).size !== memberIds.length))
@@ -70,7 +82,7 @@ export async function POST(req: NextRequest) {
           { settled: boolean }[]
         >`SELECT settled FROM "Week" WHERE id=${weekId} FOR UPDATE`;
         if (!week || week.settled) fail("없는 주차이거나 분배가 완료된 주차입니다.");
-        if (recording || action === "plan") {
+        if (recording || action === "plan" || action === "retime") {
           await tx.$queryRaw`SELECT id FROM "Guild" WHERE id=${guildId} FOR UPDATE`;
           const prior=await tx.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceCalendar"
             WHERE history IS NOT NULL AND day=${day} AND time=${time} AND "guildId"=${guildId} AND "categoryId"=${categoryId} LIMIT 1`;
@@ -115,9 +127,36 @@ export async function POST(req: NextRequest) {
           (slotId && (slot.id !== slotId || slot.version !== version)) ||
           (!slotId && action !== "register" && action !== "plan") ||
           (slotId && action === "plan") ||
-          Boolean(slot.sessionId) !== (action === "edit" || action === "reopen")
+          Boolean(slot.sessionId) !== (action === "edit" || action === "reopen" || action === "retime")
         )
           fail("이미 처리됐거나 변경된 일정입니다. 달력을 새로고침하세요.");
+        const [event] = await tx.$queryRaw<{bonus:number|null}[]>`
+          SELECT bonus FROM "AttendanceEvent" WHERE "slotId"=${slot.id}`;
+        if (action === "retime" && clock) {
+          const actor = await tx.member.findUnique({where:{id:me.memberId},select:{role:true,guildId:true}});
+          if (!actor || !(actor.role==="ADMIN" || (actor.role==="COMMANDER" && actor.guildId===guildId)))
+            fail("본인 소속 군의 시간만 변경할 수 있습니다.",403);
+          if (shift) {
+            await tx.$executeRaw`INSERT INTO "AttendanceEvent" ("slotId",clock) VALUES (${slot.id},${clock})
+              ON CONFLICT ("slotId") DO UPDATE SET clock=EXCLUDED.clock`;
+          } else {
+            const clash = await tx.$queryRaw`SELECT id FROM "AttendanceCalendar" WHERE day=${day} AND time=${clock}
+              AND "guildId"=${guildId} AND "categoryId"=${categoryId} AND id<>${slot.id} LIMIT 1` as {id:number}[];
+            if (clash.length) fail("같은 시각에 이미 등록된 출석이 있습니다.");
+            await tx.$executeRaw`UPDATE "AttendanceSession" SET time=${clock} WHERE id=${slot.sessionId}`;
+          }
+          await tx.$executeRaw`UPDATE "AttendanceSlot" SET time=${shift ? time : clock},version=version+1 WHERE id=${slot.id}`;
+          await tx.activityLog.create({data:{actorId:me.memberId,actorName:me.name,action:"출석 시간 수정",
+            detail:`${day} · 일정 ${slot.id} · ${clock}`}});
+          return;
+        }
+        if (slotId && recording && (event?.bonus ?? null) !== (bonus ?? null))
+          fail("특별점수 설정이 달라졌습니다. 다시 확인하세요.");
+        if ((!slotId && bonus) || (shift && clock && (!slotId || action==="register")))
+          await tx.$executeRaw`INSERT INTO "AttendanceEvent" ("slotId",clock,bonus)
+            VALUES (${slot.id},${shift ? clock : null},${bonus ?? null}::int)
+            ON CONFLICT ("slotId") DO UPDATE SET clock=EXCLUDED.clock`;
+        if (!slotId && parsed.data.war) await tx.$executeRaw`INSERT INTO "AttendanceWarSlot" ("slotId") VALUES (${slot.id})`;
         if (action === "cancel") {
           await tx.$executeRaw`DELETE FROM "AttendanceSlot" WHERE id=${slot.id}`;
         } else if (action !== "plan") {
@@ -127,6 +166,8 @@ export async function POST(req: NextRequest) {
                 include: { members: true },
               })
             : null;
+          // Special awards are reported separately and never enter settlement counts.
+          if (!(slotId ? event?.bonus : bonus)) {
           const diffs = new Map<number, number>();
           for (const m of old?.members ?? []) diffs.set(m.memberId, -old!.plays);
           if (recording) for (const id of memberIds) diffs.set(id, (diffs.get(id) ?? 0) + delta);
@@ -142,6 +183,7 @@ export async function POST(req: NextRequest) {
             await tx.$executeRaw`INSERT INTO "AttendanceRecord" ("weekId","categoryId","memberId",count)
           SELECT ${weekId},${categoryId},d.id,d.n FROM unnest(${plus.map((x) => x[0])}::int[],${plus.map((x) => x[1])}::int[]) AS d(id,n)
           ON CONFLICT ("weekId","memberId","categoryId") DO UPDATE SET count="AttendanceRecord".count+EXCLUDED.count`;
+          }
           let sessionId: number | null = null;
           if (recording) {
             const members = { createMany: { data: memberIds.map((memberId) => ({ memberId })) } };
@@ -155,6 +197,8 @@ export async function POST(req: NextRequest) {
                   data: { weekId, guildId, categoryId, ...info, members },
                 });
             sessionId = session.id;
+            if (!old && parsed.data.title) await tx.$executeRaw`
+              INSERT INTO "AttendanceTitle" ("sessionId", title) VALUES (${session.id}, ${parsed.data.title})`;
           } else if (old) await tx.attendanceSession.delete({ where: { id: old.id } });
           await tx.$executeRaw`UPDATE "AttendanceSlot" SET "sessionId"=${sessionId}::int, version=version+1 WHERE id=${slot.id}`;
         }
@@ -163,6 +207,7 @@ export async function POST(req: NextRequest) {
             actorId: me.memberId,
             actorName: me.name,
             action: {
+              retime: "출석 시간 수정",
               register: "출석 등록",
               plan: "출석 일정 추가",
               edit: "출석 세션 수정",

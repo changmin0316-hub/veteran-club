@@ -36,9 +36,10 @@ export default function Register({
   pending,
   setPending,
 }: FormProps) {
+  const [title,setTitle] = useState("");
   const [manualWeek, setWeek] = useState(week);
-  const [time, setTime] = useState(slot?.time ?? (quick || kst().slice(11, 16)));
-  const [categoryId, setCat] = useState(slot?.categoryId ?? (quick ? 1 : 0));
+  const [time, setTime] = useState(slot?.time ?? (quick || "출근"));
+  const [categoryId, setCat] = useState(slot?.categoryId ?? 1);
   const [plays, setPlays] = useState(slot?.plays || 1);
   const [plan, setPlan] = useState(!slot && day > kst().slice(0, 10));
   const [attendees, setAttendees] = useState(new Set(slot?.members ?? []));
@@ -55,7 +56,24 @@ export default function Register({
     .filter((m) => m.guildId === guild)
     .sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const group = p.guilds.find((g) => g.id === guild);
+  const [special,setSpecial] = useState(!!slot?.bonus);
+  const [bonus,setBonus] = useState(slot?.bonus ?? 1);
+  const [clock,setClock] = useState(slot?.clock ?? kst().slice(11,16));
+  const [war,setWar] = useState(!!slot?.war);
   const shift = time === "출근" || time === "퇴근";
+  const kind = shift ? "출퇴근" : special ? "특별점수" : war ? "쟁 출석" : "기타 출석";
+  function changeKind(next:string) {
+    if (slot || next===kind || next===time) return;
+    const phase = next==="출퇴근" ? "출근" : next;
+    const work = phase==="출근" || phase==="퇴근";
+    setWar(next==="쟁 출석");
+    setSpecial(next==="특별점수");
+    setTime(work ? phase : kst().slice(11,16));
+    setClock(kst().slice(11,16));
+    setCat(work || next==="특별점수" ? 1 : 0);
+    setTitle(""); setBonus(1); setPlays(1); setAttendees(new Set());
+    setQuery(""); setFilter(0); setMsg(null); setErr(null); setImageName(null);
+  }
   const paired = shift
     ? rows.find(
         (s) => s.guildId === guild && s.day === day && s.time === (time === "퇴근" ? "출근" : "퇴근"),
@@ -92,7 +110,8 @@ export default function Register({
     !group ||
     !weekId ||
     !category ||
-    !time ||
+    !time || (shift && !slot?.sessionId && !clock) ||
+    (special && (!Number.isInteger(bonus) || bonus<1 || bonus>999)) ||
     !day ||
     (!plan &&
       (!selected.length ||
@@ -163,6 +182,10 @@ export default function Register({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action,
+          war,
+          bonus: special ? bonus : undefined,
+          clock: shift && !slot?.sessionId ? clock : undefined,
+          title: action === "register" ? title.trim() : undefined,
           day,
           time,
           weekId,
@@ -259,29 +282,31 @@ export default function Register({
             />
           </label>
           <div className="ac-line" style={{ gridColumn: "1/-1" }}>
-            {["출근", "퇴근", "기타 출석"].map((t) => (
+            {["출퇴근", "특별점수", "쟁 출석", "기타 출석"].map((t) => (
               <button
                 key={t}
                 type="button"
-                aria-pressed={shift ? time === t : t === "기타 출석"}
+                aria-pressed={t === kind}
                 disabled={!!slot || ocrBusy || pending}
-                onClick={() => {
-                  if ((shift ? time : "기타 출석") === t) return;
-                  setTime(t === "기타 출석" ? kst().slice(11, 16) : t);
-                  setCat(t === "기타 출석" ? 0 : 1);
-                  setPlays(1);
-                  setAttendees(new Set());
-                  setQuery("");
-                  setFilter(0);
-                  setMsg(null);
-                  setErr(null);
-                  setImageName(null);
-                }}
+                onClick={()=>changeKind(t)}
               >
                 {t}
               </button>
             ))}
           </div>
+          {shift && <div className="ac-line" style={{gridColumn:"1/-1"}}>
+            {["출근","퇴근"].map(t=><button type="button" key={t} aria-pressed={time===t}
+              disabled={!!slot || ocrBusy || pending} onClick={()=>changeKind(t)}>{t}</button>)}
+            {!slot?.sessionId && <label>시간 (한국)
+              <input type="time" value={clock} onChange={e=>setClock(e.target.value)} />
+            </label>}
+          </div>}
+          {!plan && !slot?.sessionId && (
+            <label style={{gridColumn:"1/-1",minWidth:0}}>출석 제목 (선택)
+              <input type="text" placeholder="예) 저녁 집결 · 최대 50자" maxLength={50}
+                value={title} disabled={pending} onChange={e=>setTitle(e.target.value)} />
+            </label>
+          )}
           {shift ? (
             <div style={{ gridColumn: "1/-1" }}>
               시간 제한 없이 출근·퇴근 각 1회 · 누적은 {category?.name}에 합산
@@ -314,8 +339,12 @@ export default function Register({
                   onChange={(e) => setTime(e.target.value)}
                 />
               </label>
-              <label>
-                카테고리
+              {special ? <label>1인당 특별점수 (1~999점)
+                <input type="number" min={1} max={999} value={bonus || ""} disabled={!!slot}
+                  onChange={e=>setBonus(+e.target.value)} />
+                <small>별도 집계 · 정산 제외</small>
+              </label> : <label>
+                {war ? "쟁 출석 카테고리" : "카테고리"}
                 <select disabled={!!slot} value={categoryId} onChange={(e) => setCat(+e.target.value)}>
                   <option value={0}>선택하세요</option>
                   {p.categories.map((c) => (
@@ -324,8 +353,8 @@ export default function Register({
                     </option>
                   ))}
                 </select>
-              </label>
-              {!plan && (
+              </label>}
+              {!plan && !special && (
                 <label>
                   참여 횟수
                   <input
@@ -489,18 +518,19 @@ export default function Register({
         }}
       >
         <h2>저장 전 확인</h2>
+        {!plan && !slot?.sessionId && title.trim() && <p style={{overflowWrap:"anywhere"}}>{title.trim()}</p>}
         <p>
-          {day}　{time} (한국)
+          {day}　{shift ? time+" · "+(slot?.sessionId ? slot.clock ?? "시간 미지정" : clock) : kind+" · "+time} (한국)
         </p>
         <p>
-          {group?.order}군 · {p.weeks.find((w) => w.id === weekId)?.label} · {category?.name}
+          {group?.order}군 · {p.weeks.find((w) => w.id === weekId)?.label} · {special ? "특별점수" : category?.name}
         </p>
         {plan ? (
           <p>일정만 예약합니다.</p>
         ) : (
           <>
             <strong>
-              참석 {selected.length}명 · 각 {plays}회 · 1인당 반영 점수 {(category?.weight ?? 0) * plays}
+              참석 {selected.length}명 · 각 {plays}회 · {special ? "1인당 특별점수 "+bonus+"점 (정산 제외)" : "1인당 반영 점수 "+(category?.weight ?? 0)*plays}
             </strong>
             <p>{selected.map((m) => m.name).join(" · ")}</p>
           </>
