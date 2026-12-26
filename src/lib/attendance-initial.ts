@@ -31,10 +31,13 @@ export async function readAttendanceTable(me: Viewer, weekId: number | null, gui
   const [[first]] = await readBatch(table);
   if (!first) return null;
   const data = calculateSettlement(first.inputs);
-  // Never serialize another member's amounts or the pool to a regular member.
+  // Operators manage everyone’s attendance. Only admins see financial fields.
   if (me.role !== "ADMIN" && me.role !== "COMMANDER") {
-    data.rows = data.rows.filter(r => r.memberId === me.memberId).map(r => ({
-      ...r, shareRatio: 0, share: 0, extra: 0, paid: false,
+    data.rows = data.rows.filter(r => r.memberId === me.memberId);
+  }
+  if (me.role !== "ADMIN") {
+    data.rows = data.rows.map(r => ({
+      ...r, shareRatio: 0, share: 0, extra: 0, paid: false, excluded: false,
     }));
     data.week.diamond = data.week.excludeRatio = 0;
     data.pool = data.distributable = data.excludeAmount = data.totalScore = 0;

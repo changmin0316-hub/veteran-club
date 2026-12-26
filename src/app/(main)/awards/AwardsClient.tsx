@@ -87,6 +87,7 @@ export default function AwardsClient({
   const [payStats, setPayStats] = useState<PayStat[]>([]);
   const [payState, setPayState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   async function openPay() {
+    if (!isManager) return;
     setView("pay");
     if (payState === "loading" || payState === "ready") return;
     setPayState("loading");
@@ -413,9 +414,11 @@ export default function AwardsClient({
         <Tab active={view === "items"} onClick={() => setView("items")}>
           낙찰 아이템
         </Tab>
-        <Tab active={view === "pay"} onClick={openPay}>
-          분배금 통계
-        </Tab>
+        {isManager && (
+          <Tab active={view === "pay"} onClick={openPay}>
+            분배금 통계
+          </Tab>
+        )}
         <Tab active={view === "gift"} onClick={() => setView("gift")}>
           기부/지급 통계
         </Tab>

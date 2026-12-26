@@ -1,12 +1,12 @@
 "use server";
 
-import { requireUserPage } from "@/lib/page-guard";
+import { requireAdminPage } from "@/lib/page-guard";
 import { prisma } from "@/lib/db";
 import { computeSettlement } from "@/lib/settlement";
 import type { PayStat } from "./AwardsClient";
 
 export async function loadPayStats(): Promise<PayStat[]> {
-  await requireUserPage();
+  await requireAdminPage();
   const [weeks, guilds] = await Promise.all([
     prisma.week.findMany({ orderBy: { number: "desc" } }),
     prisma.guild.findMany({ orderBy: { order: "asc" } }),

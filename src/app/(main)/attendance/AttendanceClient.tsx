@@ -18,6 +18,7 @@ export default function AttendanceClient({
   weeks,
   guilds,
   isManager,
+  isAdmin,
   myName,
 }: {
   initialSessions: SessionList | null;
@@ -25,6 +26,7 @@ export default function AttendanceClient({
   weeks: WeekOpt[];
   guilds: GuildOpt[];
   isManager: boolean;
+  isAdmin: boolean;
   myName: string | null;
 }) {
   const router = useRouter();
@@ -88,7 +90,7 @@ export default function AttendanceClient({
 
   const dirtyCount = Object.keys(edits).length;
   const settled = data?.week.settled ?? false;
-  const baseCols = isManager ? 5 : 3; // 캐릭명·출석율·적용횟수(+분배율·분배금)
+  const baseCols = isAdmin ? 5 : 3; // 캐릭명·출석율·적용횟수(+분배율·분배금)
   // 길드원(비관리자)은 본인 행만 표시
   const rowsToShow = data
     ? isManager
@@ -158,8 +160,8 @@ export default function AttendanceClient({
                   <option value="name">캐릭명</option>
                   <option value="attendanceRate">출석률</option>
                   <option value="applied">적용 횟수</option>
-                  {isManager && <option value="shareRatio">분배율</option>}
-                  {isManager && <option value="share">분배금</option>}
+                  {isAdmin && <option value="shareRatio">분배율</option>}
+                  {isAdmin && <option value="share">분배금</option>}
                 </select>
                 {sort && <button type="button" onClick={() => toggle(sort.key)}>
                   {sort.dir === "asc" ? "오름차순 ↑" : "내림차순 ↓"}
@@ -167,7 +169,7 @@ export default function AttendanceClient({
               </th>
               <SortTh label="캐릭명" k="name" sort={sort} onSort={toggle} align="left" />
               <SortTh label="출석율" k="attendanceRate" sort={sort} onSort={toggle} align="left" />
-              {isManager && (
+              {isAdmin && (
                 <>
                   <SortTh label="분배율" k="shareRatio" sort={sort} onSort={toggle} />
                   <SortTh label="분배금" k="share" sort={sort} onSort={toggle} />
@@ -235,7 +237,7 @@ export default function AttendanceClient({
                       </span>
                     </div>
                   </td>
-                  {isManager && (
+                  {isAdmin && (
                     <>
                       <td data-label="분배율" className="vc-num px-3 py-2 text-right text-neutral-500">
                         {(r.shareRatio * 100).toFixed(2)}%
@@ -285,8 +287,9 @@ export default function AttendanceClient({
       </ScrollGrid>
 
       <p className="vc-note">
-        {isManager
+        {isAdmin
           ? "출석 점수 = Σ(횟수 × 카테고리 가중치) · 분배율 = 내 점수 / 제외 제외한 전체 점수 · 분배금은 [분배금 정산]의 다이아 재원과 [결산]의 힐비 비율을 반영합니다."
+          : isManager ? "출석 점수는 카테고리별 참여 횟수에 가중치를 곱해 합산합니다."
           : "출석율은 최고 출석자 대비 비율입니다. 파란 '나' 표시가 본인 행입니다."}
       </p>
 

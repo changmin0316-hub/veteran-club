@@ -13,13 +13,14 @@ function handleAuth(e: unknown) {
 }
 
 export async function GET() {
+  let me;
   try {
-    await requireManager();
+    me = await requireManager();
   } catch (e) {
     return handleAuth(e);
   }
   const weeks = await prisma.week.findMany({ orderBy: { number: "desc" } });
-  return NextResponse.json({ weeks });
+  return NextResponse.json({ weeks: me.role === "ADMIN" ? weeks : weeks.map(({ id, number, name, settled }) => ({ id, number, name, settled })) });
 }
 
 const createSchema = z.object({
@@ -63,5 +64,5 @@ export async function POST(req: NextRequest) {
     action: "주차 등록",
     detail: week.name ?? `${week.number}주차`,
   });
-  return NextResponse.json({ week }, { status: 201 });
+  return NextResponse.json({ week: me.role === "ADMIN" ? week : { id: week.id, number: week.number, name: week.name, settled: week.settled } }, { status: 201 });
 }

@@ -1,3 +1,6 @@
+import { cache } from "react";
+import { readRows } from "./menu-read";
+import { sessionCookie } from "./session-cookie";
 import { getIronSession, type SessionOptions } from "iron-session";
 import { cookies } from "next/headers";
 
@@ -19,7 +22,7 @@ if (!password || password.length < 32) {
 
 export const sessionOptions: SessionOptions = {
   password: password ?? "insecure-dev-password-please-change-0000000000",
-  cookieName: "veteran_club_session",
+  cookieName: sessionCookie,
   cookieOptions: {
     httpOnly: true,
     sameSite: "lax",
@@ -35,12 +38,13 @@ export async function getSession() {
   return getIronSession<SessionData>(cookieStore, sessionOptions);
 }
 
-export async function getCurrentUser() {
-  const session = await getSession();
-  if (!session.memberId) return null;
-  return {
-    memberId: session.memberId,
-    name: session.name!,
-    role: session.role ?? "MEMBER",
-  };
-}
+// Deduplicate within one render. A previous session role cannot authorize a new request.
+export const getCurrentUser = cache(async () => {
+  const { memberId } = await getSession();
+  if (!memberId) return null;
+  const [member] = await readRows<{ name: string; role: string }>`
+    SELECT name, role FROM "Member" WHERE id = ${memberId}`;
+  if (!member) return null;
+  const role: Role = member.role === "ADMIN" || member.role === "COMMANDER" ? member.role : "MEMBER";
+  return { memberId, name: member.name, role };
+});

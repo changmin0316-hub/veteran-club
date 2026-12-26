@@ -33,6 +33,7 @@ export default async function AttendancePage() {
       weeks={weekOpts}
       guilds={guildOpts}
       isManager={isManager}
+      isAdmin={me.role === "ADMIN"}
       myName={me?.name ?? null}
     />
   );

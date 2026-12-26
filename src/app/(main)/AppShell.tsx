@@ -191,6 +191,30 @@ export default function AppShell({
     setOpen(false);
   }, [pathname]);
 
+  // A shared layout can outlive a permission change or a login in another tab.
+  useEffect(() => {
+    if (!isAdmin) return;
+    const controller = new AbortController();
+    const check = async () => {
+      if (document.hidden) return;
+      try {
+        const res = await fetch("/api/auth/current-role", {cache:"no-store", signal:controller.signal});
+        if (res.ok && (await res.json()).role !== role && !controller.signal.aborted) {
+          window.location.reload();
+        }
+      } catch { /* Server-side guards still authorize every request. */ }
+    };
+    const timer = window.setInterval(check, 60000);
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+    };
+  }, [isAdmin, role]);
+
   // Clear the drawer when rotation restores the desktop sidebar.
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1025px)");
