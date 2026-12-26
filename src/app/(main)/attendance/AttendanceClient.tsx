@@ -1,4 +1,5 @@
 "use client";
+import RowSummary from "../RowSummary";
 import ScrollGrid from "../ScrollGrid";
 
 import { useEffect, useState } from "react";
@@ -31,11 +32,13 @@ export default function AttendanceClient({
     useAttendanceTable(weeks, guilds, initial);
   const { sorted, sort, toggle } = useRowSort(data?.rows ?? []);
   const [edits, setEdits] = useState<Edits>({});
+  const [expandedId, setExpandedId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   // 주차/군 변경 시 편집 초기화
   useEffect(() => {
+    setExpandedId(null);
     setEdits({});
   }, [weekId, guildId]);
 
@@ -144,10 +147,24 @@ export default function AttendanceClient({
         </div>
       )}
 
-      <ScrollGrid className="vc-grid-scroll vc-name-grid vc-attendance-grid">
+      <ScrollGrid className="vc-grid-scroll vc-fold-list vc-name-grid vc-attendance-grid">
         <table className="w-full min-w-[710px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
+              <th className="vc-fold-sort" colSpan={baseCols + (data?.categories.length ?? 0)}>
+                <select aria-label="출석 정렬" value={sort?.key ?? ""}
+                  onChange={e => toggle(e.target.value as Parameters<typeof toggle>[0])}>
+                  <option value="" disabled>정렬 기준</option>
+                  <option value="name">캐릭명</option>
+                  <option value="attendanceRate">출석률</option>
+                  <option value="applied">적용 횟수</option>
+                  {isManager && <option value="shareRatio">분배율</option>}
+                  {isManager && <option value="share">분배금</option>}
+                </select>
+                {sort && <button type="button" onClick={() => toggle(sort.key)}>
+                  {sort.dir === "asc" ? "오름차순 ↑" : "내림차순 ↓"}
+                </button>}
+              </th>
               <SortTh label="캐릭명" k="name" sort={sort} onSort={toggle} align="left" />
               <SortTh label="출석율" k="attendanceRate" sort={sort} onSort={toggle} align="left" />
               {isManager && (
@@ -177,7 +194,7 @@ export default function AttendanceClient({
                 const mine = myName != null && r.name === myName;
                 return (
                 <tr
-                  key={r.memberId}
+                  key={r.memberId} data-open={expandedId === r.memberId}
                   className={`border-b border-neutral-50 ${
                     mine
                       ? "bg-sky-50"
@@ -186,6 +203,14 @@ export default function AttendanceClient({
                         : ""
                   }`}
                 >
+                  <RowSummary
+                    columns={baseCols + (data?.categories.length ?? 0)}
+                    name={r.name + (mine ? " · 나" : "") + (r.excluded ? " (제외)" : "")}
+                    meta={"적용 " + r.applied + "회" + (data?.categories.some(c => (r.memberId + ":" + c.id) in edits) ? " · 수정 중" : "")}
+                    label="출석률" value={(r.attendanceRate * 100).toFixed(0) + "%"}
+                    expanded={expandedId === r.memberId}
+                    onToggle={() => setExpandedId(id => id === r.memberId ? null : r.memberId)}
+                  />
                   <td className="px-3 py-2 font-medium">
                     {r.name}
                     {mine && (
@@ -212,10 +237,10 @@ export default function AttendanceClient({
                   </td>
                   {isManager && (
                     <>
-                      <td className="vc-num px-3 py-2 text-right text-neutral-500">
+                      <td data-label="분배율" className="vc-num px-3 py-2 text-right text-neutral-500">
                         {(r.shareRatio * 100).toFixed(2)}%
                       </td>
-                      <td className="vc-num px-3 py-2 text-right font-semibold">
+                      <td data-label="분배금" className="vc-num px-3 py-2 text-right font-semibold">
                         {r.share.toLocaleString()}
                       </td>
                     </>
@@ -224,11 +249,12 @@ export default function AttendanceClient({
                     {r.applied}
                   </td>
                   {(data?.categories ?? []).map((c) => (
-                    <td key={c.id} className="px-2 py-1.5 text-center">
+                    <td data-label={c.name} key={c.id} className="px-2 py-1.5 text-center">
                       {isManager ? (
                         <input
                           type="number"
                           min={0}
+                          aria-label={c.name}
                           value={cellValue(r.memberId, c.id)}
                           disabled={settled}
                           onFocus={(e) => e.target.select()}

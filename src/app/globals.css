@@ -528,3 +528,54 @@ body:has(.vc-overlay) { overflow: hidden; }
     .vc-members-grid .vc-member-edit tr > td[data-field], .vc-member-edit tr[data-expanded] td:last-child { grid-column: span 3; }
   }
 }
+
+/* Compact attendance and item lists share the existing desktop form controls. */
+.vc-fold-list :is(.vc-summary,.vc-fold-sort) { display: none; }
+@media (max-width: 1440px) {
+  .vc-fold-list table, .vc-fold-list tbody { display: block; min-width: 0; }
+  .vc-fold-list thead { display: block; position: sticky; top: 0; z-index: 4; background: var(--vc-panel-2); }
+  .vc-fold-list thead tr { display: block; }
+  .vc-fold-list thead th:not(.vc-fold-sort), .vc-fold-list.vc-item-grid thead { display: none; }
+  .vc-fold-list th.vc-fold-sort {
+    display: flex; align-items: center; gap: 12px; height: auto; padding: 4px 12px;
+  }
+  .vc-fold-list .vc-fold-sort select { min-height: 44px; background: var(--vc-panel-2); }
+  .vc-fold-list tbody tr {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end;
+    border-bottom: 1px solid var(--vc-border);
+  }
+  .vc-fold-list tbody tr > td {
+    display: block; min-width: 0; height: auto; border: none; padding: 6px 10px;
+    white-space: normal; text-align: left; overflow-wrap: anywhere;
+  }
+  .vc-fold-list tbody tr > td[colspan] { grid-column: 1 / -1; }
+  .vc-fold-list tbody tr > td.vc-summary { display: block; padding: 0; }
+  .vc-fold-list tr[data-open="false"] > td:not(.vc-summary),
+  .vc-attendance-grid.vc-fold-list tbody tr[data-open] > td:not(.vc-summary,[data-label]) { display: none; }
+  .vc-fold-list tr[data-open="true"] { box-shadow: inset 3px 0 var(--vc-gold); padding-bottom: 10px; }
+  .vc-fold-list td.vc-summary button:not([role]) {
+    display: grid; width: 100%; align-items: center; text-align: left; padding: 10px 12px;
+    grid-template-columns: minmax(0,1fr) minmax(0,30%) 44px; gap: 10px;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  .vc-fold-list .vc-summary strong { font-weight: 600; white-space: normal; }
+  .vc-fold-list .vc-summary small, .vc-fold-list [data-label]::before {
+    display: block; color: #adb7c8; font-size: 12px; line-height: 1.6;
+  }
+  .vc-fold-list .vc-disclosure {
+    display: grid; place-items: center; height: 44px; border-radius: 10px; font-size: 13px;
+    background: #f3b63c12; border: 1px solid #f3b63c44; color: var(--vc-gold-2);
+  }
+  .vc-fold-list [aria-expanded="true"] .vc-disclosure { background: var(--vc-gold); color: var(--vc-gold-ink); }
+  .vc-fold-list [data-label]::before { content: attr(data-label); margin-bottom: 4px; }
+  .vc-fold-list td[data-label] :is(input,select) {
+    min-width: 0; width: 100%; min-height: 44px; font-size: 16px; border: 1px solid var(--vc-border);
+  }
+  .vc-fold-list td[data-label] button { flex-shrink: 0; }
+  .vc-item-grid.vc-fold-list td:is([data-label="아이템 이름"],[data-label="기본가격"]) { grid-column: span 2; }
+  .vc-fold-list td.vc-item-remove { grid-column: 1 / -1; justify-self: end; }
+  @media (min-width: 640px) {
+    .vc-fold-list tbody tr { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    .vc-fold-list td.vc-item-remove { grid-column: 3 / -1; }
+  }
+}

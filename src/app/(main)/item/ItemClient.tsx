@@ -1,4 +1,5 @@
 "use client";
+import RowSummary from "../RowSummary";
 import ScrollGrid from "../ScrollGrid";
 
 import { useEffect, useState } from "react";
@@ -25,6 +26,7 @@ export default function ItemClient({
   const [count, setCount] = useState(total);
   // null은 최초 서버 목록, 빈 문자열은 사용자가 검색을 지운 상태다.
   const [q, setQ] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   // 기본가격 입력 중 값 (행별)
@@ -57,6 +59,7 @@ export default function ItemClient({
 
   // 검색 (디바운스)
   useEffect(() => {
+    setExpandedId(null);
     if (q === null) return;
     const controller = new AbortController();
     const t = setTimeout(async () => {
@@ -202,7 +205,7 @@ export default function ItemClient({
         </div>
       )}
 
-      <ScrollGrid className="vc-grid-scroll vc-item-grid">
+      <ScrollGrid className="vc-grid-scroll vc-fold-list vc-item-grid">
         <table className="w-full min-w-[580px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -215,10 +218,17 @@ export default function ItemClient({
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-b border-neutral-50 hover:bg-neutral-50">
-                <td className="px-3 py-1.5">
+              <tr key={r.id} data-open={expandedId === r.id} className="border-b border-neutral-50 hover:bg-neutral-50">
+                <RowSummary
+                  columns={5} name={r.name}
+                  meta={r.rarity + " · " + r.category + (priceEdits[r.id] !== undefined && Number(priceEdits[r.id]) !== r.basePrice ? " · 수정 중" : "")}
+                  label="기본가격" value={r.basePrice.toLocaleString()}
+                  expanded={expandedId === r.id}
+                  onToggle={() => setExpandedId(id => id === r.id ? null : r.id)}
+                />
+                <td data-label="아이템 이름" className="px-3 py-1.5">
                   <input
-                    defaultValue={r.name}
+                    aria-label="아이템 이름" defaultValue={r.name}
                     onBlur={(e) =>
                       e.target.value !== r.name &&
                       patch(r, { name: e.target.value })
@@ -226,9 +236,9 @@ export default function ItemClient({
                     className="w-full rounded border border-transparent px-2 py-1 hover:border-neutral-200 focus:border-sky-400 focus:outline-none"
                   />
                 </td>
-                <td className="px-3 py-1.5">
+                <td data-label="등급" className="px-3 py-1.5">
                   <select
-                    value={r.rarity}
+                    aria-label="등급" value={r.rarity}
                     onChange={(e) => patch(r, { rarity: e.target.value })}
                     className="rounded border border-transparent px-1 py-1 hover:border-neutral-200 focus:border-sky-400 focus:outline-none"
                   >
@@ -237,9 +247,9 @@ export default function ItemClient({
                     ))}
                   </select>
                 </td>
-                <td className="px-3 py-1.5">
+                <td data-label="카테고리" className="px-3 py-1.5">
                   <select
-                    value={r.category}
+                    aria-label="카테고리" value={r.category}
                     onChange={(e) => patch(r, { category: e.target.value })}
                     className="rounded border border-transparent px-1 py-1 hover:border-neutral-200 focus:border-sky-400 focus:outline-none"
                   >
@@ -248,12 +258,12 @@ export default function ItemClient({
                     ))}
                   </select>
                 </td>
-                <td className="px-3 py-1.5 text-right">
+                <td data-label="기본가격" className="px-3 py-1.5 text-right">
                   <div className="flex items-center justify-end gap-1.5">
                     <input
                       type="number"
                       min={0}
-                      value={priceEdits[r.id] ?? String(r.basePrice)}
+                      aria-label="기본가격" value={priceEdits[r.id] ?? String(r.basePrice)}
                       onFocus={(e) => e.target.select()}
                       onChange={(e) =>
                         setPriceEdits((p) => ({ ...p, [r.id]: e.target.value }))
@@ -275,7 +285,7 @@ export default function ItemClient({
                     </button>
                   </div>
                 </td>
-                <td className="px-3 py-1.5 text-center">
+                <td className="vc-item-remove px-3 py-1.5 text-center">
                   <button
                     onClick={() => remove(r)}
                     className="rounded bg-red-500 px-2.5 py-1 text-xs text-white hover:bg-red-600"
