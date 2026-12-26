@@ -19,7 +19,7 @@ export function middleware(req: NextRequest) {
 
   if (hasSession && pathname === "/login") {
     const url = req.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/request";
     return NextResponse.redirect(url);
   }
 

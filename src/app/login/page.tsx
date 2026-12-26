@@ -23,7 +23,7 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (res.status !== 200) throw new Error(data.message ?? "로그인 실패");
-      router.replace(data.ref ?? "/");
+      router.replace(data.ref ?? "/request");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "로그인에 실패했습니다.");

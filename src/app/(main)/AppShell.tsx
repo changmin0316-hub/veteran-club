@@ -117,7 +117,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/request", label: "분배 현황", icon: ICON.request },
       { href: "/event", label: "분배 등록", icon: ICON.event, managerOnly: true, adminOnly: true },
-      { href: "/", label: "아이템 신청", icon: ICON.bid },
+      { href: "/bid", label: "아이템 신청", icon: ICON.bid },
       { href: "/attendance", label: "출석 현황", icon: ICON.attend },
       { href: "/awards", label: "낙찰 통계", icon: ICON.awards },
     ],
@@ -142,7 +142,7 @@ const GROUPS: NavGroup[] = [
 
 // 라우트별 페이지 헤더(제목 + 설명) — 시안 .phead
 const PAGE_META: Record<string, { title: string; desc?: string }> = {
-  "/": { title: "아이템 신청", desc: "진행 중인 이벤트에서 원하는 아이템을 신청합니다." },
+  "/bid": { title: "아이템 신청", desc: "진행 중인 이벤트에서 원하는 아이템을 신청합니다." },
   "/users": { title: "길드원 관리", desc: "길드원 스탯·소속·권한을 관리합니다." },
   "/hall": { title: "명예의 전당", desc: "보스별 클리어 현황과 명예 랭킹입니다." },
   "/request": { title: "분배 현황", desc: "진행 중·마감된 분배 이벤트와 낙찰 현황입니다." },

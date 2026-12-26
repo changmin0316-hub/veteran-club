@@ -77,5 +77,5 @@ export async function POST(req: NextRequest) {
   session.role = member.role as Role;
   await session.save();
 
-  return NextResponse.json({ message: "ok", ref: "/" }, { status: 200 });
+  return NextResponse.json({ message: "ok", ref: "/request" }, { status: 200 });
 }
