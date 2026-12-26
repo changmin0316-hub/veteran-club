@@ -1,4 +1,5 @@
 "use client";
+import { InstallButton } from "../Install";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -86,6 +87,7 @@ export default function LoginPage() {
           {loading ? "로그인 중..." : "로그인"}
         </button>
       </form>
+      <InstallButton />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { InstallButton } from "../Install";
 import MobileViewport from "./MobileViewport";
 
 import Link from "next/link";
@@ -249,6 +250,7 @@ export default function AppShell({
           })}
         </nav>
 
+        <InstallButton />
         <div className="vc-me">
           <div className="av">{initials}</div>
           <Link href="/user" className="who">

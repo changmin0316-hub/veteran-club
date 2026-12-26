@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "베테랑 클럽",
+  "short_name": "베테랑",
+  "lang": "ko",
+  "description": "베테랑 클럽 길드 관리와 출석 및 분배 현황",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#111420",
+  "background_color": "#111420",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/vc-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/vc-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/vc-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
