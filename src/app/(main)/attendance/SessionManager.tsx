@@ -26,6 +26,7 @@ interface Session {
   war?: boolean;
   title?: string;
   day: string | null;
+  historyLabel?: string | null;
   historyDay?: string | null;
   id: number;
   time: string;
@@ -286,12 +287,12 @@ export default function SessionManager({
                   {s.guildName}
                 </span>
                 <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                  {s.categoryName}
+                  {s.bonus ? "특별점수 "+s.bonus+"점 · 정산 제외" : s.categoryName}
                 </span>
                 <span>{s.day ?? (s.historyDay ? s.historyDay+" · 과거 연결" : "출석일 미확인")}</span>
-                {s.time && (
+                {(s.time || s.historyLabel) && (
                   <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
-                    ⏱ {s.clock ?? "시간 미지정"} {s.war ? "쟁 출석" : s.time.includes(":") ? (s.bonus ? "" : "기타 출석") : s.time}
+                    ⏱ {s.clock ?? "시간 미지정"} {s.historyLabel ? (s.clock ? "" : s.historyLabel) : s.war ? "쟁 출석" : s.time.includes(":") ? (s.bonus ? "" : "기타 출석") : s.time}
                   </span>
                 )}
                 <span className="text-xs text-neutral-400">×{s.plays}회</span>

@@ -7,14 +7,17 @@ export async function readSessions(weekId: number | null) {
     : Prisma.sql`${weekId}::int`;
   const [[selected], sessions, categories, guilds, members, participants] = await readBatch(
     select<{ id: number | null }>`SELECT ${target} AS id`,
-    select<AttendanceSession & {clock:string|null;bonus:number|null;war:boolean;title:string;day:string|null;historyDay:string|null}>`
-      SELECT e.bonus, COALESCE(e.clock, CASE WHEN "AttendanceSession".time LIKE '__:__' THEN "AttendanceSession".time END) AS clock,
+    select<AttendanceSession & {historyLabel:string|null;clock:string|null;bonus:number|null;war:boolean;title:string;day:string|null;historyDay:string|null}>`
+      SELECT e.bonus, h.label AS "historyLabel",
+             COALESCE(e.clock, CASE WHEN h.label LIKE '__:__' THEN h.label
+               WHEN h.label IS NULL AND "AttendanceSession".time LIKE '__:__' THEN "AttendanceSession".time END) AS clock,
              EXISTS(SELECT 1 FROM "AttendanceSlot" a JOIN "AttendanceWarSlot" w ON w."slotId"=a.id WHERE a."sessionId"="AttendanceSession".id) AS war,
              COALESCE((SELECT title FROM "AttendanceTitle" WHERE "sessionId"="AttendanceSession".id),'') AS title,
-             (SELECT day FROM "AttendanceHistoryLink" WHERE id="AttendanceSession".id) AS "historyDay",
+             h.day AS "historyDay",
              (SELECT day FROM "AttendanceSlot" WHERE "sessionId"="AttendanceSession".id) AS day, "AttendanceSession".id, "AttendanceSession"."weekId", "AttendanceSession"."guildId", "AttendanceSession"."categoryId", "AttendanceSession".time, plays, "actorName",
              "createdAt" AT TIME ZONE 'UTC' AS "createdAt"
       FROM "AttendanceSession"
+      LEFT JOIN "AttendanceHistoryLink" h ON h.id="AttendanceSession".id
       LEFT JOIN "AttendanceEvent" e ON e."slotId"=(SELECT id FROM "AttendanceSlot" WHERE "sessionId"="AttendanceSession".id)
       WHERE "weekId" = ${target} ORDER BY day DESC NULLS LAST, clock NULLS LAST, "createdAt" DESC`,
     select<{ id: number; name: string }>`SELECT id, name FROM "AttendanceCategory"`,
@@ -45,7 +48,7 @@ export async function readSessions(weekId: number | null) {
       .sort((a, b) => a.name.localeCompare(b.name)),
     sessions: sessions.map((s) => ({
       id: s.id,
-      clock:s.clock, bonus:s.bonus, war:s.war, title: s.title, day: s.day, historyDay:s.historyDay, time: s.time,
+      historyLabel:s.historyLabel, clock:s.clock, bonus:s.bonus, war:s.war, title: s.title, day: s.day, historyDay:s.historyDay, time: s.time,
       plays: s.plays,
       actorName: s.actorName,
       createdAt: s.createdAt.toISOString(),

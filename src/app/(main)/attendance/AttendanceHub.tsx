@@ -411,7 +411,7 @@ export default function AttendanceHub(p: Props) {
                 {ready && (
                   <>
                     <div className="ac-shifts">
-                      <strong>{mine ? name(person) : "참석 인원 합계"} · 출퇴근</strong>
+                      <strong>{mine ? name(person) : "참석 인원 합계"} · 출퇴근 및 별도 특별점수</strong>
                       {totals(
                         "선택일",
                         shifts.filter((s) => s.day === day),
@@ -508,7 +508,7 @@ export default function AttendanceHub(p: Props) {
                       {s.sessionId && <AttendanceTitle id={s.sessionId} initial={s.title}
                         editable={!mine && !p.locked.includes(s.weekId) && (p.isAdmin || (p.isManager && titleGuildId===s.guildId))} />}
                       <div className="ac-line">
-                        <strong>{s.clock ?? "시간 미지정"} · {s.bonus ? "특별점수" : s.war ? "쟁 출석" : isShift(s) ? s.time : "기타 출석"}</strong>
+                        <strong>{s.clock ?? "시간 미지정"} · {s.bonus ? "특별점수" : s.war ? "쟁 출석" : isShift(s) ? s.time : s.history ? "과거 출석" : "기타 출석"}</strong>
                         <span>{group(s.guildId)}</span>
                         <b className={s.sessionId ? "st4" : late(s) ? "st2" : "st1"}>
                           {s.sessionId ? (mine ? "참여" : "등록 완료") : late(s) ? "미등록" : "예정"}
