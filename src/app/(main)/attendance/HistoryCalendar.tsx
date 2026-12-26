@@ -40,7 +40,7 @@ function Editor({row:r,close,complete}:{row:HistoricRow;close:()=>void;complete:
    <button aria-pressed="true" disabled={busy||(!undo&&(!label||date<"2026-10-21"||date>max))} onClick={save}>{busy?"처리 중…":undo?"해제 확인":"지정 저장"}</button></div>
  </dialog>
 }
-export default function HistoryCalendar({rows:initial}:{rows:HistoricRow[]}) {
+export default function HistoryCalendar({rows:initial,ownOnly}:{rows:HistoricRow[];ownOnly:boolean}) {
  const [source,setSource]=useState(initial),[edit,setEdit]=useState<HistoricRow|null>(null),[message,notify]=useState("");
  const [manual,onlyManual]=useState(false);
  const rows=source.map(r=>r.choice?{...r,day:r.choice.day,time:r.choice.label,shift:r.daily?r.choice.label:""}:r);
@@ -68,7 +68,8 @@ export default function HistoryCalendar({rows:initial}:{rows:HistoricRow[]}) {
  <p className="ac-note">직접 확인에서 날짜와 출퇴근을 지정하세요. 특별점수와 쟁은 시각을 지정합니다. 달력에만 표시되며 기존 출석과 정산은 유지됩니다.</p>
  {message&&<p role="status" className="text-teal-200">{message}</p>}
  {edit&&<Editor row={edit} close={()=>setEdit(null)} complete={finish}/>}
- <div className="ac-line">{["전체","1군","2군"].map((n,i)=><button key={n} aria-pressed={i===guild} onClick={()=>{pick(i);select("");filter("")}}>{n}</button>)}<span>전체 {subset.length}건</span></div>
+ <div className="ac-line">{ownOnly ? <strong>{rows.length?rows[0].squad+"군 · 내 소속 기록":"내 소속 군에 과거 출석 기록이 없습니다."}</strong> :
+ [0,...Array.from(new Set(rows.map(r=>r.squad))).sort((a,b)=>a-b)].map(i=><button key={i} aria-pressed={i===guild} onClick={()=>{pick(i);select("");filter("")}}>{i?i+"군":"전체"}</button>)}<span>전체 {subset.length}건</span></div>
  <div className="ac-line"><button aria-pressed={!review&&!manual} onClick={()=>{toggle(false);onlyManual(false)}}>달력 {linked.length}건</button><button aria-pressed={review} onClick={()=>{toggle(true);onlyManual(false)}}>직접 확인 {pending.length}건</button>
  <button aria-pressed={manual} onClick={()=>{toggle(false);onlyManual(true)}}>지정 완료 {linked.filter(r=>r.choice).length}건</button></div>
  {review?<label>검토 사유 <select value={reason} onChange={e=>filter(e.target.value)}><option value="">전체 사유</option>{Array.from(new Set(pending.map(r=>r.reason))).map(k=><option key={k} value={k}>{k} ({pending.filter(r=>r.reason===k).length})</option>)}</select></label>:manual?null:<>

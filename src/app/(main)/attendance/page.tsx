@@ -13,8 +13,13 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   const isManager = me?.role === "ADMIN" || me?.role === "COMMANDER";
 
   const params=await searchParams;
-  if(params.view==="history" && me.role==="ADMIN" &&
-    (await prisma.member.findUnique({where:{id:me.memberId},select:{role:true}}))?.role==="ADMIN"){
+  const scope = isManager ? await prisma.member.findUnique({
+    where:{id:me.memberId},select:{role:true,guildId:true}
+  }) : null;
+  const allHistory = me.role==="ADMIN" && scope?.role==="ADMIN";
+  const historyGuild = me.role==="COMMANDER" && scope?.role==="COMMANDER" ? scope.guildId : null;
+  const canReview = allHistory || historyGuild!==null;
+  if(params.view==="history" && canReview){
     const rows=await prisma.$queryRaw<HistoricRow[]>`
       SELECT s.id, g."order" AS squad, w.name AS week, c.name AS category,s.time AS stamp,
         h.revision::text AS revision,s."categoryId"=1 AS daily,
@@ -27,8 +32,12 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
           jsonb_build_object('day',h.day,'label',h.label,'revision',h.revision) END AS choice
       FROM "AttendanceHistoryLink" h JOIN "AttendanceSession" s ON s.id=h.id
       JOIN "Guild" g ON g.id=s."guildId" JOIN "Week" w ON w.id=s."weekId"
-      JOIN "AttendanceCategory" c ON c.id=s."categoryId" ORDER BY s.id`;
-    return <HistoryCalendar rows={rows}/>;
+      JOIN "AttendanceCategory" c ON c.id=s."categoryId"
+      JOIN "Member" viewer ON viewer.id=${me.memberId}
+      WHERE (${allHistory} AND viewer.role='ADMIN') OR
+        (viewer.role='COMMANDER' AND viewer."guildId"=s."guildId" AND s."guildId"=${historyGuild}::int)
+      ORDER BY s.id`;
+    return <HistoryCalendar rows={rows} ownOnly={!allHistory}/>;
   }
   const [[categories, members], { weeks, guilds, records, data }] = await Promise.all([
     readBatch(categoriesQuery, select<MemberOption>`
@@ -52,6 +61,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
 
   return (
     <AttendanceHub
+      canReview={canReview}
       start={params.view==="new" && isManager} squad={Number(params.squad)||0} week={Number(params.week)||0}
       actor={me.memberId} categories={categories} members={members} locked={weeks.filter(w=>w.settled).map(w=>w.id)}
       initial={data}

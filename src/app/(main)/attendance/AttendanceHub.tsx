@@ -21,6 +21,7 @@ export type Slot = {
   actorName: string | null;
 };
 export type Props = Omit<ComponentProps<typeof AttendanceClient>, "openRegister"> & {
+  canReview?: boolean;
   start: boolean;
   squad: number;
   week: number;
@@ -176,7 +177,7 @@ export default function AttendanceHub(p: Props) {
   return (
     <>
       <div className="ac">
-        {p.isAdmin && tab===0 && <a className="vc-btn mb-3" href="/attendance?view=history">과거 출석 달력 · 직접 확인</a>}
+        {p.canReview && tab===0 && <a className="vc-btn mb-3" href="/attendance?view=history">과거 출석 달력 · 직접 확인</a>}
         <div className="ac-tabs">
           {tabs.map((label, i) =>
             i === 1 && !p.isManager ? null : (

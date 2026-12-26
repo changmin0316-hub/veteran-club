@@ -12,19 +12,25 @@ const request=z.object({
 const fail=(message:string,status=409)=>NextResponse.json({message},{status});
 export async function POST(req:NextRequest){
   const user=await getCurrentUser();
-  if(user?.role!=="ADMIN" || (await prisma.member.findUnique({where:{id:user.memberId},select:{role:true}}))?.role!=="ADMIN")
-    return fail("최고관리자만 지정할 수 있습니다.",403);
+  if(user?.role!=="ADMIN" && user?.role!=="COMMANDER")
+    return fail("출석 지정 권한이 없습니다.",403);
   if(!req.headers.get("content-type")?.startsWith("application/json"))return fail("입력 형식을 확인하세요.",400);
   const parsed=request.safeParse(await req.json().catch(()=>null));
   if(!parsed.success)return fail("입력값을 확인하세요.",400);
   const {id,revision,choice}=parsed.data;
   try{
     return await prisma.$transaction(async tx=>{
+      const [viewer]=await tx.$queryRaw<{role:string;guildId:number|null}[]>`
+        SELECT role,"guildId" FROM "Member" WHERE id=${user.memberId} FOR SHARE`;
+      if(!viewer || viewer.role!==user.role || (viewer.role==="COMMANDER" && !viewer.guildId))
+        return fail("출석 지정 권한이 없습니다.",403);
       const [r]=await tx.$queryRaw<{guildId:number;categoryId:number;entered:string;revision:string|null;day:string|null}[]>`
         SELECT s."guildId",s."categoryId",to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,h.revision::text,h.day
         FROM "AttendanceHistoryLink" h JOIN "AttendanceSession" s ON s.id=h.id
-        WHERE h.id=${id} AND h.reason<>'' FOR UPDATE OF h`;
-      if(!r)return fail("직접 확인 대상만 지정할 수 있습니다.",400);
+        WHERE h.id=${id} AND h.reason<>'' AND
+          (${viewer.role==="ADMIN"} OR s."guildId"=${viewer.guildId}::int)
+        FOR UPDATE OF h`;
+      if(!r)return fail("지정할 수 있는 출석 기록이 아닙니다.",403);
       if(r.revision!==revision)return fail("다른 변경이 있습니다. 새로고침 후 다시 확인하세요.");
       const next=randomUUID();
       if(!choice&&!r.day)return fail("지정된 내용이 없습니다.");
