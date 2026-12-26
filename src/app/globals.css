@@ -478,3 +478,53 @@ body:has(.vc-overlay) { overflow: hidden; }
   .vc-modal-title, .vc-modal-actions { padding: 4px 12px; }
   .vc-modal-body { padding-block: 4px; }
 }
+
+/* Member editor: one set of controls for both compact and desktop layouts. */
+.vc-member-edit .member-compact { display: none; }
+@media (max-width: 1440px) {
+  .vc-members-grid .vc-member-edit { display: block; min-width: 0; }
+  .vc-member-edit :is(thead,tbody) { display: block; }
+  .vc-member-edit thead { position: sticky; top: 0; z-index: 3; background: var(--vc-panel-2); }
+  .vc-member-edit tr {
+    display: grid; grid-template-columns: repeat(12,minmax(0,1fr));
+    align-items: center; border-bottom: 1px solid var(--vc-border);
+  }
+  .vc-members-grid .vc-member-edit tr > :is(th,td) {
+    position: static; min-width: 0; max-width: none; width: auto; height: auto;
+    padding: 6px 4px; border: 0; white-space: normal; text-align: left;
+  }
+  .vc-member-edit th:not(:first-child,.member-sort),
+  .vc-member-edit tr[data-expanded="false"] > :is([data-field],td:last-child),
+  .vc-member-edit tr[data-expanded] > td:last-child:empty { display: none; }
+  .vc-member-edit tr > :first-child { grid-column: 1 / 3; justify-self: center; }
+  .vc-member-edit tr > td[colspan] { grid-column: 1 / -1; }
+  .vc-member-edit .member-sort { display: flex; grid-column: 3 / -1; align-items: center; gap: 10px; }
+  .vc-member-edit .member-sort select { min-height: 44px; background: var(--vc-panel-2); }
+  .vc-member-edit tr > td.left-10 { grid-column: 3 / 8; }
+  .vc-member-edit .member-meta, .vc-member-edit .member-total span.member-compact {
+    display: block; color: #adb7c8; font-size: 12px; line-height: 1.5;
+  }
+  .vc-member-edit .member-meta strong { color: var(--vc-gold); }
+  .vc-members-grid .vc-member-edit tr > td.member-total {
+    grid-area: 1 / 8 / 2 / 11; text-align: right; overflow-wrap: anywhere;
+  }
+  .vc-member-edit .member-toggle { display: block; grid-area: 1 / 11 / 2 / 13; justify-self: center; }
+  .vc-member-edit .member-toggle button {
+    min-height: 44px; min-width: 44px; color: var(--vc-gold-2); font-size: 13px;
+    border-radius: 10px; background: #f3b63c12; border: 1px solid #f3b63c44;
+  }
+  .vc-member-edit .member-toggle button[aria-expanded="true"] { background: var(--vc-gold); color: var(--vc-gold-ink); }
+  .vc-member-edit tr[data-expanded="true"] { box-shadow: inset 3px 0 var(--vc-gold); padding-bottom: 10px; }
+  .vc-members-grid .vc-member-edit tr > td[data-field] { grid-column: span 6; padding: 6px 10px; align-self: start; }
+  .vc-member-edit td[data-field]::before {
+    content: attr(data-field); display: block; font-size: 12px; color: #adb7c8; margin-bottom: 4px;
+  }
+  .vc-members-grid .vc-member-edit td[data-field] :is(input,select) {
+    display: block; width: 100%; min-width: 0; min-height: 44px; padding-inline: 8px; font-size: 16px;
+  }
+  .vc-member-edit tr[data-expanded] td:last-child { grid-column: span 6; justify-self: end; }
+  .vc-member-edit button[title="삭제"]::before { content: "삭제 "; }
+  @media (min-width: 640px) {
+    .vc-members-grid .vc-member-edit tr > td[data-field], .vc-member-edit tr[data-expanded] td:last-child { grid-column: span 3; }
+  }
+}

@@ -177,6 +177,7 @@ export default function UsersClient({
     () => new Map(initialRows.map((r) => [r.id, { ...r }]))
   );
   const [activeGuild, setActiveGuild] = useState<number | "all">("all");
+  const [expandedId, setExpandedId] = useState<number | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -722,7 +723,7 @@ export default function UsersClient({
                     checked={
                       visible.length > 0 && visible.every((v) => selected.has(v.id))
                     }
-                    onChange={toggleAll}
+                    aria-label="현재 목록 전체 선택" onChange={toggleAll}
                   />
                 </th>
               )}
@@ -765,6 +766,22 @@ export default function UsersClient({
                   />
                   <Th>권한</Th>
                   <th className="w-12 px-3 py-2.5" aria-label="관리" />
+                  <th className="member-compact member-sort">
+                    <select aria-label="길드원 정렬" value={sort?.key ?? ""}
+                      onChange={e => e.target.value ? toggleSort(e.target.value as SortKey) : setSort(null)}>
+                      <option value="">기본 순서</option>
+                      <option value="name">캐릭명</option>
+                      <option value="guild">소속</option>
+                      <option value="attack">공격</option>
+                      <option value="defense">방어</option>
+                      <option value="accuracy">명중</option>
+                      <option value="total">총합</option>
+                      <option value="itemCollection">템컬렉</option>
+                    </select>
+                    {sort && <button type="button" onClick={() => toggleSort(sort.key)}>
+                      {sort.dir === "asc" ? "오름차순 ↑" : "내림차순 ↓"}
+                    </button>}
+                  </th>
                 </>
               )}
             </tr>
@@ -780,12 +797,12 @@ export default function UsersClient({
               const g = guilds.find((x) => x.id === r.guildId);
               const d = rowDelta(r);
               return (
-                <tr key={r.id} className="border-b border-neutral-50 hover:bg-neutral-50">
+                <tr key={r.id} data-expanded={expandedId === r.id} className="border-b border-neutral-50 hover:bg-neutral-50">
                   {isManager && (
                     <td className="sticky left-0 z-10 bg-white px-3 py-2 text-center">
                       <input
                         type="checkbox"
-                        checked={selected.has(r.id)}
+                        aria-label={r.name + " 선택"} checked={selected.has(r.id)}
                         onChange={() => toggle(r.id)}
                       />
                     </td>
@@ -807,8 +824,19 @@ export default function UsersClient({
                         {shortName(r.name)}
                       </span>
                     )}
+                    {isManager && <span className="member-compact member-meta">
+                      {r.job ? shortJob(r.job) : "직업 미지정"} · {g ? g.order + "군" : "소속 미지정"}
+                      {dirtyIds.includes(r.id) && <strong> · 수정 중</strong>}
+                    </span>}
                   </td>
-                  <td className="px-2 py-1.5">
+                  {isManager && <td className="member-compact member-toggle">
+                    <button type="button" aria-expanded={expandedId === r.id}
+                      aria-label={r.name + (expandedId === r.id ? " 상세 접기" : " 상세 펼치기")}
+                      onClick={() => setExpandedId(id => id === r.id ? null : r.id)}>
+                      {expandedId === r.id ? "접기" : "상세"}
+                    </button>
+                  </td>}
+                  <td className="px-2 py-1.5" data-field="직업">
                     {isManager ? (
                       <JobSelect
                         job={r.job}
@@ -821,9 +849,9 @@ export default function UsersClient({
                       </span>
                     )}
                   </td>
-                  <td className="px-2 py-1.5">
+                  <td data-field="소속" className="px-2 py-1.5">
                     {isManager ? (
-                      <select
+                      <select aria-label="소속"
                         value={r.guildId ?? ""}
                         disabled={!editable}
                         onChange={(e) =>
@@ -850,59 +878,67 @@ export default function UsersClient({
                   {isManager && (
                     <>
                       <TextCell
+                        label="태초"
                         value={r.primal}
                         width="w-14"
                         disabled={!editable}
                         onChange={(v) => patch(r.id, { primal: v })}
                       />
                       <TextCell
+                        label="신화 성의"
                         value={r.myth1}
                         width="w-14"
                         disabled={!editable}
                         onChange={(v) => patch(r.id, { myth1: v })}
                       />
                       <TextCell
+                        label="신화 사역마"
                         value={r.myth2}
                         width="w-14"
                         disabled={!editable}
                         onChange={(v) => patch(r.id, { myth2: v })}
                       />
                       <TextCell
+                        label="신화 공명"
                         value={r.myth3}
                         width="w-14"
                         disabled={!editable}
                         onChange={(v) => patch(r.id, { myth3: v })}
                       />
                       <NumCell
+                        label="공격"
                         value={r.attack}
                         delta={d?.attack}
                         disabled={!editable}
                         onChange={(v) => patch(r.id, { attack: v })}
                       />
                       <NumCell
+                        label="방어"
                         value={r.defense}
                         delta={d?.defense}
                         disabled={!editable}
                         onChange={(v) => patch(r.id, { defense: v })}
                       />
                       <NumCell
+                        label="명중"
                         value={r.accuracy}
                         delta={d?.accuracy}
                         disabled={!editable}
                         onChange={(v) => patch(r.id, { accuracy: v })}
                       />
-                      <td className="px-2 py-1.5 text-right font-semibold">
+                      <td className="member-total px-2 py-1.5 text-right font-semibold">
+                        <span className="member-compact">총합</span>
                         <div className="vc-num">
                           {(r.attack + r.defense + r.accuracy).toLocaleString()}
                         </div>
                         <DeltaBadge value={d?.total} />
                       </td>
-                      <td className="px-2 py-1.5 text-right text-neutral-700">
+                      <td data-field="템컬렉" className="px-2 py-1.5 text-right text-neutral-700">
                         <div className="vc-num">{r.itemCollection.toFixed(2)}%</div>
                         <DeltaBadge value={d?.itemCollection} pct />
                       </td>
-                      <td className="px-2 py-1.5">
-                        <select
+                      <td data-field="권한" className="px-2 py-1.5">
+                        <select aria-label="권한"
                           value={r.role}
                           disabled={!editable}
                           onChange={(e) =>
@@ -922,7 +958,7 @@ export default function UsersClient({
                           <button
                             onClick={() => remove(r)}
                             disabled={busy}
-                            title="삭제"
+                            aria-label={r.name + " 삭제"} title="삭제"
                             className="text-neutral-300 hover:text-red-500"
                           >
                             ✕
@@ -1223,19 +1259,21 @@ function GuildTab({
 
 // 텍스트 입력 셀 (신화성의/사역마 "4(4)" 등)
 function TextCell({
+  label,
   value,
   disabled,
   width = "w-14",
   onChange,
 }: {
+  label: string;
   value: string;
   disabled: boolean;
   width?: string;
   onChange: (v: string) => void;
 }) {
   return (
-    <td className="px-2 py-1.5">
-      <input
+    <td data-field={label} className="px-2 py-1.5">
+      <input aria-label={label}
         value={value}
         disabled={disabled}
         onFocus={(e) => e.target.select()}
@@ -1247,12 +1285,14 @@ function TextCell({
 }
 
 function NumCell({
+  label,
   value,
   delta,
   disabled,
   width = "w-16",
   onChange,
 }: {
+  label: string;
   value: number;
   delta?: number;
   disabled: boolean;
@@ -1260,8 +1300,8 @@ function NumCell({
   onChange: (v: number) => void;
 }) {
   return (
-    <td className="px-2 py-1.5">
-      <input
+    <td data-field={label} className="px-2 py-1.5">
+      <input aria-label={label}
         type="number"
         value={value}
         disabled={disabled}
@@ -1382,7 +1422,7 @@ function JobSelect({ job, disabled, onChange }: {
   const [ready, setReady] = useState(false);
   const prepare = () => setReady(true);
   return (
-    <select
+    <select aria-label="직업"
       value={job}
       disabled={disabled}
       onPointerDown={prepare}
