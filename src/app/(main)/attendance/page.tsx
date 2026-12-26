@@ -2,6 +2,8 @@ import { readBatch, weeksQuery, guildsQuery, categoriesQuery, select, type Membe
 import { readFirstAttendance } from "@/lib/attendance-initial";
 import { requireUserPage } from "@/lib/page-guard";
 import AttendanceHub from "./AttendanceHub";
+import HistoryCalendar, {type HistoricRow} from "./HistoryCalendar";
+import { prisma } from "@/lib/db";
 import type { WeekOpt, GuildOpt } from "../settlement-types";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +12,25 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   const me = await requireUserPage();
   const isManager = me?.role === "ADMIN" || me?.role === "COMMANDER";
 
-  const [params, [categories, members], { weeks, guilds, records, data }] = await Promise.all([
-    searchParams,
+  const params=await searchParams;
+  if(params.view==="history" && me.role==="ADMIN" &&
+    (await prisma.member.findUnique({where:{id:me.memberId},select:{role:true}}))?.role==="ADMIN"){
+    const rows=await prisma.$queryRaw<HistoricRow[]>`
+      SELECT s.id, g."order" AS squad, w.name AS week, c.name AS category,s.time AS stamp,
+        h.revision::text AS revision,s."categoryId"=1 AS daily,
+        to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD HH24:MI') AS entered,
+        (SELECT count(*)::int FROM "AttendanceSessionMember" p WHERE p."sessionId"=s.id) AS people,
+        h.reason,coalesce(h.day,'') AS day,
+        CASE WHEN h.label IN ('출근','퇴근') THEN h.label ELSE '' END AS shift,
+        CASE WHEN h.label IN ('출근','퇴근') OR h.day IS NULL THEN '' ELSE h.label END AS time,
+        CASE WHEN h.reason<>'' AND h.day IS NOT NULL THEN
+          jsonb_build_object('day',h.day,'label',h.label,'revision',h.revision) END AS choice
+      FROM "AttendanceHistoryLink" h JOIN "AttendanceSession" s ON s.id=h.id
+      JOIN "Guild" g ON g.id=s."guildId" JOIN "Week" w ON w.id=s."weekId"
+      JOIN "AttendanceCategory" c ON c.id=s."categoryId" ORDER BY s.id`;
+    return <HistoryCalendar rows={rows}/>;
+  }
+  const [[categories, members], { weeks, guilds, records, data }] = await Promise.all([
     readBatch(categoriesQuery, select<MemberOption>`
       SELECT id, name, "guildId" FROM "Member" WHERE ${isManager} OR id=${me.memberId} ORDER BY name`),
     readFirstAttendance(me).catch(async () => {

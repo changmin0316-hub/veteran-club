@@ -1,0 +1,46 @@
+import { randomUUID } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { getCurrentUser } from "@/lib/session";
+
+const request=z.object({
+  id:z.number().int().positive().max(2147483647),
+  revision:z.string().uuid().nullable(),
+  choice:z.object({day:z.string().date(),label:z.string().max(5)}).strict().nullable()
+}).strict();
+const fail=(message:string,status=409)=>NextResponse.json({message},{status});
+export async function POST(req:NextRequest){
+  const user=await getCurrentUser();
+  if(user?.role!=="ADMIN" || (await prisma.member.findUnique({where:{id:user.memberId},select:{role:true}}))?.role!=="ADMIN")
+    return fail("최고관리자만 지정할 수 있습니다.",403);
+  if(!req.headers.get("content-type")?.startsWith("application/json"))return fail("입력 형식을 확인하세요.",400);
+  const parsed=request.safeParse(await req.json().catch(()=>null));
+  if(!parsed.success)return fail("입력값을 확인하세요.",400);
+  const {id,revision,choice}=parsed.data;
+  try{
+    return await prisma.$transaction(async tx=>{
+      const [r]=await tx.$queryRaw<{guildId:number;categoryId:number;entered:string;revision:string|null;day:string|null}[]>`
+        SELECT s."guildId",s."categoryId",to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,h.revision::text,h.day
+        FROM "AttendanceHistoryLink" h JOIN "AttendanceSession" s ON s.id=h.id
+        WHERE h.id=${id} AND h.reason<>'' FOR UPDATE OF h`;
+      if(!r)return fail("직접 확인 대상만 지정할 수 있습니다.",400);
+      if(r.revision!==revision)return fail("다른 변경이 있습니다. 새로고침 후 다시 확인하세요.");
+      const next=randomUUID();
+      if(!choice&&!r.day)return fail("지정된 내용이 없습니다.");
+      if(choice){
+        const {day,label}=choice,daily=r.categoryId===1;
+        if(day<"2026-10-21"||day>r.entered ||
+          !(daily?["출근","퇴근"].includes(label):/^([01]\d|2[0-3]):[0-5]\d$/.test(label)))
+          return fail("날짜와 출퇴근 또는 시각을 확인하세요.",400);
+        await tx.$queryRaw`SELECT id FROM "Guild" WHERE id=${r.guildId} FOR UPDATE`;
+        const taken=await tx.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceCalendar"
+          WHERE day=${day} AND time=${label} AND "guildId"=${r.guildId} AND "categoryId"=${r.categoryId} AND id<>${-id} LIMIT 1`;
+        if(taken.length)return fail("같은 군에 이미 연결된 일정입니다.");
+      }
+      await tx.$executeRaw`UPDATE "AttendanceHistoryLink" SET day=${choice?.day??null},label=${choice?.label??null},
+         revision=${next}::uuid,reviewer=${user.memberId},changed=now() WHERE id=${id}`;
+      return NextResponse.json({revision:next});
+    },{timeout:15000});
+  }catch{return fail("저장 상태를 확인하려면 새로고침하세요.",500)}
+}

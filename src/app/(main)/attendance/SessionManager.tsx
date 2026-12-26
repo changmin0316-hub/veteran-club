@@ -21,6 +21,7 @@ interface Category {
 }
 interface Session {
   day: string | null;
+  historyDay?: string | null;
   id: number;
   time: string;
   plays: number;
@@ -269,7 +270,7 @@ export default function SessionManager({
                 <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
                   {s.categoryName}
                 </span>
-                <span>{s.day ?? "출석일 미확인"}</span>
+                <span>{s.day ?? (s.historyDay ? s.historyDay+" · 과거 연결" : "출석일 미확인")}</span>
                 {s.time && (
                   <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
                     ⏱ {s.time}

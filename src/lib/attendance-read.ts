@@ -7,8 +7,9 @@ export async function readSessions(weekId: number | null) {
     : Prisma.sql`${weekId}::int`;
   const [[selected], sessions, categories, guilds, members, participants] = await readBatch(
     select<{ id: number | null }>`SELECT ${target} AS id`,
-    select<AttendanceSession & {day:string|null}>`
-      SELECT (SELECT day FROM "AttendanceSlot" WHERE "sessionId"="AttendanceSession".id) AS day, id, "weekId", "guildId", "categoryId", time, plays, "actorName",
+    select<AttendanceSession & {day:string|null;historyDay:string|null}>`
+      SELECT (SELECT day FROM "AttendanceHistoryLink" WHERE id="AttendanceSession".id) AS "historyDay",
+             (SELECT day FROM "AttendanceSlot" WHERE "sessionId"="AttendanceSession".id) AS day, id, "weekId", "guildId", "categoryId", time, plays, "actorName",
              "createdAt" AT TIME ZONE 'UTC' AS "createdAt"
       FROM "AttendanceSession" WHERE "weekId" = ${target} ORDER BY "createdAt" DESC`,
     select<{ id: number; name: string }>`SELECT id, name FROM "AttendanceCategory"`,
@@ -39,7 +40,7 @@ export async function readSessions(weekId: number | null) {
       .sort((a, b) => a.name.localeCompare(b.name)),
     sessions: sessions.map((s) => ({
       id: s.id,
-      day: s.day, time: s.time,
+      day: s.day, historyDay:s.historyDay, time: s.time,
       plays: s.plays,
       actorName: s.actorName,
       createdAt: s.createdAt.toISOString(),

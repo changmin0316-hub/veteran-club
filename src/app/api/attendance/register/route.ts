@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
         ARRAY(SELECT p."memberId" FROM "AttendanceSessionMember" p
           WHERE p."sessionId"=a."sessionId" AND (${user.role !== "MEMBER"} OR p."memberId"=${user.memberId})) AS members,
         (SELECT count(*)::int FROM "AttendanceSessionMember" p WHERE p."sessionId"=a."sessionId") AS total
-      FROM "AttendanceSlot" a LEFT JOIN "AttendanceSession" s ON s.id=a."sessionId"
+      FROM "AttendanceCalendar" a LEFT JOIN "AttendanceSession" s ON s.id=a."sessionId"
       WHERE a.day BETWEEN ${edge(0, -5)} AND ${edge(1, 6)} ORDER BY a.day,a.time,a."guildId",a.id`;
     return NextResponse.json(rows, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
@@ -70,11 +70,16 @@ export async function POST(req: NextRequest) {
           { settled: boolean }[]
         >`SELECT settled FROM "Week" WHERE id=${weekId} FOR UPDATE`;
         if (!week || week.settled) fail("없는 주차이거나 분배가 완료된 주차입니다.");
-        if (shift && (recording || action === "plan")) {
+        if (recording || action === "plan") {
           await tx.$queryRaw`SELECT id FROM "Guild" WHERE id=${guildId} FOR UPDATE`;
+          const prior=await tx.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceCalendar"
+            WHERE history IS NOT NULL AND day=${day} AND time=${time} AND "guildId"=${guildId} AND "categoryId"=${categoryId} LIMIT 1`;
+          if(prior.length) fail("이미 과거 출석으로 연결된 일정입니다.");
+        }
+        if (shift && (recording || action === "plan")) {
           const other = await tx.$queryRaw<
             { weekId: number }[]
-          >`SELECT "weekId" FROM "AttendanceSlot" WHERE day=${day} AND "guildId"=${guildId} AND time IN ('출근','퇴근') AND "weekId"<>${weekId} LIMIT 1`;
+          >`SELECT "weekId" FROM "AttendanceCalendar" WHERE day=${day} AND "guildId"=${guildId} AND time IN ('출근','퇴근') AND "weekId"<>${weekId} LIMIT 1`;
           if (other.length)
             fail("같은 날 출근·퇴근은 같은 주차에 등록하세요. 새로고침 후 다시 시도하세요.");
         }
@@ -89,7 +94,7 @@ export async function POST(req: NextRequest) {
           if (shift) {
             const existing = await tx.$queryRaw<
               { id: number }[]
-            >`SELECT a.id FROM "AttendanceSlot" a JOIN "AttendanceSessionMember" p ON a."sessionId"=p."sessionId" WHERE a.day=${day} AND a.time=${time} AND a.id<>${slotId ?? 0} AND p."memberId"=ANY(${memberIds}::int[]) LIMIT 1`;
+            >`SELECT a.id FROM "AttendanceCalendar" a JOIN "AttendanceSessionMember" p ON a."sessionId"=p."sessionId" WHERE a.day=${day} AND a.time=${time} AND a.id<>${slotId ?? 0} AND p."memberId"=ANY(${memberIds}::int[]) LIMIT 1`;
             if (existing.length) fail("같은 날짜에 이미 " + time + "한 인원이 있습니다.");
           }
           if (validMembers.length !== memberIds.length)

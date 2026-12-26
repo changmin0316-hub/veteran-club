@@ -6,6 +6,7 @@ import Register from "./new/AttendanceNewClient";
 import "./calendar.css";
 
 export type Slot = {
+  history?: string | null;
   id: number;
   day: string;
   time: string;
@@ -175,6 +176,7 @@ export default function AttendanceHub(p: Props) {
   return (
     <>
       <div className="ac">
+        {p.isAdmin && tab===0 && <a className="vc-btn mb-3" href="/attendance?view=history">과거 출석 달력 · 직접 확인</a>}
         <div className="ac-tabs">
           {tabs.map((label, i) =>
             i === 1 && !p.isManager ? null : (
@@ -445,6 +447,7 @@ export default function AttendanceHub(p: Props) {
                                   {["출근", "퇴근"].map((t) => {
                                     const current = pair.find((s) => s.time === t),
                                       w = current?.weekId ?? pair[0]?.weekId ?? week;
+                                    if(current?.history) return <span key={t}>{t} · {current.history}</span>;
                                     return (
                                       <button
                                         key={t}
@@ -484,7 +487,7 @@ export default function AttendanceHub(p: Props) {
                           {s.sessionId ? (mine ? "참여" : "등록 완료") : late(s) ? "미등록" : "예정"}
                         </b>
                       </div>
-                      <h3>{category(s.categoryId)}</h3>
+                        <h3>{category(s.categoryId)} {s.history && (" · "+s.history+(isShift(s)&&s.history==="과거 자동 연결"?" (출퇴근 추정)":""))}</h3>
                       <p>
                         {p.weeks.find((w) => w.id === s.weekId)?.label}{" "}
                         {s.sessionId && " · " + s.total + "명 · " + s.plays + "회"}{" "}
@@ -496,7 +499,7 @@ export default function AttendanceHub(p: Props) {
                           {s.members.map(name).join(" · ")}
                         </details>
                       )}
-                      {!mine &&
+                      {!mine && !s.history &&
                         p.isManager &&
                         (p.locked.includes(s.weekId) ? (
                           <p>마감된 주차</p>
