@@ -43,6 +43,8 @@ export async function PATCH(
   if (!session) {
     return NextResponse.json({ message: "세션을 찾을 수 없습니다." }, { status: 404 });
   }
+  const dated = await prisma.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceSlot" WHERE "sessionId"=${sessionId}`;
+  if (dated.length) return NextResponse.json({message:"날짜가 있는 출석은 달력에서 변경하세요."},{status:409});
   if (session.week.settled) {
     return NextResponse.json(
       { message: "분배 완료된 주차는 출석 수정이 불가합니다." },
@@ -66,6 +68,9 @@ export async function PATCH(
   const oldMembers = session.members.map((m) => m.memberId);
   const newMembers = parsed.data.memberIds;
 
+  if (!newMembers.length || new Set(newMembers).size !== newMembers.length ||
+    await prisma.member.count({where:{id:{in:newMembers},...(session.guildId?{guildId:session.guildId}:{})}})!==newMembers.length)
+    return NextResponse.json({message:"소속과 참석자 명단을 확인하세요."},{status:400});
   await prisma.$transaction([
     // 기존 기여분 제거: 옛 참석자 × 옛 카테고리 -plays
     ...oldMembers.map((memberId) =>
@@ -132,6 +137,8 @@ export async function DELETE(
   if (!session) {
     return NextResponse.json({ message: "세션을 찾을 수 없습니다." }, { status: 404 });
   }
+  const dated = await prisma.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceSlot" WHERE "sessionId"=${sessionId}`;
+  if (dated.length) return NextResponse.json({message:"날짜가 있는 출석은 달력에서 변경하세요."},{status:409});
   if (session.week.settled) {
     return NextResponse.json(
       { message: "분배 완료된 주차는 출석 수정이 불가합니다." },

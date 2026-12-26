@@ -3,7 +3,7 @@ import RowSummary from "../RowSummary";
 import ScrollGrid from "../ScrollGrid";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+
 import type { WeekOpt, GuildOpt, SettlementResult } from "../settlement-types";
 import { useAttendanceTable } from "./useAttendanceTable";
 import { WeekSelect, GuildTabs, SortTh, useRowSort } from "../SettlementControls";
@@ -13,6 +13,7 @@ import SessionManager from "./SessionManager";
 type Edits = Record<string, number>; // `${memberId}:${categoryId}` -> count
 
 export default function AttendanceClient({
+  openRegister,
   initial,
   initialSessions,
   weeks,
@@ -21,6 +22,7 @@ export default function AttendanceClient({
   isAdmin,
   myName,
 }: {
+  openRegister: (guild:number, week:number)=>void;
   initialSessions: SessionList | null;
   initial: SettlementResult | null;
   weeks: WeekOpt[];
@@ -29,7 +31,7 @@ export default function AttendanceClient({
   isAdmin: boolean;
   myName: string | null;
 }) {
-  const router = useRouter();
+
   const { weekId, setWeekId, guildId, setGuildId, data, loading, error, reload } =
     useAttendanceTable(weeks, guilds, initial);
   const { sorted, sort, toggle } = useRowSort(data?.rows ?? []);
@@ -110,7 +112,7 @@ export default function AttendanceClient({
           <>
             <button
               onClick={() =>
-                router.push(`/attendance/new${guildId ? `?squad=${guildId}` : ""}`)
+                openRegister(guildId ?? 0,weekId ?? 0)
               }
               disabled={settled}
               className="vc-btn"
@@ -293,7 +295,7 @@ export default function AttendanceClient({
           : "출석율은 최고 출석자 대비 비율입니다. 파란 '나' 표시가 본인 행입니다."}
       </p>
 
-      <SessionManager
+      <SessionManager key={guildId} guildId={guildId}
         initial={initialSessions}
         weekId={weekId}
         settled={settled}

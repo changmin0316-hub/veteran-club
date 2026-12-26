@@ -15,6 +15,7 @@ datasource db {
 
 /// 군(단) - 1군 베테랑1, 2군 베테랑2, 3군 ...
 model Guild {
+  attendanceSlots AttendanceSlot[]
   id        Int      @id @default(autoincrement())
   order     Int      @unique // 군 번호 (1, 2, 3)
   name      String // 표시명 (베테랑1)
@@ -107,6 +108,7 @@ model Payout {
 
 /// 주차(시즌)
 model Week {
+  attendanceSlots AttendanceSlot[]
   id           Int      @id @default(autoincrement())
   number       Int      @unique // 15
   name         String? // 표시명
@@ -168,6 +170,7 @@ model SettlementExclusion {
 
 /// 출석 등록 세션: 한 번의 출석 등록(주차·소속·시간·카테고리·참석자). 사후 수정용 기록.
 model AttendanceSession {
+  slot AttendanceSlot?
   id         Int      @id @default(autoincrement())
   weekId     Int
   guildId    Int? // 등록 당시 소속(군)
@@ -261,6 +264,7 @@ model BossMonster {
 
 /// 출석 카테고리 (고대성채(5), 쟁탈전(5) ...). weight = 가중 점수.
 model AttendanceCategory {
+  attendanceSlots AttendanceSlot[]
   id        Int      @id @default(autoincrement())
   name      String
   weight    Int      @default(0)
@@ -350,4 +354,21 @@ model Bid {
 
   @@unique([eventItemId, memberId])
   @@index([memberId])
+}
+
+/// 실제 출석일(한국 시간). 기존 세션은 날짜를 추측해 연결하지 않는다.
+model AttendanceSlot {
+  id Int @id @default(autoincrement())
+  day String @db.VarChar(10)
+  time String @db.VarChar(5)
+  guildId Int
+  categoryId Int
+  weekId Int
+  sessionId Int? @unique
+  version Int @default(1)
+  guild Guild @relation(fields:[guildId], references:[id], onDelete:Restrict)
+  category AttendanceCategory @relation(fields:[categoryId], references:[id], onDelete:Restrict)
+  week Week @relation(fields:[weekId], references:[id], onDelete:Cascade)
+  session AttendanceSession? @relation(fields:[sessionId], references:[id], onDelete:SetNull)
+  @@unique([day,time,guildId,categoryId])
 }

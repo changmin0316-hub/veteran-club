@@ -1,0 +1,530 @@
+"use client";
+import { useState, useEffect, useRef, type ComponentProps } from "react";
+import { useRouter } from "next/navigation";
+import AttendanceClient from "./AttendanceClient";
+import Register from "./new/AttendanceNewClient";
+import "./calendar.css";
+
+export type Slot = {
+  id: number;
+  day: string;
+  time: string;
+  guildId: number;
+  weekId: number;
+  categoryId: number;
+  version: number;
+  sessionId: number | null;
+  total: number;
+  members: number[];
+  plays: number;
+  actorName: string | null;
+};
+export type Props = Omit<ComponentProps<typeof AttendanceClient>, "openRegister"> & {
+  start: boolean;
+  squad: number;
+  week: number;
+  actor: number;
+  locked: number[];
+  categories: { id: number; name: string; weight: number }[];
+  members: { id: number; name: string; guildId: number | null }[];
+};
+const tabs = ["출석 달력", "출석 등록", "누적 현황", "개인별 출석"];
+export const kst = () => new Date(Date.now() + 9 * 3600000).toISOString();
+const pad = (n: number) => String(n).padStart(2, "0");
+const statusNames = ["일정 없음", "예정", "미등록", "일부 등록", "등록 완료"];
+export default function AttendanceHub(p: Props) {
+  const router = useRouter();
+  const detail = useRef<HTMLElement>(null);
+  function pick(date: string) {
+    setDay(date);
+    if (window.matchMedia("(max-width:1100px)").matches)
+      requestAnimationFrame(() => detail.current?.scrollIntoView({ block: "start" }));
+  }
+  const [now, setNow] = useState("");
+  const [day, setDay] = useState("");
+  const [tab, setTab] = useState(p.start ? 1 : 0);
+  const [guild, setGuild] = useState(p.guilds.find((g) => g.id === p.squad)?.id ?? (p.start ? p.guilds[0]?.id ?? 0 : 0));
+  const [person, setPerson] = useState(p.actor);
+  const [quick, setQuick] = useState("");
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const [week, setWeek] = useState(p.weeks.find((w) => w.id === p.week)?.id ?? p.weeks[0]?.id ?? 0);
+  const [data, setData] = useState<{ month: string; rows: Slot[] } | null>(null);
+  const [error, setError] = useState(false);
+  const [message, setMessage] = useState("");
+  const [rev, setRev] = useState(0);
+  const [pending, setPending] = useState(false);
+  const month = day.slice(0, 7);
+  const today = now.slice(0, 10);
+  useEffect(() => {
+    const stamp = kst();
+    setNow(stamp);
+    setDay(stamp.slice(0, 10));
+    const clock = setInterval(() => setNow(kst()), 30000);
+    return () => clearInterval(clock);
+  }, []);
+  useEffect(() => {
+    if (!month) return;
+    const ctl = new AbortController();
+    setError(false);
+    fetch("/api/attendance/register?month=" + month, { signal: ctl.signal, cache: "no-store" })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const rows = await r.json();
+        if (!ctl.signal.aborted) setData({ month, rows });
+      })
+      .catch(() => {
+        if (!ctl.signal.aborted) setError(true);
+      });
+    return () => ctl.abort();
+  }, [month, rev]);
+  const ready = data?.month === month && !error;
+  const rows = ready ? data.rows : [];
+  const mine = tab === 3;
+  const name = (id: number) => p.members.find((m) => m.id === id)?.name ?? "이전 길드원";
+  const group = (id: number) => (p.guilds.find((g) => g.id === id)?.order ?? "?") + "군";
+  const category = (id: number) => p.categories.find((c) => c.id === id)?.name ?? "기타";
+  const scoped = rows.filter(
+    (s) => (!guild || s.guildId === guild) && (!mine || s.members.includes(person)),
+  );
+  const filtered = scoped.filter((s) => s.day.startsWith(month));
+  const isShift = (s: Slot) => s.time === "출근" || s.time === "퇴근";
+  const monday = Date.parse(day) - ((new Date(day).getUTCDay() + 6) % 7) * 86400000;
+  const shifts = scoped.filter((s) => isShift(s) && s.sessionId);
+  function totals(label: string, list: Slot[]) {
+    const sum = (t: string) => list.reduce((n, s) => n + (s.time === t ? (mine ? 1 : s.total) : 0), 0);
+    return (
+      <div key={label}>
+        <b>{label}</b>
+        <span>출근 {sum("출근")}회</span>
+        <span>퇴근 {sum("퇴근")}회</span>
+      </div>
+    );
+  }
+  const byDay = new Map<string, Slot[]>();
+  for (const s of filtered) {
+    const list = byDay.get(s.day) ?? [];
+    list.push(s);
+    byDay.set(s.day, list);
+  }
+  const late = (s: Slot) =>
+    !s.sessionId && (isShift(s) ? s.day < today : s.day + "T" + s.time <= now.slice(0, 16));
+  const missing = filtered.filter(late);
+  const selected = byDay.get(day) ?? [];
+  const [y, m] = month.split("-").map(Number);
+  const start = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  const length = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const navigate = (step: number) =>
+    setDay(new Date(Date.UTC(y, m - 1 + step, 1)).toISOString().slice(0, 10));
+  function show(next: number) {
+    setQuick("");
+    setSlot(null);
+    setTab(next);
+    setMessage("");
+    if (next === 1 && !guild) setGuild(p.guilds[0]?.id ?? 0);
+    if (next === 3) setGuild(0);
+    if (next === 0 && p.start) router.replace("/attendance", { scroll: false });
+  }
+  function openRegister(g: number, w: number, s: Slot | null = null, phase = "") {
+    show(1);
+    setGuild(g || p.guilds[0]?.id || 0);
+    setWeek(w);
+    setSlot(s);
+    setQuick(phase);
+    window.scrollTo({ top: 0 });
+  }
+  function refresh() {
+    setData(null);
+    setRev((v) => v + 1);
+  }
+  function saved(text: string) {
+    show(0);
+    setMessage(text);
+    refresh();
+    router.refresh();
+    window.scrollTo({ top: 0 });
+  }
+  async function undo(s: Slot) {
+    const action = s.sessionId ? "reopen" : "cancel";
+    const text = s.sessionId
+      ? "출석을 취소하고 예정 일정으로 되돌릴까요? 참석자의 누적 횟수도 차감됩니다."
+      : "예정 일정을 삭제할까요?";
+    if (
+      !window.confirm(
+        s.day + " " + s.time + " · " + group(s.guildId) + " · " + category(s.categoryId) + "\n" + text,
+      )
+    )
+      return;
+    setPending(true);
+    try {
+      const r = await fetch("/api/attendance/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...s, slotId: s.id, action }),
+      });
+      if (!r.ok) throw Error((await r.json()).message);
+      saved(s.sessionId ? "출석을 취소했습니다." : "일정을 삭제했습니다.");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "처리 실패");
+      refresh();
+    } finally {
+      setPending(false);
+    }
+  }
+  if (!day) return <p role="status">출석 달력을 준비하고 있습니다.</p>;
+  const sorted = [...p.members].sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  return (
+    <>
+      <div className="ac">
+        <div className="ac-tabs">
+          {tabs.map((label, i) =>
+            i === 1 && !p.isManager ? null : (
+              <button
+                key={i}
+                aria-pressed={tab === i}
+                disabled={pending}
+                onClick={() => {
+                  if (tab !== i) show(i);
+                }}
+              >
+                {label}
+              </button>
+            ),
+          )}
+        </div>
+        {message && (
+          <p role="status" className="ac-note">
+            {message}
+          </p>
+        )}
+        {tab !== 2 && (
+          <div className="ac-tools">
+            {mine && (
+              <label>
+                참여자{" "}
+                {p.isManager ? (
+                  <select
+                    aria-label="참여자"
+                    value={person}
+                    onChange={(e) => setPerson(+e.target.value)}
+                  >
+                    {sorted.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  name(p.actor)
+                )}
+              </label>
+            )}
+            <div className="ac-group">
+              {[...(tab === 1 ? [] : [{ id: 0, name: "전체", order: 0 }]), ...p.guilds].map((g) => (
+                <button
+                  key={g.id}
+                  disabled={pending || !!slot}
+                  aria-pressed={guild === g.id}
+                  onClick={() => setGuild(g.id)}
+                  title={g.name}
+                >
+                  {g.id ? g.order + "군" : "전체"}
+                </button>
+              ))}
+            </div>
+            {tab !== 1 && (
+              <button onClick={refresh} disabled={pending}>
+                새로고침
+              </button>
+            )}
+          </div>
+        )}
+        {tab !== 2 && error && (
+          <p role="alert">
+            일정을 불러오지 못했습니다. <button onClick={refresh}>다시 시도</button>
+          </p>
+        )}
+        {tab === 1 && p.isManager && (
+          <Register
+            key={slot?.id ?? 0} setGuild={setGuild}
+            {...{
+              p,
+              guild,
+              week,
+              day,
+              setDay,
+              slot,
+              quick,
+              rows,
+              ready,
+              saved,
+              refresh,
+              pending,
+              setPending,
+            }}
+            cancel={() => {
+              show(0);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        )}
+        {(tab === 0 || mine) && (
+          <>
+            {ready && missing.length > 0 && p.isManager && (
+              <button className="ac-alert" onClick={() => pick(missing[0].day)}>
+                이달 미등록 {missing.length}건 · {missing[0].day.slice(5)} {missing[0].time} 첫 일정 보기
+                →
+              </button>
+            )}
+            <div className="ac-layout">
+              <section className="ac-card">
+                <div className="ac-line">
+                  <button aria-label="이전 달" onClick={() => navigate(-1)}>
+                    ‹
+                  </button>
+                  <h2>
+                    {y}년 {m}월
+                  </h2>
+                  <button aria-label="다음 달" onClick={() => navigate(1)}>
+                    ›
+                  </button>
+                  <button className="ac-end" onClick={() => setDay(today)}>
+                    오늘
+                  </button>
+                </div>
+                {mine ? (
+                  <p className="ac-note">
+                    {name(person)} · 이달 {byDay.size}일 참여 ·{" "}
+                    {filtered.reduce((a, s) => a + s.plays, 0)}회
+                  </p>
+                ) : (
+                  <div className="ac-legend">
+                    {[4, 3, 2, 1].map((i) => (
+                      <span key={i} className={"st" + i}>
+                        ● {statusNames[i]}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="ac-grid">
+                  {Array.from("일월화수목금토").map((t) => (
+                    <span key={t}>{t}</span>
+                  ))}
+                  {Array.from({ length: start }, (_, i) => (
+                    <i key={i} />
+                  ))}
+                  {Array.from({ length }, (_, i) => {
+                    const date = month + "-" + pad(i + 1),
+                      list = byDay.get(date) ?? [],
+                      n = list.filter((s) => s.sessionId).length;
+                    const pairs = new Set(list.filter(isShift).map((s) => s.guildId));
+                    const total = mine
+                      ? list.length
+                      : list.filter((s) => !isShift(s)).length + 2 * pairs.size;
+                    const st = !list.length ? 0 : n === total ? 4 : n ? 3 : list.some(late) ? 2 : 1;
+                    const label = !ready
+                      ? "조회 중"
+                      : mine
+                        ? n
+                          ? "참여"
+                          : "참여 기록 없음"
+                        : statusNames[st];
+                    return (
+                      <button
+                        key={date}
+                        aria-label={date + " " + label}
+                        aria-pressed={date === day}
+                        data-date={date}
+                        aria-current={date === today ? "date" : undefined}
+                        onClick={() => pick(date)}
+                      >
+                        <b>{i + 1}</b>
+                        <small className={"st" + st}>
+                          {!ready
+                            ? "…"
+                            : st === 0
+                              ? ""
+                              : mine
+                                ? n + "건"
+                                : st === 2
+                                  ? "미등록"
+                                  : st === 1
+                                    ? "예정"
+                                    : (st === 4 ? "✓ " : "") + n + "/" + total}
+                        </small>
+                        {mine && list.some(isShift) && (
+                          <small>
+                            {list.some((s) => s.time === "출근") ? "출" : ""}
+                            {list.some((s) => s.time === "퇴근") ? "퇴" : ""}
+                          </small>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="ac-help">
+                  {mine
+                    ? "참여가 확인된 날짜만 표시합니다."
+                    : "각 군의 출퇴근은 두 건 모두 등록해야 완료입니다. 인원 차이는 날짜를 눌러 확인하세요. 출퇴근은 한국 날짜가 지나면, 기타 일정은 예정 시각이 지나면 미등록으로 표시합니다."}
+                </p>
+              </section>
+              <section ref={detail} className="ac-card ac-detail">
+                <div className="ac-line">
+                  <h2>{day.slice(5).replace("-", "월 ")}일</h2>
+                  <span>{guild ? group(guild) : "전체 군"}</span>
+                  {p.isManager && !mine && (
+                    <button
+                      className="ac-end ac-primary"
+                      disabled={pending}
+                      onClick={() => openRegister(guild, week)}
+                    >
+                      + 등록
+                    </button>
+                  )}
+                </div>
+                {ready && (
+                  <>
+                    <div className="ac-shifts">
+                      <strong>{mine ? name(person) : "참석 인원 합계"} · 출퇴근</strong>
+                      {totals(
+                        "선택일",
+                        shifts.filter((s) => s.day === day),
+                      )}
+                      {totals(
+                        "주간 (월~일)",
+                        shifts.filter(
+                          (s) => Date.parse(s.day) >= monday && Date.parse(s.day) < monday + 604800000,
+                        ),
+                      )}
+                      {totals(
+                        "월간",
+                        shifts.filter((s) => s.day.startsWith(month)),
+                      )}
+                    </div>
+                    {p.guilds
+                      .filter((g) => !guild || guild === g.id)
+                      .map((g) => {
+                        const pair = rows.filter(
+                          (s) => s.guildId === g.id && s.day === day && isShift(s),
+                        );
+                        if (
+                          (!pair.length && (!p.isManager || (!guild && selected.length > 0))) ||
+                          (mine && !pair.some((s) => s.members.includes(person)))
+                        )
+                          return null;
+                        const enter = pair.find((s) => s.time === "출근"),
+                          exit = pair.find((s) => s.time === "퇴근");
+                        const status = (s?: Slot) =>
+                          mine
+                            ? s?.members.includes(person)
+                              ? "참여"
+                              : "기록 없음"
+                            : s?.sessionId
+                              ? s.total + "명"
+                              : s && !late(s)
+                                ? "예정"
+                                : "미등록";
+                        const extra = exit?.members.filter((id) => !enter?.members.includes(id)) ?? [];
+                        const waiting = enter?.members.filter((id) => !exit?.members.includes(id)) ?? [];
+                        return (
+                          <div className="ac-pair" key={g.id}>
+                            <b>{group(g.id)}</b> · 출근 {status(enter)} · 퇴근 {status(exit)}
+                            {!mine && p.isManager && (
+                              <>
+                                {enter?.sessionId && exit?.sessionId && (
+                                  <p>
+                                    인원 차이 {Math.abs(enter.total - exit.total)}명 · 두 번 모두{" "}
+                                    {enter.members.length - waiting.length}명
+                                  </p>
+                                )}
+                                {extra.length > 0 && (
+                                  <p>
+                                    퇴근만 {extra.length}명 · {extra.map(name).join(", ")}
+                                  </p>
+                                )}
+                                <div className="ac-line">
+                                  {["출근", "퇴근"].map((t) => {
+                                    const current = pair.find((s) => s.time === t),
+                                      w = current?.weekId ?? pair[0]?.weekId ?? week;
+                                    return (
+                                      <button
+                                        key={t}
+                                        disabled={pending || (!!pair.length && p.locked.includes(w))}
+                                        onClick={() => openRegister(g.id, w, current ?? null, t)}
+                                      >
+                                        {t} {current?.sessionId ? "수정" : day > today ? "예약" : "등록"}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </>
+                            )}
+                            {!mine && p.isManager && waiting.length > 0 && (
+                              <p>
+                                출근만 {waiting.length}명 · {waiting.map(name).join(", ")}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </>
+                )}
+                {!ready ? (
+                  <p className="ac-help">{error ? "조회 실패" : "일정을 불러오는 중입니다."}</p>
+                ) : !selected.length ? (
+                  <p className="ac-empty">
+                    {mine ? "참여 기록이 없습니다." : "등록된 일정이 없습니다."}
+                  </p>
+                ) : (
+                  selected.map((s) => (
+                    <article key={s.id}>
+                      <div className="ac-line">
+                        <strong>{s.time}</strong>
+                        <span>{group(s.guildId)}</span>
+                        <b className={s.sessionId ? "st4" : late(s) ? "st2" : "st1"}>
+                          {s.sessionId ? (mine ? "참여" : "등록 완료") : late(s) ? "미등록" : "예정"}
+                        </b>
+                      </div>
+                      <h3>{category(s.categoryId)}</h3>
+                      <p>
+                        {p.weeks.find((w) => w.id === s.weekId)?.label}{" "}
+                        {s.sessionId && " · " + s.total + "명 · " + s.plays + "회"}{" "}
+                        {s.actorName && " · " + s.actorName}
+                      </p>
+                      {s.sessionId && p.isManager && (
+                        <details>
+                          <summary>참석 명단 보기</summary>
+                          {s.members.map(name).join(" · ")}
+                        </details>
+                      )}
+                      {!mine &&
+                        p.isManager &&
+                        (p.locked.includes(s.weekId) ? (
+                          <p>마감된 주차</p>
+                        ) : (
+                          <div className="ac-line">
+                            <button
+                              disabled={pending}
+                              onClick={() => openRegister(s.guildId, s.weekId, s)}
+                            >
+                              {s.sessionId ? "참석자 수정" : "출석 체크"}
+                            </button>
+                            <button disabled={pending} onClick={() => undo(s)}>
+                              {s.sessionId ? "출석 취소" : "일정 삭제"}
+                            </button>
+                          </div>
+                        ))}
+                    </article>
+                  ))
+                )}
+                <p className="ac-help">
+                  출석일을 알 수 없는 과거 기록은 ‘누적 현황’에서 주차별로 확인하세요.
+                </p>
+              </section>
+            </div>
+          </>
+        )}
+      </div>
+      {tab === 2 && <AttendanceClient {...p} openRegister={openRegister} />}
+    </>
+  );
+}

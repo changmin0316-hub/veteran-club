@@ -20,6 +20,7 @@ interface Category {
   name: string;
 }
 interface Session {
+  day: string | null;
   id: number;
   time: string;
   plays: number;
@@ -33,19 +34,23 @@ interface Session {
 }
 
 export default function SessionManager({
+  guildId,
   initial,
   weekId,
   settled,
   canEdit,
   onChanged,
 }: {
+  guildId: number | null;
   initial: SessionList | null;
   weekId: number | null;
   settled: boolean;
   canEdit: boolean;
   onChanged: () => void;
 }) {
-  const [sessions, setSessions] = useState<Session[]>(initial?.sessions ?? []);
+  const [allSessions, setSessions] = useState<Session[]>(initial?.sessions ?? []);
+  const [showShared, setShowShared] = useState(false);
+  const sessions = allSessions.filter((s) => (showShared ? s.guildId === null : s.guildId === guildId));
   const [roster, setRoster] = useState<RosterMember[]>(initial?.roster ?? []);
   const [categories, setCategories] = useState<Category[]>(initial?.categories ?? []);
   const first = useRef(initial?.weekId);
@@ -90,12 +95,18 @@ export default function SessionManager({
   }, [weekId]);
 
   useEffect(() => {
-    const invalidate = () => { version.current += 1; };
+    const invalidate = () => {
+      version.current += 1;
+    };
     if (first.current === weekId) return invalidate;
     first.current = undefined;
     const timer = window.setTimeout(load, 0);
     setEditId(null);
-    return () => { window.clearTimeout(timer); invalidate(); };
+    setShowShared(false);
+    return () => {
+      window.clearTimeout(timer);
+      invalidate();
+    };
   }, [load, weekId]);
 
   function flash(m: string) {
@@ -143,7 +154,11 @@ export default function SessionManager({
   }
 
   async function remove(s: Session) {
-    if (!window.confirm(`이 출석 기록(${s.categoryName}, ${s.members.length}명)을 삭제할까요? 누적 출석에서 차감됩니다.`))
+    if (
+      !window.confirm(
+        `이 출석 기록(${s.categoryName}, ${s.members.length}명)을 삭제할까요? 누적 출석에서 차감됩니다.`,
+      )
+    )
       return;
     setBusy(true);
     try {
@@ -161,26 +176,81 @@ export default function SessionManager({
   }
 
   // 편집 중인 세션의 소속에 맞는 후보 길드원
-  const candidates = (s: Session) =>
-    roster.filter((m) => (s.guildId ? m.guildId === s.guildId : true));
+  const candidates = (s: Session) => roster.filter((m) => (s.guildId ? m.guildId === s.guildId : true));
 
+  const totals = new Map<number, { name: string; enter: number; exit: number }>();
+  if (!loading && !failed && !showShared) {
+    for (const m of roster)
+      if (m.guildId === guildId) totals.set(m.id, { name: m.name, enter: 0, exit: 0 });
+    for (const session of sessions) {
+      if (!session.day || !["출근", "퇴근"].includes(session.time)) continue;
+      for (const m of session.members) {
+        const row = totals.get(m.id) ?? { name: m.name, enter: 0, exit: 0 };
+        if (session.time === "출근") row.enter++;
+        else row.exit++;
+        totals.set(m.id, row);
+      }
+    }
+  }
+  const values = Array.from(totals.values());
+  const entered = values.reduce((n, r) => n + r.enter, 0),
+    exited = values.reduce((n, r) => n + r.exit, 0);
   return (
     <div className="mt-6">
+      {!loading && !failed && !showShared && (
+        <details className="ac-weekly" open={entered + exited > 0}>
+          <summary>
+            주차별 출퇴근 · 출근 {entered}회 · 퇴근 {exited}회 · 합계 {entered + exited}회
+          </summary>
+          <p>선택한 군의 날짜별 출퇴근 기록만 집계합니다. 기존 누적 횟수와 중복 합산하지 않습니다.</p>
+          <div className="ac-counts">
+            <b>캐릭터명</b>
+            <b>출근</b>
+            <b>퇴근</b>
+            <b>합계</b>
+          </div>
+          {Array.from(totals, ([id, r]) => (
+            <div className="ac-counts" key={id}>
+              <span>{r.name}</span>
+              <span>{r.enter}</span>
+              <span>{r.exit}</span>
+              <b>{r.enter + r.exit}</b>
+            </div>
+          ))}
+        </details>
+      )}
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-neutral-700">
           출석 등록 기록{" "}
-          <span className="text-neutral-400">{loading ? "조회 중" : failed ? "" : "(" + sessions.length + ")"}</span>
+          <span className="text-neutral-400">
+            {loading ? "조회 중" : failed ? "" : "(" + sessions.length + ")"}
+          </span>
         </h3>
         {msg && <span className="text-xs text-sky-600">{msg}</span>}
       </div>
       <p className="mb-2 text-xs text-neutral-400">
         {canEdit
-          ? "각 출석 등록 건을 개별로 확인·수정할 수 있습니다. 참석자를 바꾸거나 삭제하면 위의 누적 출석현황에 자동 반영됩니다."
+          ? "날짜가 있는 출석은 달력에서 수정하세요. 출석일 미확인 기록은 등록 시각만 표시합니다."
           : "출석이 등록된 내역을 확인할 수 있습니다. (수정은 운영진만 가능)"}
       </p>
 
+      {allSessions.some((s) => s.guildId === null) && (
+        <button
+          className="vc-btn mb-2"
+          onClick={() => {
+            setEditId(null);
+            setShowShared(!showShared);
+          }}
+        >
+          {showShared ? "선택한 군으로 돌아가기" : "소속 미지정 기록 따로 보기"}
+        </button>
+      )}
       {loading && <p className="py-4 text-center text-sm text-neutral-400">불러오는 중...</p>}
-      {!loading && failed && <p role="alert">출석 기록을 불러오지 못했습니다. <button onClick={load}>다시 시도</button></p>}
+      {!loading && failed && (
+        <p role="alert">
+          출석 기록을 불러오지 못했습니다. <button onClick={load}>다시 시도</button>
+        </p>
+      )}
       {!loading && !failed && sessions.length === 0 && (
         <p className="rounded-lg border border-dashed border-neutral-200 py-6 text-center text-sm text-neutral-400">
           이 주차의 출석 등록 기록이 없습니다.
@@ -188,127 +258,123 @@ export default function SessionManager({
       )}
 
       <div className="space-y-2">
-        {!loading && !failed && sessions.map((s) => (
-          <div
-            key={s.id}
-            className="rounded-2xl border border-neutral-200 bg-white p-3"
-          >
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">
-                {s.guildName}
-              </span>
-              <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                {s.categoryName}
-              </span>
-              {s.time && (
-                <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
-                  ⏱ {s.time}
+        {!loading &&
+          !failed &&
+          sessions.map((s) => (
+            <div key={s.id} className="rounded-2xl border border-neutral-200 bg-white p-3">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">
+                  {s.guildName}
                 </span>
-              )}
-              <span className="text-xs text-neutral-400">×{s.plays}회</span>
-              <span className="text-xs text-neutral-400">
-                {s.members.length}명
-              </span>
-              <span className="ml-auto text-xs text-neutral-400">
-                {koreanSessionTime(s.createdAt)}
-                {s.actorName ? ` · ${s.actorName}` : ""}
-              </span>
-            </div>
-
-            {editId === s.id ? (
-              <div className="mt-3">
-                <label className="mb-3 flex items-center gap-2 text-xs text-neutral-500">
-                  <span className="font-medium">출석 카테고리</span>
-                  <select
-                    value={draftCat}
-                    onChange={(e) =>
-                      setDraftCat(e.target.value ? Number(e.target.value) : "")
-                    }
-                    className="rounded border border-neutral-300 px-2 py-1 text-xs focus:border-sky-400 focus:outline-none"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="mb-2 text-xs text-neutral-500">
-                  참석자 선택 ({draft.size}/{candidates(s).length})
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                  {candidates(s).map((m) => {
-                    const on = draft.has(m.id);
-                    return (
-                      <button
-                        key={m.id}
-                        onClick={() => toggle(m.id)}
-                        className={[
-                          "rounded px-2.5 py-1.5 text-left text-xs transition",
-                          on
-                            ? "bg-sky-100 text-sky-700 ring-1 ring-sky-300"
-                            : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200",
-                        ].join(" ")}
-                      >
-                        {on ? "✓ " : ""}
-                        {m.name}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="mt-3 flex justify-end gap-2">
-                  <button
-                    onClick={() => setEditId(null)}
-                    disabled={busy}
-                    className="rounded border border-neutral-300 bg-neutral-50 px-3 py-1.5 text-xs text-neutral-600 hover:bg-neutral-100"
-                  >
-                    취소
-                  </button>
-                  <button
-                    onClick={() => saveEdit(s)}
-                    disabled={busy}
-                    className="rounded-lg bg-sky-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
-                  >
-                    {busy ? "저장 중..." : "참석자 저장"}
-                  </button>
-                </div>
+                <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                  {s.categoryName}
+                </span>
+                <span>{s.day ?? "출석일 미확인"}</span>
+                {s.time && (
+                  <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+                    ⏱ {s.time}
+                  </span>
+                )}
+                <span className="text-xs text-neutral-400">×{s.plays}회</span>
+                <span className="text-xs text-neutral-400">{s.members.length}명</span>
+                <span className="ml-auto text-xs text-neutral-400">
+                  {koreanSessionTime(s.createdAt)}
+                  {s.actorName ? ` · ${s.actorName}` : ""}
+                </span>
               </div>
-            ) : (
-              <div className="mt-2 flex items-start gap-2">
-                <div className="flex-1 flex flex-wrap gap-1">
-                  {s.members.map((m) => (
-                    <span
-                      key={m.id}
-                      className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700"
+
+              {editId === s.id ? (
+                <div className="mt-3">
+                  <label className="mb-3 flex items-center gap-2 text-xs text-neutral-500">
+                    <span className="font-medium">출석 카테고리</span>
+                    <select
+                      value={draftCat}
+                      onChange={(e) => setDraftCat(e.target.value ? Number(e.target.value) : "")}
+                      className="rounded border border-neutral-300 px-2 py-1 text-xs focus:border-sky-400 focus:outline-none"
                     >
-                      {m.name}
-                    </span>
-                  ))}
-                  {s.members.length === 0 && (
-                    <span className="text-xs text-neutral-400">참석자 없음</span>
-                  )}
-                </div>
-                {canEdit && !settled && (
-                  <div className="flex shrink-0 gap-1">
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="mb-2 text-xs text-neutral-500">
+                    참석자 선택 ({draft.size}/{candidates(s).length})
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                    {candidates(s).map((m) => {
+                      const on = draft.has(m.id);
+                      return (
+                        <button
+                          key={m.id}
+                          onClick={() => toggle(m.id)}
+                          className={[
+                            "rounded px-2.5 py-1.5 text-left text-xs transition",
+                            on
+                              ? "bg-sky-100 text-sky-700 ring-1 ring-sky-300"
+                              : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200",
+                          ].join(" ")}
+                        >
+                          {on ? "✓ " : ""}
+                          {m.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-3 flex justify-end gap-2">
                     <button
-                      onClick={() => startEdit(s)}
-                      className="rounded border border-sky-300 px-2.5 py-1 text-xs text-sky-700 hover:bg-sky-50"
+                      onClick={() => setEditId(null)}
+                      disabled={busy}
+                      className="rounded border border-neutral-300 bg-neutral-50 px-3 py-1.5 text-xs text-neutral-600 hover:bg-neutral-100"
                     >
-                      수정
+                      취소
                     </button>
                     <button
-                      onClick={() => remove(s)}
+                      onClick={() => saveEdit(s)}
                       disabled={busy}
-                      className="rounded border border-red-300 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      className="rounded-lg bg-sky-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
                     >
-                      삭제
+                      {busy ? "저장 중..." : "참석자 저장"}
                     </button>
                   </div>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
+                </div>
+              ) : (
+                <div className="mt-2 flex items-start gap-2">
+                  <div className="flex-1 flex flex-wrap gap-1">
+                    {s.members.map((m) => (
+                      <span
+                        key={m.id}
+                        className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700"
+                      >
+                        {m.name}
+                      </span>
+                    ))}
+                    {s.members.length === 0 && (
+                      <span className="text-xs text-neutral-400">참석자 없음</span>
+                    )}
+                  </div>
+                  {canEdit && !settled && !s.day && (
+                    <div className="flex shrink-0 gap-1">
+                      <button
+                        onClick={() => startEdit(s)}
+                        className="rounded border border-sky-300 px-2.5 py-1 text-xs text-sky-700 hover:bg-sky-50"
+                      >
+                        수정
+                      </button>
+                      <button
+                        onClick={() => remove(s)}
+                        disabled={busy}
+                        className="rounded border border-red-300 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        삭제
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
       </div>
     </div>
   );
