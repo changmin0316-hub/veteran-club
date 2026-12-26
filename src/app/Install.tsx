@@ -95,7 +95,7 @@ export function InstallProvider({ children }: { children: ReactNode }) {
     }
     showGuide();
   }
-  const label = device === "android" ? "베테랑 클럽 설치하기" : device === "pc" ? "바탕화면 바로가기" : "홈 화면에 추가";
+  const label = device === "android" ? "베테랑 클럽 설치하기" : device === "pc" ? "바탕화면 바로가기" : "설치 방법 보기";
   return <Install.Provider value={!device || installed || standalone ? null : { open, label }}>
     {children}
     <dialog className="vc-guide" ref={dialog} aria-labelledby="vc-install-title">

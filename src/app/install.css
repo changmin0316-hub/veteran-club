@@ -76,3 +76,11 @@ body:has(.vc-guide[open]) { overflow:hidden; }
 .vc-guide .vc-drag-link > * { pointer-events:none; }
 .vc-guide .vc-drag-link:hover,.vc-guide .vc-drag-link:focus-visible { background:#483821; outline:2px solid #ffd785; }
 .vc-guide .vc-drag-link:active { cursor:grabbing; }
+
+.vc-apple-info { margin:0 0 10px; padding:10px 12px; background:#1d2a41; border-radius:12px; }
+.vc-apple-info strong { color:#e1eeff; font-size:14px; }
+.vc-apple-info p { margin-top:4px; }
+.vc-apple-info .vc-copy-home { width:100%; margin-top:8px; background:#324c73; color:white; border:1px solid #739bd5; }
+.vc-apple-info input { width:100%; min-width:0; font-size:16px; color:#fff; background:#151f32; padding:8px; user-select:text; }
+.vc-guide:has(.vc-apple-info) header { z-index:1; }
+.vc-walk-info:has(.vc-apple-info) { min-width:0; }
