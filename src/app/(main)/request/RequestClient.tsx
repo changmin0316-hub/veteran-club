@@ -303,18 +303,18 @@ export default function RequestClient({
                 key={it.eventItemId}
                 className="min-w-0 rounded-2xl border border-neutral-200 bg-white p-4"
               >
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="distribution-head mb-2 flex items-center justify-between">
+                  <div className="distribution-info flex items-center gap-2">
                     <span className="font-semibold">{it.itemName}</span>
                     <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-500">
                       {it.rarity}
                     </span>
                     {it.basePrice > 0 && (
-                      <span className="vc-num rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 tabular-nums">
+                      <span className="distribution-price vc-num rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 tabular-nums">
                         💎 {it.basePrice.toLocaleString()}
                       </span>
                     )}
-                    <span className="text-xs text-neutral-400">
+                    <span className="distribution-count text-xs text-neutral-400">
                       신청 {it.bidders.length}명
                     </span>
                   </div>

@@ -299,6 +299,9 @@ body.login-bg {
    시안 페이지 헤더 — 라우트별 제목 + 설명 (AppShell에서 렌더)
    ========================================================= */
 .vc-phead { margin: 0 0 18px; }
+@media (max-width: 1024px) {
+  .vc-mtop + :is(.vc-phead, .vc-profile) { padding-top: 16px; }
+}
 .vc-phead h1 { font-size: 22px; font-weight: 800; letter-spacing: -.01em; color: #e9ecf1; line-height: 1.2; }
 .vc-phead p { color: #99a1ad; font-size: 13px; margin-top: 5px; }
 @media (max-width: 768px) {
@@ -353,10 +356,13 @@ body.login-bg {
   border-bottom: 1px solid var(--vc-border);
 }
 .vc-grid-scroll tr > * + * { border-left: 1px solid #222832; }
-.vc-grid-scroll th {
+.vc-grid-scroll thead {
   position: sticky;
   top: 0;
   z-index: 12;
+  background: var(--vc-panel-2);
+}
+.vc-grid-scroll th {
   height: 42px;
   background: var(--vc-panel-2);
   font-size: 13px;
@@ -370,21 +376,28 @@ body.login-bg {
 .vc-grid-scroll td:not([colspan]):not(.text-right) { overflow-wrap: anywhere; }
 .vc-pick-grid table { min-width: 550px; }
 .vc-payout-grid table,.vc-gift-grid table { min-width: 680px; }
-.vc-pick-grid tr > :first-child:not([colspan]) { width: 52px; min-width: 52px; }
+.vc-pick-grid { --mode-width: 52px; }
+.vc-pick-grid:has(td:first-child select) { --mode-width: 112px; }
+.vc-pick-grid tr > :first-child:not([colspan]) { width: var(--mode-width); min-width: var(--mode-width); }
+.vc-pick-grid td:first-child select { width: 100%; }
 .vc-members-grid tr:has(> .left-10) > :first-child { width: 2.5rem; min-width: 2.5rem; }
 .vc-grid-scroll:not(.vc-members-grid,.vc-log-grid) tr > :first-child:not([colspan]),
 .vc-pick-grid tr > :nth-child(2) {
   position: sticky;
   left: 0;
-  z-index: 2;
 }
-.vc-pick-grid tr > :nth-child(2) { left: 52px; }
+.vc-pick-grid tr > :nth-child(2) { left: var(--mode-width); }
+@media (max-width: 639px) {
+  .vc-pick-grid:has(td:first-child select) tr > :nth-child(2) { left: auto; }
+  .vc-pick-grid:has(td:first-child select) thead tr > th:first-child { z-index: 16; }
+  .vc-pick-grid:has(td:first-child select) tbody tr > td:first-child { z-index: 3; }
+}
 .vc-grid-scroll:not(.vc-members-grid,.vc-log-grid,.vc-pick-grid) tr > :first-child:not([colspan]),
 .vc-pick-grid tr > :nth-child(2) { min-width: 112px; max-width: 180px; }
-.vc-grid-scroll:not(.vc-members-grid,.vc-log-grid) th:first-child,
-.vc-pick-grid th:nth-child(2),.vc-grid-scroll th.sticky { z-index: 15; }
+.vc-grid-scroll:not(.vc-members-grid,.vc-log-grid) thead tr > th:first-child,
+.vc-pick-grid thead tr > th:nth-child(2),.vc-grid-scroll th.sticky { z-index: 15; }
 .vc-grid-scroll:not(.vc-members-grid,.vc-log-grid) td:first-child:not([colspan]),
-.vc-pick-grid td:nth-child(2) { background-color: inherit; }
+.vc-pick-grid td:nth-child(2) { z-index: 2; background-color: inherit; }
 @media (hover:hover) {
   .vc-grid-scroll tbody tr:hover td { box-shadow: inset 0 0 0 999px #f3b63c0d; }
 }
@@ -500,11 +513,30 @@ body:has(.vc-overlay) { overflow: hidden; }
 }
 
 /* Member editor: one set of controls for both compact and desktop layouts. */
+.distribution-head, .distribution-info { flex-wrap: wrap; gap: 8px; }
+.distribution-info > :first-child, .distribution-head > span {
+  min-width: 0; word-break: keep-all; overflow-wrap: anywhere;
+}
+.distribution-info > :not(:first-child), .distribution-head button { white-space: nowrap; }
+@media (max-width: 767px) {
+  .distribution-head { display: grid; grid-template-columns: minmax(0,1fr); }
+  .distribution-info {
+    display: grid; grid-template-columns: minmax(0,1fr) auto;
+    gap: 8px; align-items: center;
+  }
+  .distribution-info > :first-child { grid-area: 1 / 1; text-wrap: pretty; }
+  .distribution-info > :nth-child(2) { grid-area: 1 / 2; justify-self: end; }
+  .distribution-price { grid-area: 2 / 1; justify-self: start; }
+  .distribution-count { grid-area: 2 / 2; justify-self: end; }
+  .distribution-head > span { justify-content: flex-end; flex-wrap: wrap; }
+}
 .vc-member-edit .member-compact { display: none; }
 @media (max-width: 1440px) {
   .vc-members-grid .vc-member-edit { display: block; min-width: 0; }
   .vc-member-edit :is(thead,tbody) { display: block; }
   .vc-member-edit thead { position: sticky; top: 0; z-index: 3; background: var(--vc-panel-2); }
+  /* Grid cells can stack above the sticky heading even with static positioning. */
+  .vc-member-edit tbody { isolation: isolate; }
   .vc-member-edit tr {
     display: grid; grid-template-columns: repeat(12,minmax(0,1fr));
     align-items: center; border-bottom: 1px solid var(--vc-border);
@@ -607,3 +639,44 @@ body:has(.vc-overlay) { overflow: hidden; }
 .dark .vc-policy { color: #fffaf0; }
 .dark .vc-policy h2, .dark .vc-policy a { color: #ffd278; }
 .dark .vc-policy-error { color: #ffacb4; }
+
+/* Keep Korean phrases intact while allowing long unbroken names to fit. */
+.vc-main :where(h1,h2,h3,p,.vc-policy,.subbar-sticky,button,label,.rounded.bg-neutral-100,.rounded-lg.bg-neutral-100,.rounded-lg.bg-amber-50) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.vc-main :where(h1,h2,h3,p,.vc-policy) { text-wrap: pretty; }
+.vc-main :where(button, input, select, textarea) { scroll-margin-top: calc(var(--nav-h, 0px) + 12px); }
+.vc-main .vc-profile label { min-width: 0; }
+.vc-main .vc-profile label > span { display: block; margin-block: 4px; }
+.vc-main .vc-category-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+.vc-category-add input[placeholder] { grid-area: 1 / 1 / 2 / -1; }
+.vc-category-add input[type=number] { min-width: 0; width: 100%; }
+.vc-main .vc-member-actions { gap: 8px; flex-wrap: wrap; }
+.vc-main .vc-member-actions button { white-space: nowrap; }
+.vc-main :is(.vc-category-add,.vc-event-fields,.vc-member-actions,.subbar-sticky,.vc-profile) :is(input:not([type=checkbox],[type=radio],[type=file]),select,button) {
+  min-height: 44px;
+}
+@media (max-width: 1024px) {
+  .vc-main .subbar-sticky { gap: 8px; flex-wrap: wrap; }
+  .vc-main .subbar-sticky > :is(input,select) { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 639px) {
+  .vc-main .vc-member-actions {
+    display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .vc-main .vc-member-actions button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .vc-main .subbar-sticky > input:has(+ .vc-member-actions) { width: 100%; }
+  /* A multi-row toolbar would cover the member list on short screens. */
+  .vc-main .subbar-sticky:has(.vc-member-actions) { position: static; }
+  .vc-main .vc-policy button { min-height: 44px; }
+  .vc-main .vc-event-fields { gap: 10px; }
+  .vc-main .vc-event-limits { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .vc-event-limits > span { grid-column: 1 / -1; }
+  .vc-event-limits > label { flex-direction: column; text-align: center; }
+  .vc-event-limits > label input { min-height: 44px; }
+}
+.vc-main .flex.gap-1\.5:has(> input, > button) { gap: 8px; }
+.vc-main .flex:has(> input, > select) > :is(button,select,input:not([type=checkbox],[type=radio],[type=file],[type=color])) {
+  min-height: 44px;
+}

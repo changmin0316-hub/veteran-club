@@ -679,7 +679,7 @@ export default function UsersClient({
           className="ml-auto w-40 rounded border border-neutral-300 px-3 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
         />
         {isManager && (
-          <div className="flex gap-1.5">
+          <div className="vc-member-actions flex gap-1.5">
             <button onClick={resetPasswords} disabled={busy} className={btnGhost}>
               비번초기화
             </button>

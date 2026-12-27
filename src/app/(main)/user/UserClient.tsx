@@ -179,7 +179,7 @@ export default function UserClient({
   const total = form.attack + form.defense + form.accuracy;
 
   return (
-    <section className="max-w-2xl">
+    <section className="vc-profile max-w-2xl">
       <div className="mb-4 flex items-center gap-2">
         {isManagerEdit && (
           <a
@@ -214,7 +214,7 @@ export default function UserClient({
         </Field>
 
         {!isManagerEdit && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="현재 비밀번호 (변경 시)">
               <input
                 type="password"

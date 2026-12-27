@@ -234,7 +234,7 @@ export default function EventClient({
       </p>
 
       <div className="rounded-2xl border border-neutral-200 bg-white p-3">
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="vc-event-fields flex flex-col gap-2 lg:flex-row">
           <select
             value={guildId}
             onChange={(e) => setGuildId(e.target.value)}
@@ -264,13 +264,14 @@ export default function EventClient({
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && createEvent()}
-            placeholder="분배할 이벤트 이름 ex) 10.17 - 21시 30분 보스"
+            aria-label="분배 이벤트 이름"
+            placeholder="이벤트명 (예시 10월 17일 보스)"
             className="flex-1 rounded border border-neutral-300 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none"
           />
         </div>
 
         {/* 출석률 구간별 랜덤 낙찰 한도 (1인당, 수동 낙찰은 제한 없음) */}
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded border border-dashed border-neutral-200 bg-neutral-50 px-3 py-2">
+        <div className="vc-event-limits mt-2 flex flex-wrap items-center gap-2 rounded border border-dashed border-neutral-200 bg-neutral-50 px-3 py-2">
           <span className="text-xs font-semibold text-neutral-500">
             🎲 랜덤 낙찰 한도 (1인당)
           </span>

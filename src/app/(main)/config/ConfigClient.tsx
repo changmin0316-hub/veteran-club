@@ -79,7 +79,7 @@ export default function ConfigClient({
         {/* 주차 */}
         <Panel title="주차">
           <AddRow
-            placeholder="주차 이름 ex) 10월 3주차 - 쟁"
+            placeholder="주차 이름 (예시 10월 3주차)"
             onAdd={async (val) => {
               const d = await api("/api/weeks", "POST", { name: val });
               setWeeks((w) =>
@@ -393,7 +393,7 @@ function CategoryAdd({
 
   return (
     <div>
-      <div className="flex gap-1.5">
+      <div className="vc-category-add flex gap-1.5">
         <input
           type="number"
           value={sortOrder}
@@ -404,7 +404,7 @@ function CategoryAdd({
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="카테고리 이름 ex) 고대성채"
+          placeholder="카테고리 이름"
           className="min-w-0 flex-1 rounded border border-neutral-300 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
         />
         <input
