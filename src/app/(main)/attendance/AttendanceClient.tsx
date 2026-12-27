@@ -302,7 +302,9 @@ export default function AttendanceClient({
       <SessionManager key={guildId} guildId={guildId}
         initial={initialSessions}
         weekId={weekId}
-        settled={settled || !!weeks.find(w=>w.id===weekId)?.settled || loading || !data || data.week.id !== weekId}
+        settled={settled}
+        checkingWeek={loading || !data || data.week.id !== weekId}
+        weekError={!!error}
         switchToOwn={!isAdmin && isManager && titleGuildId && titleGuildId!==guildId && guilds.some(g=>g.id===titleGuildId) ? ()=>setGuildId(titleGuildId) : undefined}
         openSession={slot=>openRegister(slot.guildId,slot.weekId,slot)}
         dirty={dirtyCount>0}

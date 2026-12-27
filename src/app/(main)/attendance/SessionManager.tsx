@@ -49,7 +49,7 @@ export default function SessionManager({
   initial,
   weekId,
   settled,
-  canEditTitle, admin, switchToOwn, openSession, dirty,
+  checkingWeek, weekError, canEditTitle, admin, switchToOwn, openSession, dirty,
   canEdit,
   onChanged,
 }: {
@@ -58,6 +58,8 @@ export default function SessionManager({
   weekId: number | null;
   settled: boolean;
   canEditTitle: boolean;
+  checkingWeek: boolean;
+  weekError: boolean;
   dirty: boolean;
   switchToOwn?: ()=>void;
   openSession: (slot:Slot)=>void;
@@ -76,7 +78,7 @@ export default function SessionManager({
   const [loadedWeek, setLoadedWeek] = useState(initial?.weekId ?? null);
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
-  const loading = pending || weekId !== loadedWeek;
+  const loading = pending || weekId !== loadedWeek || checkingWeek;
   const [editId, setEditId] = useState<number | null>(null);
   const [draft, setDraft] = useState<Set<number>>(new Set());
   const [draftCat, setDraftCat] = useState<number | "">("");
@@ -294,7 +296,7 @@ export default function SessionManager({
           {showShared ? "선택한 군으로 돌아가기" : "소속 미지정 기록 따로 보기"}
         </button>
       )}
-      {loading && <p className="py-4 text-center text-sm text-neutral-400">불러오는 중...</p>}
+      {loading && <p className="py-4 text-center text-sm text-neutral-400">{weekError ? "주차를 확인할 수 없습니다. 누적 현황을 다시 불러와 주세요." : "불러오는 중..."}</p>}
       {!loading && failed && (
         <p role="alert">
           출석 기록을 불러오지 못했습니다. <button onClick={load}>다시 시도</button>
