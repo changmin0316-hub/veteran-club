@@ -8,6 +8,7 @@ import type { WeekOpt, GuildOpt, SettlementResult } from "../settlement-types";
 import { useAttendanceTable } from "./useAttendanceTable";
 import { WeekSelect, GuildTabs, SortTh, useRowSort } from "../SettlementControls";
 import type { SessionList } from "@/lib/attendance-read";
+import type { Slot } from "./AttendanceHub";
 import SessionManager from "./SessionManager";
 
 type Edits = Record<string, number>; // `${memberId}:${categoryId}` -> count
@@ -24,7 +25,7 @@ export default function AttendanceClient({
   myName,
 }: {
   titleGuildId?: number | null;
-  openRegister: (guild:number, week:number)=>void;
+  openRegister: (guild:number, week:number, slot?:Slot)=>void;
   initialSessions: SessionList | null;
   initial: SettlementResult | null;
   weeks: WeekOpt[];
@@ -301,7 +302,10 @@ export default function AttendanceClient({
       <SessionManager key={guildId} guildId={guildId}
         initial={initialSessions}
         weekId={weekId}
-        settled={settled}
+        settled={settled || !!weeks.find(w=>w.id===weekId)?.settled || loading || !data || data.week.id !== weekId}
+        switchToOwn={!isAdmin && isManager && titleGuildId && titleGuildId!==guildId && guilds.some(g=>g.id===titleGuildId) ? ()=>setGuildId(titleGuildId) : undefined}
+        openSession={slot=>openRegister(slot.guildId,slot.weekId,slot)}
+        dirty={dirtyCount>0}
         canEdit={isManager}
         canEditTitle={isAdmin || (isManager && !!titleGuildId && titleGuildId===guildId)}
         admin={isAdmin}

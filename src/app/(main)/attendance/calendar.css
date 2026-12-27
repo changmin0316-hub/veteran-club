@@ -565,3 +565,8 @@ dialog.history-form input:not([type=checkbox]),dialog.history-form select {displ
 .history-form .history-names input[type=checkbox] {width:20px;height:20px;min-height:20px;flex:none}
 .history-form summary {cursor:pointer;padding:10px 0;color:#ffd278}
 .history-form fieldset:disabled :is(input,select) {opacity:1}
+
+.record-actions {display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px;font-size:13px}
+.record-actions button,button.record-action {border:1px solid #967337;background:#302719;color:#ffda8c;border-radius:9px;padding:6px 12px;min-height:36px;font-weight:600;white-space:nowrap}
+.record-actions button:disabled,button.record-action:disabled {opacity:.65}
+@media(max-width:1024px){.record-actions button,button.record-action {min-height:44px}}

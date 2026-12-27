@@ -1,4 +1,5 @@
 "use client";
+import type { Slot } from "./AttendanceHub";
 import HistoryEdit from "./HistoryEdit";
 
 import { useRef, useCallback, useEffect, useState } from "react";
@@ -48,7 +49,7 @@ export default function SessionManager({
   initial,
   weekId,
   settled,
-  canEditTitle, admin,
+  canEditTitle, admin, switchToOwn, openSession, dirty,
   canEdit,
   onChanged,
 }: {
@@ -57,6 +58,9 @@ export default function SessionManager({
   weekId: number | null;
   settled: boolean;
   canEditTitle: boolean;
+  dirty: boolean;
+  switchToOwn?: ()=>void;
+  openSession: (slot:Slot)=>void;
   admin: boolean;
   canEdit: boolean;
   onChanged: () => void;
@@ -80,6 +84,24 @@ export default function SessionManager({
   const [msg, setMsg] = useState<string | null>(null);
 
   const version = useRef(0);
+  const [opening,setOpening]=useState<number|null>(null);
+  const [openError,setOpenError]=useState("");
+  async function openDated(s:Session) {
+    if (!s.day || !guildId || !weekId || !canEditTitle || showShared || settled || opening!==null) return;
+    if (dirty) return;
+    const seq=version.current;
+    setOpening(s.id);setOpenError("");
+    try {
+      const res=await fetch("/api/attendance/register?month="+s.day.slice(0,7),{cache:"no-store"});
+      if (!res.ok) throw Error();
+      const rows:Slot[]=await res.json();
+      if(seq!==version.current)return;
+      const slot=rows.find(r=>!r.history && r.sessionId===s.id && r.guildId===guildId && r.weekId===weekId && r.day===s.day);
+      if(!slot || slot.total!==slot.members.length || !slot.members.length) throw Error();
+      openSession(slot);
+    }catch{if(seq===version.current)setOpenError("기록을 불러오지 못했습니다. 새로고침 후 다시 확인해 주세요.")}
+    finally{setOpening(null)}
+  }
   const load = useCallback(async () => {
     const seq = ++version.current;
     if (!weekId) {
@@ -117,6 +139,7 @@ export default function SessionManager({
     first.current = undefined;
     const timer = window.setTimeout(load, 0);
     setEditId(null);
+    setOpenError("");
     setShowShared(false);
     return () => {
       window.clearTimeout(timer);
@@ -251,9 +274,12 @@ export default function SessionManager({
         </h3>
         {msg && <span className="text-xs text-sky-600">{msg}</span>}
       </div>
+      {switchToOwn && <button className="record-action" disabled={dirty} onClick={switchToOwn}>내 소속 군으로 이동</button>}
+      {dirty && <p role="status">누적 현황의 변경 내용을 먼저 저장해 주세요.</p>}
+      {openError && <p role="alert">{openError}</p>}
       <p className="mb-2 text-xs text-neutral-400">
-        {canEdit
-          ? "과거 출석은 원본 기준입니다. 수정본은 달력에서 확인하세요. 출석일 미확인 기록은 등록 시각만 표시합니다."
+        {switchToOwn ? "본인 군으로 이동하면 미정산 출석을 바로 수정할 수 있습니다." : canEdit
+          ? "과거 연결 기록은 원본을 표시합니다. 수정본은 달력에서 확인하세요. 일반 출석의 참석자 변경은 점수에 반영됩니다."
           : "출석이 등록된 내역을 확인할 수 있습니다. (수정은 운영진만 가능)"}
       </p>
 
@@ -307,6 +333,15 @@ export default function SessionManager({
                 </span>
               </div>
 
+              {canEditTitle && !showShared && (s.historic || s.day) && (
+                <div className="record-actions">
+                  {s.historic ? <HistoryEdit admin={admin} id={s.id} locked={settled}/> :
+                    settled ? <span>정산 완료 · 조회 전용</span> :
+                    <button type="button" disabled={dirty || opening!==null} onClick={()=>openDated(s)}>
+                      {opening===s.id?"불러오는 중…":s.credited?"점수·참석자 수정":"참석자 수정"}
+                    </button>}
+                </div>
+              )}
               {editId === s.id ? (
                 <div className="mt-3">
                   <label className="mb-3 flex items-center gap-2 text-xs text-neutral-500">
@@ -378,7 +413,7 @@ export default function SessionManager({
                       <span className="text-xs text-neutral-400">참석자 없음</span>
                     )}
                   </div>
-                  {s.historic && canEditTitle && !showShared && <HistoryEdit admin={admin} id={s.id} locked={settled}/>}
+
                   {canEdit && !s.historic && !settled && !s.day && (
                     <div className="flex shrink-0 gap-1">
                       <button

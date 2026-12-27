@@ -177,6 +177,7 @@ export default function AttendanceHub(p: Props) {
     show(1);
     setGuild(g || p.guilds[0]?.id || 0);
     setWeek(w);
+    if (s) setDay(s.day);
     setSlot(s);
     setQuick(phase);
     window.scrollTo({ top: 0 });
