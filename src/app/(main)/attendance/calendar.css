@@ -551,3 +551,17 @@
  .ac .sq-bar .sq-tag {padding:2px 5px;gap:3px}
  .ac .sq-bar button {padding-inline:7px}
 }
+
+dialog.history-form {margin:auto;width:min(94vw,480px);max-height:90dvh;background:#151b25;color:#edf3ff;border:1px solid #485770;border-radius:16px;overflow:auto;overscroll-behavior:contain;padding:14px;overflow-wrap:anywhere}
+.history-form::backdrop {background:#050810cb}
+.history-form header,.history-form footer {position:sticky;background:#151b25;z-index:2;padding:8px 0}
+.history-form header {top:-14px;display:flex;align-items:center;justify-content:space-between}
+.history-form footer {bottom:-14px}
+.history-form fieldset {display:grid;gap:12px;min-width:0;margin-block:14px}
+.history-form label {display:block;min-width:0}
+dialog.history-form input:not([type=checkbox]),dialog.history-form select {display:block;width:100%;margin-top:4px;min-height:44px}
+.history-form .history-names {max-height:24dvh;overflow:auto;border:1px solid #485770;border-radius:10px}
+.history-form .history-names label {display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px}
+.history-form .history-names input[type=checkbox] {width:20px;height:20px;min-height:20px;flex:none}
+.history-form summary {cursor:pointer;padding:10px 0;color:#ffd278}
+.history-form fieldset:disabled :is(input,select) {opacity:1}

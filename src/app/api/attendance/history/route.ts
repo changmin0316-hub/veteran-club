@@ -26,14 +26,16 @@ export async function POST(req:NextRequest){
         SELECT role,"guildId" FROM "Member" WHERE id=${user.memberId} FOR SHARE`;
       if(!viewer || viewer.role!==user.role || (viewer.role==="COMMANDER" && !viewer.guildId))
         return fail("출석 지정 권한이 없습니다.",403);
-      const [r]=await tx.$queryRaw<{hidden:boolean;guildId:number;categoryId:number;category:string;weekId:number;entered:string;revision:string|null;day:string|null}[]>`
-        SELECT s."guildId",s."categoryId",s."weekId",c.name AS category,to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,h.revision::text,h.day,h."duplicateHidden" AS hidden
+      const [r]=await tx.$queryRaw<{settled:boolean;hidden:boolean;guildId:number;categoryId:number;category:string;weekId:number;entered:string;revision:string|null;day:string|null}[]>`
+        SELECT w.settled,s."guildId",s."categoryId",s."weekId",c.name AS category,to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,h.revision::text,h.day,h."duplicateHidden" AS hidden
         FROM "AttendanceHistoryLink" h JOIN "AttendanceSession" s ON s.id=h.id
-        JOIN "AttendanceCategory" c ON c.id=s."categoryId"
+        JOIN "AttendanceCategory" c ON c.id=s."categoryId" JOIN "Week" w ON w.id=s."weekId"
         WHERE h.id=${id} AND h.reason<>'' AND
           (${viewer.role==="ADMIN"} OR s."guildId"=${viewer.guildId}::int)
-        FOR UPDATE OF h`;
+        FOR UPDATE OF h FOR SHARE OF w,s`;
       if(!r)return fail("지정할 수 있는 출석 기록이 아닙니다.",403);
+      if(r.settled && viewer.role!=="ADMIN")return fail("정산 완료 기록은 최고관리자만 변경할 수 있습니다.",403);
+      if((await tx.$queryRaw<{id:number}[]>`SELECT id FROM "HistoryCurrent" WHERE id=${id}`).length)return fail("과거 출석 수정에서 변경하세요.");
       if(r.revision!==revision)return fail("다른 변경이 있습니다. 새로고침 후 다시 확인하세요.");
       const next=randomUUID();
       if(action){

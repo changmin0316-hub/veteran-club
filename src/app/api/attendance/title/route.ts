@@ -28,6 +28,7 @@ export async function PATCH(req: Request) {
           AND (m.role='ADMIN' OR (m.role='COMMANDER' AND m."guildId"=s."guildId"))
         FOR UPDATE OF s FOR SHARE OF m`;
       if (!session) throw new AuthError("제목을 수정할 권한이 없습니다.", 403);
+      if((await tx.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceHistoryLink" WHERE id=${sessionId}`).length) throw new AuthError("과거 출석 수정에서 변경하세요.",409);
       const [row] = await tx.$queryRaw<{title:string}[]>`
         SELECT title FROM "AttendanceTitle" WHERE "sessionId"=${sessionId}`;
       if ((row?.title ?? "") !== previous)

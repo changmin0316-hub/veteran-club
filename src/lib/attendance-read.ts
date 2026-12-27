@@ -7,8 +7,8 @@ export async function readSessions(weekId: number | null) {
     : Prisma.sql`${weekId}::int`;
   const [[selected], sessions, categories, guilds, members, participants] = await readBatch(
     select<{ id: number | null }>`SELECT ${target} AS id`,
-    select<AttendanceSession & {credited:boolean;historyLabel:string|null;clock:string|null;bonus:number|null;war:boolean;title:string;day:string|null;historyDay:string|null}>`
-      SELECT EXISTS(SELECT 1 FROM "AttendanceBonusCredit" WHERE "sessionId"="AttendanceSession".id) AS credited,
+    select<AttendanceSession & {historic:boolean;credited:boolean;historyLabel:string|null;clock:string|null;bonus:number|null;war:boolean;title:string;day:string|null;historyDay:string|null}>`
+      SELECT h.id IS NOT NULL AS historic, EXISTS(SELECT 1 FROM "AttendanceBonusCredit" WHERE "sessionId"="AttendanceSession".id) AS credited,
              e.bonus, h.label AS "historyLabel",
              COALESCE(e.clock, CASE WHEN h.label LIKE '__:__' THEN h.label
                WHEN h.label IS NULL AND "AttendanceSession".time LIKE '__:__' THEN "AttendanceSession".time END) AS clock,
@@ -49,7 +49,7 @@ export async function readSessions(weekId: number | null) {
       .sort((a, b) => a.name.localeCompare(b.name)),
     sessions: sessions.map((s) => ({
       id: s.id,
-      credited:s.credited, historyLabel:s.historyLabel, clock:s.clock, bonus:s.bonus, war:s.war, title: s.title, day: s.day, historyDay:s.historyDay, time: s.time,
+      historic:s.historic,credited:s.credited, historyLabel:s.historyLabel, clock:s.clock, bonus:s.bonus, war:s.war, title: s.title, day: s.day, historyDay:s.historyDay, time: s.time,
       plays: s.plays,
       actorName: s.actorName,
       createdAt: s.createdAt.toISOString(),

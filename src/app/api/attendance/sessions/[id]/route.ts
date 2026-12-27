@@ -43,7 +43,7 @@ export async function PATCH(
   if (!session) {
     return NextResponse.json({ message: "세션을 찾을 수 없습니다." }, { status: 404 });
   }
-  const dated = await prisma.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceSlot" WHERE "sessionId"=${sessionId}`;
+  const dated = await prisma.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceSlot" WHERE "sessionId"=${sessionId} UNION ALL SELECT id FROM "AttendanceHistoryLink" WHERE id=${sessionId}`;
   if (dated.length) return NextResponse.json({message:"날짜가 있는 출석은 달력에서 변경하세요."},{status:409});
   if (session.week.settled) {
     return NextResponse.json(
@@ -137,7 +137,7 @@ export async function DELETE(
   if (!session) {
     return NextResponse.json({ message: "세션을 찾을 수 없습니다." }, { status: 404 });
   }
-  const dated = await prisma.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceSlot" WHERE "sessionId"=${sessionId}`;
+  const dated = await prisma.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceSlot" WHERE "sessionId"=${sessionId} UNION ALL SELECT id FROM "AttendanceHistoryLink" WHERE id=${sessionId}`;
   if (dated.length) return NextResponse.json({message:"날짜가 있는 출석은 달력에서 변경하세요."},{status:409});
   if (session.week.settled) {
     return NextResponse.json(

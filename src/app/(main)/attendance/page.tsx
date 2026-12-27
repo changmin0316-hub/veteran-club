@@ -9,7 +9,7 @@ import type { WeekOpt, GuildOpt } from "../settlement-types";
 
 export const dynamic = "force-dynamic";
 
-export default async function AttendancePage({searchParams}:{searchParams:Promise<{view?:string;squad?:string;week?:string}>}) {
+export default async function AttendancePage({searchParams}:{searchParams:Promise<{date?:string;saved?:string;view?:string;squad?:string;week?:string}>}) {
   const me = await requireUserPage();
   const isManager = me?.role === "ADMIN" || me?.role === "COMMANDER";
 
@@ -23,17 +23,17 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   const historyPage=params.view==="history" && canReview;
   const [colors]=await prisma.$queryRaw<{tones:number[];version:number}[]>`SELECT tones,version FROM "AttendanceColors" WHERE id=1`;
   const historyRows=canReview ? prisma.$queryRaw<HistoricRow[]>`
-      SELECT s.id, g."order" AS squad, w.name AS week, c.name AS category,s.time AS stamp,
+      SELECT s.id,w.settled,v.kind,v.clock,coalesce(v.title,t.title,'') AS title,g."order" AS squad, w.name AS week, c.name AS category,s.time AS stamp,
         h."duplicateHidden" AS hidden,h.revision::text AS revision,s."categoryId"=1 AS daily,
         to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD HH24:MI') AS entered,
-        (SELECT count(*)::int FROM "AttendanceSessionMember" p WHERE p."sessionId"=s.id) AS people,
+        coalesce(cardinality(v.ids),(SELECT count(*)::int FROM "AttendanceSessionMember" p WHERE p."sessionId"=s.id)) AS people,
         h.reason,coalesce(h.day,'') AS day,
         CASE WHEN h.label IN ('출근','퇴근') THEN h.label ELSE '' END AS shift,
         CASE WHEN h.label IN ('출근','퇴근') OR h.day IS NULL THEN '' ELSE h.label END AS time,
         CASE WHEN h.reason<>'' AND h.day IS NOT NULL THEN
           jsonb_build_object('day',h.day,'label',h.label,'revision',h.revision) END AS choice
       FROM "AttendanceHistoryLink" h JOIN "AttendanceSession" s ON s.id=h.id
-      JOIN "Guild" g ON g.id=s."guildId" JOIN "Week" w ON w.id=s."weekId"
+      LEFT JOIN "HistoryCurrent" v ON v.id=s.id LEFT JOIN "AttendanceTitle" t ON t."sessionId"=s.id JOIN "Guild" g ON g.id=s."guildId" JOIN "Week" w ON w.id=s."weekId"
       JOIN "AttendanceCategory" c ON c.id=s."categoryId"
       JOIN "Member" viewer ON viewer.id=${me.memberId}
       WHERE (${historyPage} OR (h.day IS NULL AND NOT h."duplicateHidden")) AND ((${allHistory} AND viewer.role='ADMIN') OR
@@ -41,7 +41,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
       ORDER BY s.id` : Promise.resolve([]);
   if(historyPage){
     const rows=await historyRows;
-    return <HistoryCalendar tones={colors.tones} rows={rows} ownOnly={!allHistory}/>;
+    return <HistoryCalendar focus={rows.find(r=>r.id===Number(params.saved)&&r.day===params.date)} tones={colors.tones} rows={rows} ownOnly={!allHistory}/>;
   }
   const [unlinked,[categories, members], { weeks, guilds, records, data }] = await Promise.all([
     historyRows,

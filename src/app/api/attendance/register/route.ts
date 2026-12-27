@@ -42,12 +42,12 @@ export async function GET(req: NextRequest) {
     const edge = (offset: number, d: number) =>
       new Date(Date.UTC(y, m - 1 + offset, d)).toISOString().slice(0, 10);
     const rows = await prisma.$queryRaw`
-      SELECT a.*, e.bonus, EXISTS(SELECT 1 FROM "AttendanceBonusCredit" WHERE "sessionId"=a."sessionId") AS credited, COALESCE(e.clock, CASE WHEN a.time LIKE '__:__' THEN a.time END) AS clock, EXISTS(SELECT 1 FROM "AttendanceWarSlot" WHERE "slotId"=a.id) AS war, COALESCE(t.title,'') AS title, COALESCE(s.plays,0) AS plays, s."actorName",
-        ARRAY(SELECT p."memberId" FROM "AttendanceSessionMember" p
-          WHERE p."sessionId"=a."sessionId" AND (${user.role !== "MEMBER"} OR p."memberId"=${user.memberId})) AS members,
-        (SELECT count(*)::int FROM "AttendanceSessionMember" p WHERE p."sessionId"=a."sessionId") AS total
+      SELECT a.*, v.kind,e.bonus, EXISTS(SELECT 1 FROM "AttendanceBonusCredit" WHERE "sessionId"=a."sessionId") AS credited, COALESCE(NULLIF(v.clock,''),e.clock, CASE WHEN a.time LIKE '__:__' THEN a.time END) AS clock, COALESCE(v.kind='쟁 출석',EXISTS(SELECT 1 FROM "AttendanceWarSlot" WHERE "slotId"=a.id)) AS war, COALESCE(v.title,t.title,'') AS title, COALESCE(s.plays,0) AS plays, s."actorName",
+        CASE WHEN v.ids IS NULL THEN ARRAY(SELECT p."memberId" FROM "AttendanceSessionMember" p
+          WHERE p."sessionId"=a."sessionId" AND (${user.role !== "MEMBER"} OR p."memberId"=${user.memberId})) ELSE ARRAY(SELECT x FROM unnest(v.ids) x WHERE ${user.role !== "MEMBER"} OR x=${user.memberId}) END AS members,
+        coalesce(cardinality(v.ids),(SELECT count(*)::int FROM "AttendanceSessionMember" p WHERE p."sessionId"=a."sessionId")) AS total
       FROM "AttendanceCalendar" a LEFT JOIN "AttendanceSession" s ON s.id=a."sessionId"
-      LEFT JOIN "AttendanceEvent" e ON e."slotId"=a.id
+      LEFT JOIN "HistoryCurrent" v ON v.id=a."sessionId" AND a.history IS NOT NULL LEFT JOIN "AttendanceEvent" e ON e."slotId"=a.id
       LEFT JOIN "AttendanceTitle" t ON t."sessionId"=s.id
       WHERE a.day BETWEEN ${edge(0, -5)} AND ${edge(1, 6)} ORDER BY a.day,clock NULLS LAST,a."guildId",a.id`;
     return NextResponse.json(rows, { headers: { "Cache-Control": "private, no-store" } });

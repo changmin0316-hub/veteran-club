@@ -1,4 +1,5 @@
 "use client";
+import HistoryEdit from "./HistoryEdit";
 import { useState, useEffect, useRef, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import AttendanceClient from "./AttendanceClient";
@@ -16,6 +17,7 @@ export type Slot = {
   bonus?: number | null;
   war?: boolean;
   title?: string;
+  kind?: string|null;
   history?: string | null;
   id: number;
   day: string;
@@ -397,7 +399,7 @@ export default function AttendanceHub(p: Props) {
                       const others=own.filter(s=>!isShift(s));
                       const review=reviewMonth.filter(r=>r.squad===g.order&&r.hint?.day===date).length;
                       const events=others.map(s=>({
-                        tag:s.war?"쟁":s.bonus||specialCategory(category(s.categoryId))||(s.history&&s.categoryId===1)?"특":"기",
+                        tag:s.kind==="기타 출석"?"기":s.kind==="특별점수"?"특":s.war?"쟁":s.bonus||specialCategory(category(s.categoryId))||(s.history&&s.categoryId===1)?"특":"기",
                         done:!!s.sessionId,late:late(s)
                       }));
                       const extra=Array.from(new Set(events.map(e=>e.tag))).map(tag=>{
@@ -478,7 +480,7 @@ export default function AttendanceHub(p: Props) {
                     {reviewDay.map(r=><div className="ac-review" key={r.id}>
                       <strong><Squad order={r.squad} tones={tones}/> · {r.hint?.time} · 구분 미지정 · {r.people}명</strong>
                       <p>원본 {r.category} · {r.reason} · 등록번호 {r.id}</p>
-                      <button onClick={()=>setReviewing(r)}>구분 지정</button>
+                      {(!r.settled||p.isAdmin)&&<button onClick={()=>setReviewing(r)}>구분 지정</button>} <HistoryEdit admin={p.isAdmin} id={r.id} locked={r.settled}/>
                     </div>)}
                     {reviewDay.length>0&&<p className="ac-help">미연결 기록은 아래 출퇴근 합계에서 제외됩니다. 이미 등록된 출석은 다시 등록하지 마세요.</p>}
                     <div className="ac-shifts">
@@ -578,9 +580,10 @@ export default function AttendanceHub(p: Props) {
                   selected.map((s) => (
                     <article key={s.id} className="sq-article" style={{borderLeftColor:hue(tones,orderOf(s.guildId))}}>
                       {s.sessionId && <AttendanceTitle id={s.sessionId} initial={s.title}
-                        editable={!mine && !p.locked.includes(s.weekId) && (p.isAdmin || (p.isManager && titleGuildId===s.guildId))} />}
+                        editable={!s.history && !mine && !p.locked.includes(s.weekId) && (p.isAdmin || (p.isManager && titleGuildId===s.guildId))} />}
                       <div className="ac-line">
-                        <strong>{s.clock ?? "시간 미지정"} · {s.bonus ? "특별점수" : s.war ? "쟁 출석" : isShift(s) ? s.time : s.history && (s.categoryId===1||specialCategory(category(s.categoryId))) ? "특별점수" : s.history ? "과거 출석" : "기타 출석"}</strong>
+                        {s.history && s.sessionId && !mine && (p.isAdmin || (p.isManager && titleGuildId===s.guildId)) && <HistoryEdit admin={p.isAdmin} id={s.sessionId} locked={p.locked.includes(s.weekId)}/>}
+                        <strong>{s.clock ?? "시간 미지정"} · {s.kind ? s.kind : s.bonus ? "특별점수" : s.war ? "쟁 출석" : isShift(s) ? s.time : s.history && (s.categoryId===1||specialCategory(category(s.categoryId))) ? "특별점수" : s.history ? "과거 출석" : "기타 출석"}</strong>
                         <Squad order={orderOf(s.guildId)} tones={tones}/>
                         <b className={s.sessionId ? "st4" : late(s) ? "st2" : "st1"}>
                           {s.sessionId ? (mine ? "참여" : "등록 완료") : late(s) ? "미등록" : "예정"}
@@ -595,7 +598,7 @@ export default function AttendanceHub(p: Props) {
                             <button disabled={pending} onClick={()=>setTiming(null)}>취소</button>
                             {timing.error && <p role="alert">{timing.error}</p>}
                           </div> : <button disabled={pending} onClick={()=>setTiming({id:s.id,clock:s.clock??""})}>시간 수정</button>)}
-                        <h3>{s.bonus ? "1인당 "+s.bonus+"점 · "+(!s.sessionId ? "등록 시 정산 반영" : s.credited ? "정산 반영" : "기존 기록 · 정산 제외") : category(s.categoryId)} {s.history && (" · "+s.history+(isShift(s)&&s.history==="과거 자동 연결"?" (출퇴근 추정)":""))}</h3>
+                        <h3>{s.bonus ? "1인당 "+s.bonus+"점 · "+(!s.sessionId ? "등록 시 정산 반영" : s.credited ? "정산 반영" : "기존 기록 · 정산 제외") : category(s.categoryId)} {s.history && (s.kind?" · 과거 수정본":" · "+s.history+(isShift(s)&&s.history==="과거 자동 연결"?" (출퇴근 추정)":""))}</h3>
                       <p>
                         {p.weeks.find((w) => w.id === s.weekId)?.label}{" "}
                         {s.sessionId && " · " + s.total + "명 · " + s.plays + "회"}{" "}

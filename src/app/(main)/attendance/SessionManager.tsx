@@ -1,4 +1,5 @@
 "use client";
+import HistoryEdit from "./HistoryEdit";
 
 import { useRef, useCallback, useEffect, useState } from "react";
 
@@ -21,6 +22,7 @@ interface Category {
 }
 import AttendanceTitle from "./AttendanceTitle";
 interface Session {
+  historic?:boolean;
   clock?:string|null;
   credited?:boolean;
   bonus?:number|null;
@@ -251,7 +253,7 @@ export default function SessionManager({
       </div>
       <p className="mb-2 text-xs text-neutral-400">
         {canEdit
-          ? "날짜가 있는 출석은 달력에서 수정하세요. 출석일 미확인 기록은 등록 시각만 표시합니다."
+          ? "과거 출석은 원본 기준입니다. 수정본은 달력에서 확인하세요. 출석일 미확인 기록은 등록 시각만 표시합니다."
           : "출석이 등록된 내역을 확인할 수 있습니다. (수정은 운영진만 가능)"}
       </p>
 
@@ -283,7 +285,7 @@ export default function SessionManager({
           !failed &&
           sessions.map((s) => (
             <div key={s.id} className="rounded-2xl border border-neutral-200 bg-white p-3">
-              <AttendanceTitle id={s.id} initial={s.title} editable={!settled && (admin || (canEditTitle && !showShared))} />
+              <AttendanceTitle id={s.id} initial={s.title} editable={!s.historic && !settled && (admin || (canEditTitle && !showShared))} />
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">
                   {s.guildName}
@@ -376,7 +378,8 @@ export default function SessionManager({
                       <span className="text-xs text-neutral-400">참석자 없음</span>
                     )}
                   </div>
-                  {canEdit && !settled && !s.day && (
+                  {s.historic && canEditTitle && !showShared && <HistoryEdit admin={admin} id={s.id} locked={settled}/>}
+                  {canEdit && !s.historic && !settled && !s.day && (
                     <div className="flex shrink-0 gap-1">
                       <button
                         onClick={() => startEdit(s)}
