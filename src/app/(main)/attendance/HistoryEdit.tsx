@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 
 type Draft={day:string;clock:string;kind:string;title:string;members:number[]};
 type Snapshot=Draft&{names:string[]};
-type Data={previous:Draft;options:{id:number;name:string;local:boolean}[];stamp:string;
+type Data={previous:Draft;options:{id:number;name:string;local:boolean}[];missing:number[];stamp:string;
  revision:string|null;entered:string;settled:boolean;editable:boolean;category:string;
  logs:{actor:string;changed:string;previous:Snapshot;current_data:Snapshot}[]};
 function summary(d:Snapshot){
@@ -53,7 +53,14 @@ function Form({id,close}:{id:number;close:()=>void}){
  <label>출석 구분<select value={draft.kind} onChange={e=>set({...draft,kind:e.target.value})}>
  <option value="">구분 선택</option>{["출근","퇴근","쟁 출석","기타 출석","특별점수"].map(k=><option key={k}>{k}</option>)}</select></label>
  <label>출석 시간{shift?" (선택)":""}<input type="time" value={draft.clock} onChange={e=>set({...draft,clock:e.target.value})}/></label>
- <label>참석자 {draft.members.length}명<input type="search" placeholder="닉네임 검색" value={q} onChange={e=>search(e.target.value)}/></label>
+ {data.missing.length>0 && <aside className="rounded-lg border border-amber-500/50 bg-amber-950/30 p-3 text-sm text-amber-100">
+   <strong>현재 명단에 없는 참석자 {data.missing.length}명 · 유지</strong>
+   <p>기존 참석 인원에 포함되며, 수정해도 그대로 남습니다.</p>
+   <details><summary>기존 회원 번호 보기</summary>
+     <p className="break-words">{data.missing.map(id=>"#"+id).join(" · ")}</p>
+   </details>
+ </aside>}
+ <label>참석자 {draft.members.length}명{data.missing.length>0 && ` (명단 ${draft.members.length-data.missing.length}명 + 유지 ${data.missing.length}명)`}<input type="search" placeholder="닉네임 검색" value={q} onChange={e=>search(e.target.value)}/></label>
  <div className="history-names">{data.options.filter(o=>o.name.toLowerCase().includes(q.trim().toLowerCase())).map(o=>
  <label key={o.id}><input type="checkbox" checked={draft.members.includes(o.id)} onChange={e=>set({...draft,members:e.target.checked?[...draft.members,o.id]:draft.members.filter(i=>i!==o.id)})}/>{o.name}{!o.local&&" (이전 소속)"}</label>)}</div>
  </fieldset>

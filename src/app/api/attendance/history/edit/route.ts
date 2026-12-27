@@ -47,10 +47,14 @@ async function handle(req:Request,write:boolean){
     const options=await tx.$queryRaw<{id:number;name:string;local:boolean}[]>`
       SELECT id,name,"guildId"=${r.guildId} AS local FROM "Member"
       WHERE "guildId"=${r.guildId} OR id=ANY(${r.ids}::int[]) ORDER BY name FOR SHARE`;
+    // Only the locked record's current participants can be grandfathered.
+    const known=new Map(options.map(o=>[o.id,o]));
+    const existing=new Set(r.ids);
+    const missing=r.ids.filter(id=>!known.has(id));
     const editable=!r.settled || me.role==="ADMIN";
     if(!write){
       const logs=await tx.$queryRaw`SELECT actor,changed,previous,current_data FROM "AttendanceRevision" WHERE id=${id} ORDER BY changed DESC`;
-      return NextResponse.json({previous,options,logs,editable,stamp:r.stamp,revision:r.revision,settled:r.settled,
+      return NextResponse.json({previous,options,missing,logs,editable,stamp:r.stamp,revision:r.revision,settled:r.settled,
         entered:r.entered,category:r.category},{headers:{"Cache-Control":"private, no-store"}});
     }
     if(!body)return fail("입력값을 확인하세요.",400);
@@ -59,8 +63,13 @@ async function handle(req:Request,write:boolean){
     const {kind,clock,day,title,members}=body;
     const shift=kind==="출근"||kind==="퇴근",label=shift?kind:clock;
     if(!label||day<"2026-10-21"||day>r.entered)return fail("날짜와 시각을 확인하세요.",400);
-    if(new Set(members).size!==members.length||members.some(i=>!options.some(o=>o.id===i&&(o.local||r.ids.includes(i)))))
-      return fail("참석자 소속과 중복을 확인하세요.",400);
+    const selected=new Set(members);
+    if(selected.size!==members.length)
+      return fail("같은 참석자가 두 번 선택됐습니다. 명단을 다시 확인해 주세요.",400);
+    if(missing.some(id=>!selected.has(id)))
+      return fail("현재 명단에 없는 기존 참석자는 제외할 수 없습니다. 다시 열어 주세요.",409);
+    if(members.some(id=>!existing.has(id)&&!known.get(id)?.local))
+      return fail("새 참석자는 해당 군의 현재 길드원만 추가할 수 있습니다.",400);
     await tx.$queryRaw`SELECT id FROM "Guild" WHERE id=${r.guildId} FOR UPDATE`;
     // Existing overlaps must not block corrections that keep the same calendar slot.
     const moved=day!==r.day || label!==r.label;
@@ -72,7 +81,7 @@ async function handle(req:Request,write:boolean){
           WHERE p."sessionId"=a."sessionId" AND p."memberId"=ANY(${members}::int[])))) LIMIT 1`;
     if(conflicts.length)return fail("같은 날짜에 겹치는 출석이 있습니다.");
     const revision=randomUUID();
-    const names=(ids:number[])=>ids.map(i=>options.find(o=>o.id===i)?.name??"#"+i);
+    const names=(ids:number[])=>ids.map(i=>known.get(i)?.name??"명단 미연결 #"+i);
     const next={kind,clock,day,title,members:members.sort((a,b)=>a-b)};
     await tx.$executeRaw`INSERT INTO "AttendanceRevision"(id,revision,actor,"actorId",previous,current_data)
       VALUES (${id},${revision}::uuid,${me.name},${me.memberId},
