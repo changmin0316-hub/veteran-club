@@ -333,11 +333,13 @@
     gap: 3px;
   }
   .ac-grid small {
-    font-size: 10px;
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
     letter-spacing: -0.5px;
   }
   .ac-legend {
-    font-size: 11px;
+    font-size: 12px;
     gap: 7px;
   }
   .ac-roster,
@@ -491,3 +493,5 @@
   max-height: 160px;
   overflow: auto;
 }
+
+.ac-fields label small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }

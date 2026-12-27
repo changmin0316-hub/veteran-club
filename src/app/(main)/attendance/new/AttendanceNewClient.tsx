@@ -2,8 +2,10 @@
 import { scanBatch } from "./batch";
 import { useEffect, useState, useRef } from "react";
 import { kst, type Slot, type Props } from "../AttendanceHub";
+import AttendanceTitle from "../AttendanceTitle";
 
 type FormProps = {
+  onRegistered: (entry:{id:number; title:string; guildId:number; weekId:number; label:string})=>void;
   p: Props;
   guild: number;
   setGuild: (id:number)=>void;
@@ -21,6 +23,7 @@ type FormProps = {
   cancel: () => void;
 };
 export default function Register({
+  onRegistered,
   p,
   guild, setGuild,
   week,
@@ -199,6 +202,11 @@ export default function Register({
         }),
       });
       if (!res.ok) throw Error((await res.json()).message);
+      if (action === "register") {
+        const {registeredId} = await res.json();
+        if (registeredId) onRegistered({id:registeredId, title:title.trim(), guildId:guild, weekId,
+          label:`${day} · ${group?.order}군 · ${special ? "특별점수" : war ? "쟁 출석" : shift ? time : "기타 출석"}`});
+      }
       const nextGroup=!plan && !slot && p.guilds.find(g=>g.id!==guild && p.members.some(m=>m.guildId===g.id && attendees.has(m.id)));
       if(nextGroup){
         setAttendees(prev=>new Set([...prev].filter(id=>!selected.some(m=>m.id===id))));
@@ -302,6 +310,12 @@ export default function Register({
               <input type="time" value={clock} onChange={e=>setClock(e.target.value)} />
             </label>}
           </div>}
+          {slot?.sessionId && (
+            <div style={{gridColumn:"1/-1", minWidth:0}}>
+              <AttendanceTitle id={slot.sessionId} initial={slot.title}
+                editable={!locked && (p.isAdmin || (p.isManager && p.members.some(m=>m.id===p.actor && m.guildId===slot.guildId)))} />
+            </div>
+          )}
           {!plan && !slot?.sessionId && (
             <label style={{gridColumn:"1/-1",minWidth:0}}>출석 제목 (선택)
               <input type="text" placeholder="예) 저녁 집결 · 최대 50자" maxLength={50}

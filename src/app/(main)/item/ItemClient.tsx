@@ -1,4 +1,5 @@
 "use client";
+import RegisteredName from "../RegisteredName";
 import RowSummary from "../RowSummary";
 import ScrollGrid from "../ScrollGrid";
 
@@ -227,14 +228,8 @@ export default function ItemClient({
                   onToggle={() => setExpandedId(id => id === r.id ? null : r.id)}
                 />
                 <td data-label="아이템 이름" className="px-3 py-1.5">
-                  <input
-                    aria-label="아이템 이름" defaultValue={r.name}
-                    onBlur={(e) =>
-                      e.target.value !== r.name &&
-                      patch(r, { name: e.target.value })
-                    }
-                    className="w-full rounded border border-transparent px-2 py-1 hover:border-neutral-200 focus:border-sky-400 focus:outline-none"
-                  />
+                  <RegisteredName label="아이템" value={r.name} url={"/api/items/"+r.id}
+                    onSaved={name=>setRows(rs=>rs.map(item=>item.id===r.id?{...item,name}:item))} />
                 </td>
                 <td data-label="등급" className="px-3 py-1.5">
                   <select

@@ -565,7 +565,7 @@ export default function UsersClient({
             {guilds.map((g) => (
               <span
                 key={g.id}
-                className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[11px] font-bold"
+                className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[12px] font-bold"
               >
                 <span
                   className="mr-1.5 inline-block h-[7px] w-[7px] rounded-full"
@@ -586,7 +586,7 @@ export default function UsersClient({
           <p className="vc-num text-[26px] font-bold leading-none">
             {summary.avgTotal.toLocaleString()}
           </p>
-          <p className="mt-2 text-[11.5px] text-neutral-400">
+          <p className="mt-2 text-[12px] text-neutral-400">
             {summary.avgDelta !== 0 && (
               <span
                 className={`vc-num font-bold ${summary.avgDelta > 0 ? "text-red-500" : "text-blue-500"}`}
@@ -599,17 +599,17 @@ export default function UsersClient({
           </p>
         </KpiTile>
 
-        {/* 평균 출석율 */}
+        {/* 평균 출석률 */}
         <KpiTile
           accent="#36d39a"
-          label="평균 출석율"
+          label="평균 출석률"
           icon="M20 6L9 17l-5-5"
         >
           <p className="vc-num text-[26px] font-bold leading-none">
-            {Math.round(summary.avgAttendance * 100)}
+            {(summary.avgAttendance * 100).toFixed(2)}
             <span className="text-base text-neutral-400">%</span>
           </p>
-          <p className="mt-2 text-[11.5px] text-neutral-400">
+          <p className="mt-2 text-[12px] text-neutral-400">
             {activeGuild === "all"
               ? "전체 주차 평균 출석"
               : `${guilds.find((g) => g.id === activeGuild)?.order ?? ""}군 · 전체 주차 평균`}
@@ -635,7 +635,7 @@ export default function UsersClient({
             {jobDist.map((j) => (
               <span
                 key={j.label}
-                className="flex items-center text-[11px] text-neutral-500"
+                className="flex items-center text-[12px] text-neutral-500"
               >
                 <span
                   className="mr-1.5 inline-block h-[7px] w-[7px] rounded-full"
@@ -742,16 +742,16 @@ export default function UsersClient({
               <SortTh label="소속" k="guild" sort={sort} onSort={toggleSort} />
               {isManager && (
                 <>
-                  <th className="px-2 py-2.5 text-right text-[11px] font-semibold leading-tight text-neutral-500">
+                  <th className="px-2 py-2.5 text-right text-[12px] font-semibold leading-tight text-neutral-500">
                     태초
                   </th>
-                  <th className="px-2 py-2.5 text-right text-[11px] font-semibold leading-tight text-neutral-500">
+                  <th className="px-2 py-2.5 text-right text-[12px] font-semibold leading-tight text-neutral-500">
                     신화<br />성의
                   </th>
-                  <th className="px-2 py-2.5 text-right text-[11px] font-semibold leading-tight text-neutral-500">
+                  <th className="px-2 py-2.5 text-right text-[12px] font-semibold leading-tight text-neutral-500">
                     신화<br />사역마
                   </th>
-                  <th className="px-2 py-2.5 text-right text-[11px] font-semibold leading-tight text-neutral-500">
+                  <th className="px-2 py-2.5 text-right text-[12px] font-semibold leading-tight text-neutral-500">
                     신화<br />공명
                   </th>
                   <SortTh label="공격" k="attack" sort={sort} onSort={toggleSort} />
@@ -1320,14 +1320,14 @@ function DeltaBadge({ value, pct }: { value?: number; pct?: boolean }) {
   // 퍼센트 값(템컬렉)은 소수 2자리 + %p, 정수 스탯은 천단위 구분
   const rounded = pct ? Math.round(value * 100) / 100 : value;
   if (rounded === 0)
-      return <div className="vc-row-delta text-right text-[11px] text-neutral-400">±0</div>;
+      return <div className="vc-row-delta text-right text-[12px] text-neutral-400">±0</div>;
   const up = rounded > 0;
   const text = pct
     ? `${Math.abs(rounded).toFixed(2)}%p`
     : Math.abs(rounded).toLocaleString();
   return (
     <div
-      className={`vc-row-delta vc-num text-right text-[11px] font-medium ${up ? "text-red-500" : "text-blue-500"}`}
+      className={`vc-row-delta vc-num text-right text-[12px] font-medium ${up ? "text-red-500" : "text-blue-500"}`}
     >
       {up ? "▲" : "▼"} {text}
     </div>

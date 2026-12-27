@@ -39,7 +39,7 @@ interface ResultItem {
   bidders: Bidder[];
 }
 interface Limits {
-  high: number; // 출석율 70%↑ 1인 한도
+  high: number; // 출석률 70%↑ 1인 한도
   mid: number; // 40~70%
   low: number; // 40%↓
 }
@@ -133,7 +133,7 @@ export default function RequestClient({
     }
   }
 
-  // 출석율(0~1)로 해당 구간의 1인 랜덤 낙찰 한도 반환
+  // 출석률(0~1)로 해당 구간의 1인 랜덤 낙찰 한도 반환
   const tierLimit = useCallback(
     (rate: number) =>
       rate >= 0.7 ? limits.high : rate >= 0.4 ? limits.mid : limits.low,
@@ -184,7 +184,7 @@ export default function RequestClient({
     }
   }
 
-  // 랜덤 낙찰: 출석 구간별 한도(랜덤 낙찰분만 집계) 내 후보 중 출석율 가중 추첨
+  // 랜덤 낙찰: 출석 구간별 한도(랜덤 낙찰분만 집계) 내 후보 중 출석률 가중 추첨
   async function randomAward(it: ResultItem) {
     if (it.bidders.length === 0) {
       flash("신청자가 없습니다.");
@@ -205,7 +205,7 @@ export default function RequestClient({
       flash("모든 신청자가 출석 구간별 랜덤 낙찰 한도에 도달했습니다.");
       return;
     }
-    // 출석율 가중 추첨: weight = 20 + 출석율(%)
+    // 출석률 가중 추첨: weight = 20 + 출석률(%)
     const weights = eligible.map((b) => 20 + b.attendanceRate * 100);
     const total = weights.reduce((s, w) => s + w, 0);
     let r = Math.random() * total;
@@ -219,7 +219,7 @@ export default function RequestClient({
     }
     const pick = eligible[idx];
     await award(it.eventItemId, pick.memberId, true);
-    flash(`🎲 랜덤 낙찰: ${pick.name} (출석 ${Math.round(pick.attendanceRate * 100)}%)`);
+    flash(`🎲 랜덤 낙찰: ${pick.name} (출석 ${(pick.attendanceRate * 100).toFixed(2)}%)`);
   }
 
   const guildName = (gid: number | null) =>
@@ -249,7 +249,7 @@ export default function RequestClient({
         {isAdmin && (
           <span
             className="vc-num rounded border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs text-neutral-500"
-            title="출석율 구간별 랜덤 낙찰 한도 (수동 낙찰은 제한 없음) · 분배등록에서 수정"
+            title="출석률 구간별 랜덤 낙찰 한도 (수동 낙찰은 제한 없음) · 분배등록에서 수정"
           >
             🎲 한도 70%↑ {limits.high} · 40~70% {limits.mid} · 40%↓ {limits.low}
           </span>
@@ -395,7 +395,7 @@ export default function RequestClient({
                                 <DeltaBadge value={b.statDelta} />
                               </td>
                               <td className="vc-num px-3 py-1.5 text-right tabular-nums text-neutral-600">
-                                {Math.round(b.attendanceRate * 100)}%
+                                {(b.attendanceRate * 100).toFixed(2)}%
                               </td>
                               <td className="px-3 py-1.5 text-right">
                                 <span className="inline-flex items-center justify-end gap-1">

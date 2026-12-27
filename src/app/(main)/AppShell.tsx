@@ -147,7 +147,7 @@ const PAGE_META: Record<string, { title: string; desc?: string }> = {
   "/hall": { title: "명예의 전당", desc: "보스별 클리어 현황과 명예 랭킹입니다." },
   "/request": { title: "분배 현황", desc: "진행 중·마감된 분배 이벤트와 낙찰 현황입니다." },
   "/event": { title: "분배 등록", desc: "이벤트(주차·군)와 입찰 아이템을 등록합니다." },
-  "/attendance": { title: "출석 현황", desc: "주차별 출석 등록 기록과 길드원 출석율입니다." },
+  "/attendance": { title: "출석 현황", desc: "주차별 출석 등록 기록과 길드원 출석률입니다." },
   "/attendance/new": { title: "출석 등록", desc: "주차·군별 출석을 등록합니다." },
   "/awards": { title: "낙찰 통계", desc: "주차별 낙찰 현황과 통계입니다." },
   "/closing": { title: "시즌 결산", desc: "제외 설정과 분배 재원을 확정합니다." },

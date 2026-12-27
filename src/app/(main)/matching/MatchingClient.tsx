@@ -1,4 +1,5 @@
 "use client";
+import RegisteredName from "../RegisteredName";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -217,25 +218,21 @@ export default function MatchingClient({
                   <div key={fac} className="grid grid-cols-1 gap-1.5">
                     <div className="flex items-center gap-2 border-l-2 border-neutral-300 pl-2">
                       <span className="text-xs font-bold text-neutral-600">{fac}</span>
-                      <span className="text-[11px] text-neutral-400">{items.length}</span>
+                      <span className="text-[12px] text-neutral-400">{items.length}</span>
                     </div>
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-1.5">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-1.5">
                       {items.map((g) => (
                         <span
                           key={g.id}
-                          className="flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs"
+                          className="flex flex-wrap items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs"
                         >
                           <span
-                            className={`min-w-9 shrink-0 whitespace-nowrap rounded px-1 py-0.5 text-center text-[10px] font-bold text-white ${sideBg(g.side)}`}
+                            className={`min-w-9 shrink-0 whitespace-nowrap rounded px-1 py-0.5 text-center text-[12px] font-bold text-white ${sideBg(g.side)}`}
                           >
                             {g.side}
                           </span>
-                          <span
-                            className="min-w-0 flex-1 [overflow-wrap:anywhere] font-medium text-neutral-800"
-                            title={g.name}
-                          >
-                            {g.name}
-                          </span>
+                          <RegisteredName label="매칭 길드" value={g.name} url={"/api/matching/"+g.id}
+                            limit={50} onSaved={()=>router.refresh()} />
                           <span className="shrink-0 text-xs text-amber-500">
                             {"★".repeat(g.grade)}
                           </span>

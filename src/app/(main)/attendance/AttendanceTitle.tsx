@@ -13,6 +13,7 @@ export default function AttendanceTitle({id, initial, editable}: {
   const {titles,update} = useContext(TitleContext);
   const title = titles[id] ?? initial ?? "";
   const [draft,setDraft] = useState<string|null>(null);
+  const [previous,setPrevious] = useState("");
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   async function save() {
@@ -22,7 +23,7 @@ export default function AttendanceTitle({id, initial, editable}: {
     try {
       const res = await fetch("/api/attendance/title", {
         method:"PATCH", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({sessionId:id,previous:title,title:draft}),
+        body:JSON.stringify({sessionId:id,previous,title:draft}),
       });
       const data = await res.json();
       if (!res.ok) { setError(data.message); return; }
@@ -35,7 +36,7 @@ export default function AttendanceTitle({id, initial, editable}: {
   return <div className="my-2 flex min-w-0 flex-wrap items-center gap-2 text-sm" style={{overflowWrap:"anywhere"}}>
     {draft===null || !editable ? <>
       {title && <strong className="min-w-0">{title}</strong>}
-      {editable && <button type="button" className="vc-btn" onClick={()=>{setDraft(title);setError("");}}>제목 수정</button>}
+      {editable && <button type="button" className="vc-btn" onClick={()=>{setPrevious(title);setDraft(title);setError("");}}>제목 수정</button>}
     </> : <>
       <label className="w-full min-w-0">출석 제목 (비우면 삭제)
         <input autoFocus className="block w-full rounded border p-2" maxLength={50}

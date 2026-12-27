@@ -76,8 +76,9 @@ export async function POST(req: NextRequest) {
       fail("참석자를 한 명 이상 중복 없이 선택하세요.", 400);
     if (recording && day > new Date(Date.now() + 32400000).toISOString().slice(0, 10))
       fail("미래 날짜는 일정만 추가할 수 있습니다.", 400);
-    await prisma.$transaction(
+    const registeredId = await prisma.$transaction(
       async (tx) => {
+        let createdId: number | undefined;
         const [week] = await tx.$queryRaw<
           { settled: boolean }[]
         >`SELECT settled FROM "Week" WHERE id=${weekId} FOR UPDATE`;
@@ -200,6 +201,7 @@ export async function POST(req: NextRequest) {
                   data: { weekId, guildId, categoryId, ...info, members },
                 });
             sessionId = session.id;
+            if (!old) createdId = session.id;
             if (!old && bonus) await tx.$executeRaw`
               INSERT INTO "AttendanceBonusCredit" ("sessionId") VALUES (${session.id})`;
             if (!old && parsed.data.title) await tx.$executeRaw`
@@ -222,10 +224,11 @@ export async function POST(req: NextRequest) {
             detail: `${day} ${time} · 주차 ${weekId} · 일정 ${slot.id} · ${memberIds.length}명`,
           },
         });
+        return createdId;
       },
       { timeout: 20000 },
     );
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, registeredId });
   } catch (e) {
     return error(e);
   }

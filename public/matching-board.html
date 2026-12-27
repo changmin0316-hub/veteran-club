@@ -54,13 +54,13 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
 .sv.mrg em{font-style:normal;opacity:.8;margin-left:3px}
 .sv{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:var(--muted);background:var(--soft);white-space:nowrap;line-height:1.7}
 .g{display:inline-flex;align-items:baseline;gap:5px;border-radius:6px;padding:1px 7px 1px 6px;font-size:13.5px;font-weight:600;max-width:100%;border-left:4px solid}
-.g small{font-weight:500;color:var(--muted);font-size:11px}
+.g small{font-weight:500;color:var(--muted);font-size:12px}
 .g i{font-style:normal;font-size:10.5px;font-weight:700}
 .g.rA{background:var(--ally-soft);border-color:var(--ally)} .g.rA i{color:var(--ally)}
 .g.rE{background:var(--enemy-soft);border-color:var(--enemy)} .g.rE i{color:var(--enemy)}
 .g.rN{background:var(--neu-soft);border-color:var(--line)} .g.rN i{color:var(--neu)}
 .g.selfg{outline:2px solid var(--gold);outline-offset:1px}
-.g .meb{font-size:10px;font-weight:700;color:var(--gold);letter-spacing:-.3px}
+.g .meb{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:-.3px}
 .badge{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap}
 .t-clash{background:var(--clash-soft);color:var(--clash)}
 .t-enemy{background:var(--enemy-soft);color:var(--enemy)}
@@ -389,7 +389,7 @@ const svName=g=>g.mg?`${g.mg}(구 ${g.sv})`:g.sv;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const chip=(f,sm)=>`<span class="fc${sm?' sm':''}" style="--c:${FC[f]}">${f}</span>`;
 const svt=s=>`<span class="sv">${s}</span>`;
-const stars=g=>g.gr?` <span style="color:var(--gold);font-size:10px">${'★'.repeat(g.gr)}</span>`:'';
+const stars=g=>g.gr?` <span style="color:var(--gold);font-size:12px">${'★'.repeat(g.gr)}</span>`:'';
 const pill=(g,showSv,me)=>`<span class="g r${g.r}${me?' selfg':''}">${me?'<b class="meb">내 길드</b>':''}${esc(g.n)}${stars(g)}${showSv?`<small>${svName(g)}</small>`:''}<i>${REL[g.r]}</i></span>`;
 const unitG=(sv,f)=>G.filter(g=>g.sv===sv&&g.f===f);
 const glist=(l,showSv,selfId)=>`<div class="gl">${l.map(g=>pill(g,showSv,selfId!=null&&g.id===selfId)).join('')}</div>`;

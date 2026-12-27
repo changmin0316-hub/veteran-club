@@ -76,6 +76,7 @@ export default function AttendanceHub(p: Props) {
     finally {setPending(false);}
   }
   const [message, setMessage] = useState("");
+  const [recent, setRecent] = useState<{id:number; title:string; guildId:number; weekId:number; label:string}[]>([]);
   const [rev, setRev] = useState(0);
   const [pending, setPending] = useState(false);
   const month = day.slice(0, 7);
@@ -142,6 +143,7 @@ export default function AttendanceHub(p: Props) {
   const navigate = (step: number) =>
     setDay(new Date(Date.UTC(y, m - 1 + step, 1)).toISOString().slice(0, 10));
   function show(next: number) {
+    if (next !== 0) setRecent([]);
     setTiming(null);
     setQuick("");
     setSlot(null);
@@ -189,6 +191,7 @@ export default function AttendanceHub(p: Props) {
         body: JSON.stringify({ ...s, slotId: s.id, action }),
       });
       if (!r.ok) throw Error((await r.json()).message);
+      setRecent(prev=>prev.filter(r=>r.id!==s.sessionId));
       saved(s.sessionId ? "출석을 취소했습니다." : "일정을 삭제했습니다.");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "처리 실패");
@@ -224,6 +227,16 @@ export default function AttendanceHub(p: Props) {
             {message}
           </p>
         )}
+        {recent.map(r => (
+          <section className="ac-card mb-3" aria-label="방금 등록한 출석" key={r.id}>
+            <div className="ac-line">
+              <strong>{r.label}</strong>
+              <button type="button" aria-label="등록 안내 닫기" onClick={()=>setRecent(prev=>prev.filter(v=>v.id!==r.id))}>닫기</button>
+            </div>
+            <AttendanceTitle id={r.id} initial={r.title}
+              editable={!p.locked.includes(r.weekId) && (p.isAdmin || (p.isManager && titleGuildId===r.guildId))} />
+          </section>
+        ))}
         {tab !== 2 && (
           <div className="ac-tools">
             {mine && (
@@ -273,6 +286,7 @@ export default function AttendanceHub(p: Props) {
         )}
         {tab === 1 && p.isManager && (
           <Register
+            onRegistered={entry=>setRecent(prev=>[entry,...prev])}
             key={slot?.id ?? 0} setGuild={setGuild}
             {...{
               p,

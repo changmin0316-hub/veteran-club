@@ -220,7 +220,7 @@ export default function HallClient({
           icon="M20 6L9 17l-5-5"
           value={`${kpi.allClear.length}`}
           unit="명"
-          foot={kpi.allClear.slice(0, 3).map((r) => r.name).join(" · ") || "해당 없음"}
+          foot={kpi.allClear.map((r) => r.name).join(" · ") || "해당 없음"}
         />
         <Kpi
           accent="#ff5d6c"
@@ -454,10 +454,10 @@ export default function HallClient({
       <div className="grid gap-4">
         <RankCard
           accent="#36d39a"
-          title="출석율 랭킹"
+          title="출석률 랭킹"
           rows={attRank.map((r) => ({
             name: r.name,
-            value: `${(r.attendanceRate * 100).toFixed(1)}%`,
+            value: `${(r.attendanceRate * 100).toFixed(2)}%`,
           }))}
         />
       </div>
@@ -513,7 +513,7 @@ function Kpi({
         {value}
         {unit && <span className="ml-0.5 text-sm text-neutral-400">{unit}</span>}
       </p>
-      {foot && <p className="mt-2 truncate text-[11.5px] text-neutral-400">{foot}</p>}
+      {foot && <p className="mt-2 whitespace-normal [overflow-wrap:anywhere] text-[13px] leading-relaxed text-neutral-400">{foot}</p>}
     </div>
   );
 }
@@ -556,7 +556,7 @@ function NearGoalKpi({
           <div key={r.id} className="flex items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-1.5">
               <span
-                className="vc-num grid h-[18px] w-[18px] shrink-0 place-items-center rounded-md text-[11px] font-bold"
+                className="vc-num grid h-[18px] w-[18px] shrink-0 place-items-center rounded-md text-[12px] font-bold"
                 style={{ background: `${accent}22`, color: accent }}
               >
                 {i + 1}
@@ -565,7 +565,7 @@ function NearGoalKpi({
             </span>
             <span className="vc-num shrink-0 text-sm font-bold text-neutral-700">
               {r.pvpKills.toLocaleString()}
-              <span className="ml-0.5 text-[11px] font-medium text-neutral-400">킬</span>
+              <span className="ml-0.5 text-[12px] font-medium text-neutral-400">킬</span>
             </span>
           </div>
         ))}
@@ -573,7 +573,7 @@ function NearGoalKpi({
           <p className="py-1 text-[12px] text-neutral-400">대상 없음</p>
         )}
       </div>
-      <p className="mt-2 text-[11.5px] text-neutral-400">
+      <p className="mt-2 text-[12px] text-neutral-400">
         {PVP_GOAL}킬 달성 {done}명 · 500킬 근접 순
       </p>
     </div>
@@ -593,7 +593,7 @@ function Chk({
     ? { background: "rgba(54,211,154,.16)", color: "#36d39a" }
     : { background: "rgba(255,93,108,.14)", color: "#ff5d6c" };
   const cls =
-    "inline-grid h-[18px] w-[18px] place-items-center rounded-md text-[11px] font-bold";
+    "inline-grid h-[18px] w-[18px] place-items-center rounded-md text-[12px] font-bold";
   if (editable && onClick) {
     return (
       <button
@@ -636,7 +636,7 @@ function Th({
 }
 
 function Ar({ children }: { children: React.ReactNode }) {
-  return <span className="ml-0.5 text-[10px] text-neutral-500">{children}</span>;
+  return <span className="ml-0.5 text-[12px] text-neutral-500">{children}</span>;
 }
 
 function Pill({

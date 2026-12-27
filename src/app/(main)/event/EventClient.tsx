@@ -1,4 +1,5 @@
 "use client";
+import RegisteredName from "../RegisteredName";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -36,9 +37,9 @@ export interface EventRow {
   weekName: string | null;
   guildId: number | null;
   guildName: string | null;
-  limitHigh: number; // 출석율 70%↑ 랜덤 낙찰 한도
-  limitMid: number; // 출석율 40~70%
-  limitLow: number; // 출석율 40%↓
+  limitHigh: number; // 출석률 70%↑ 랜덤 낙찰 한도
+  limitMid: number; // 출석률 40~70%
+  limitLow: number; // 출석률 40%↓
   itemCount: number;
   createdAt: string;
 }
@@ -141,30 +142,6 @@ export default function EventClient({
         rs.map((r) => (r.id === row.id ? { ...r, active: row.active } : r))
       );
       flash("상태 변경 실패");
-    }
-  }
-
-  async function rename(row: EventRow, newName: string) {
-    if (newName === row.name || !newName.trim()) {
-      setRows((rs) =>
-        rs.map((r) => (r.id === row.id ? { ...r, name: row.name } : r))
-      );
-      return;
-    }
-    const res = await fetch(`/api/events/${row.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newName.trim() }),
-    });
-    if (!res.ok) {
-      setRows((rs) =>
-        rs.map((r) => (r.id === row.id ? { ...r, name: row.name } : r))
-      );
-      flash("이름 변경 실패");
-    } else {
-      setRows((rs) =>
-        rs.map((r) => (r.id === row.id ? { ...r, name: newName.trim() } : r))
-      );
     }
   }
 
@@ -292,7 +269,7 @@ export default function EventClient({
           />
         </div>
 
-        {/* 출석율 구간별 랜덤 낙찰 한도 (1인당, 수동 낙찰은 제한 없음) */}
+        {/* 출석률 구간별 랜덤 낙찰 한도 (1인당, 수동 낙찰은 제한 없음) */}
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded border border-dashed border-neutral-200 bg-neutral-50 px-3 py-2">
           <span className="text-xs font-semibold text-neutral-500">
             🎲 랜덤 낙찰 한도 (1인당)
@@ -343,14 +320,10 @@ export default function EventClient({
               />
             </button>
 
-            <input
-              defaultValue={row.name}
-              onBlur={(e) => rename(row, e.target.value)}
-              onKeyDown={(e) =>
-                e.key === "Enter" && (e.target as HTMLInputElement).blur()
-              }
-              className="flex-1 rounded border border-transparent px-2 py-1.5 text-sm hover:border-neutral-200 focus:border-sky-400 focus:outline-none"
-            />
+            <div className="min-w-0 flex-[1_1_15rem]">
+              <RegisteredName label="분배 이벤트" value={row.name} url={"/api/events/"+row.id}
+                onSaved={name=>setRows(rs=>rs.map(r=>r.id===row.id?{...r,name}:r))} />
+            </div>
 
             <select
               value={row.weekId ?? ""}
@@ -490,7 +463,7 @@ function RowLimitEditor({
           setL(String(row.limitLow));
           setOpen(true);
         }}
-        title="출석율 구간별 랜덤 낙찰 한도 (수동 낙찰은 제한 없음)"
+        title="출석률 구간별 랜덤 낙찰 한도 (수동 낙찰은 제한 없음)"
         className="vc-num shrink-0 rounded border border-neutral-200 bg-neutral-50 px-2 py-1.5 text-xs text-neutral-600 hover:bg-neutral-100"
       >
         🎲 {row.limitHigh}·{row.limitMid}·{row.limitLow}
