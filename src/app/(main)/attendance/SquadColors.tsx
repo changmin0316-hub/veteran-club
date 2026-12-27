@@ -47,10 +47,11 @@ export function description(t:TeamLine){
  return t.order+"군 "+(t.total?(t.done===t.total?"완료 ":t.overdue?"미등록 ":"예정 ")+t.done+"/"+t.total:"")
   +t.extra.map(e=>" "+(e.tag==="특"?"특별점수":e.tag==="쟁"?"쟁 출석":"기타 출석")+" "+(e.late?"미등록 ":e.done===e.total?"완료 ":"예정 ")+e.done+"/"+e.total).join("")+(t.review?" 미연결 "+t.review+"건":"");
 }
-export function TeamRows({items,tones,historical=false}:{historical?:boolean;items:TeamLine[];tones:ColorSettings["tones"]}){
- return <span className="sq-rows">{items.map(t=>{
+export function TeamRows({items,orders,tones,historical=false}:{orders:number[];historical?:boolean;items:TeamLine[];tones:ColorSettings["tones"]}){
+ if(!items.length)return null;
+ return <span className="sq-rows" style={{gridTemplateRows:"repeat("+orders.length+",1fr)"}}>{items.map(t=>{
    const full=t.total>0&&t.done===t.total;
-   return <span key={t.order} className="sq-row" title={description(t)} style={{color:hue(tones,t.order)}}>
+   return <span key={t.order} className="sq-row" title={description(t)} style={{color:hue(tones,t.order),gridRow:orders.indexOf(t.order)+1}}>
     <span className="sq-core"><span>{t.order}군</span>
     {historical&&t.done>0&&<span>{t.done}건</span>}
     {!historical&&t.total>0&&<span className={!full&&t.overdue?"sq-late":""}>

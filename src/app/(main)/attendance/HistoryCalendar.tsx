@@ -71,6 +71,7 @@ export default function HistoryCalendar({rows:initial,ownOnly,tones}:{tones:numb
  const months=Array.from(new Set(rows.map(r=>r.entered.slice(0,7)).concat(rows.filter(r=>r.day).map(r=>r.day.slice(0,7))))).sort();
  const [month,change]=useState(months[months.length-1]??'2026-12'),[day,select]=useState("");
  const list=subset.filter(r=>r.day.startsWith(month)).sort((a,b)=>a.day.localeCompare(b.day)||a.time.localeCompare(b.time));
+ const monthOrders=Array.from(new Set(list.map(r=>r.squad))).sort((a,b)=>a-b);
  const active=day||list[list.length-1]?.day;
  const first=new Date(month+"-01T00:00:00Z");
  const length=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
@@ -115,7 +116,7 @@ export default function HistoryCalendar({rows:initial,ownOnly,tones}:{tones:numb
  return {order,review,done,total:done,overdue:false,extra:[]};
  });
  const count=items.filter(r=>r.reason&&!r.choice).length;
- return <button key={d} className={teams.length?"sq-cell":undefined} aria-label={d+" "+items.length+"건"+(count?" 미연결 "+count+"건":"")+" "+teams.map(description).join(" ")} aria-pressed={active===d} onClick={()=>select(d)}><b>{i+1}</b><TeamRows items={teams} tones={tones} historical/></button>
+ return <button key={d} className="sq-cell" aria-label={d+" "+items.length+"건"+(count?" 미연결 "+count+"건":"")+" "+teams.map(description).join(" ")} aria-pressed={active===d} onClick={()=>select(d)}><b>{i+1}</b><TeamRows orders={monthOrders} items={teams} tones={tones} historical/></button>
  })}</div></>}
  <h3 className="font-bold">{review?"검토 목록":manual?"지정 내역":active||month} · {detail.length}건</h3>
  {detail.map(r=><article key={r.id} className="rounded-xl border border-slate-700 bg-slate-900 p-3">

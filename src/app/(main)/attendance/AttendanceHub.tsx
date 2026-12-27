@@ -127,6 +127,10 @@ export default function AttendanceHub(p: Props) {
     (s) => (!guild || s.guildId === guild) && (!mine || s.members.includes(person)),
   );
   const filtered = scoped.filter((s) => s.day.startsWith(month));
+  // Allocate a stable line only to squads that appear this month.
+  const monthOrders = Array.from(new Set([
+    ...filtered.map(s=>orderOf(s.guildId)), ...reviewMonth.map(r=>r.squad)
+  ])).sort((a,b)=>a-b);
   const isShift = (s: Slot) => s.time === "출근" || s.time === "퇴근";
   const monday = Date.parse(day) - ((new Date(day).getUTCDay() + 6) % 7) * 86400000;
   const shifts = scoped.filter((s) => (isShift(s) || s.bonus) && s.sessionId);
@@ -416,14 +420,14 @@ export default function AttendanceHub(p: Props) {
                       <button
                         key={date}
                         aria-label={[date,label,...teams.map(description)].join(" ")}
-                        className={teams.length?"sq-cell":undefined}
+                        className={mine?undefined:"sq-cell"}
                         aria-pressed={date === day}
                         data-date={date}
                         aria-current={date === today ? "date" : undefined}
                         onClick={() => pick(date)}
                       >
                         <b>{i + 1}</b>
-                        {teams.length>0?<TeamRows items={teams} tones={tones}/>:<>
+                        {!mine&&ready?<TeamRows items={teams} orders={monthOrders} tones={tones}/>:<>
                         {reviewCount>0&&<small className="ac-unlinked">확인 {reviewCount}</small>}
                         <small className={"st" + st}>
                           {!ready
