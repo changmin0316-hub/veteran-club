@@ -4,8 +4,10 @@ import "./calendar.css";
 import {historyHint,specialCategory} from "@/lib/history-preview";
 
 type Choice={day:string;label:string;revision:string};
-export type HistoricRow={daily:boolean;revision:string|null;choice:Choice|null;id:number;day:string;time:string;shift:string;reason:string;squad:number;week:string;stamp:string;entered:string;category:string;people:number};
-export function Editor({row:r,close,complete}:{row:HistoricRow;close:()=>void;complete:(choice:Choice|null,revision:string)=>void}){
+export type HistoricRow={hidden:boolean;daily:boolean;revision:string|null;choice:Choice|null;id:number;day:string;time:string;shift:string;reason:string;squad:number;week:string;stamp:string;entered:string;category:string;people:number};
+export function Editor({row:r,close,complete}:{row:HistoricRow;close:()=>void;complete:(choice:Choice|null,revision:string,hidden:boolean)=>void}){
+ const [remove,confirmRemove]=useState(false);
+ const action=r.hidden?"restore":remove?"hide":undefined;
  const dialog=useRef<HTMLDialogElement>(null);
  const hint=historyHint(r.stamp,r.entered);
  const classify=r.daily||specialCategory(r.category);
@@ -22,10 +24,10 @@ export function Editor({row:r,close,complete}:{row:HistoricRow;close:()=>void;co
    setBusy(true);setError("");
    try{
      const res=await fetch("/api/attendance/history",{method:"POST",headers:{"Content-Type":"application/json"},
-       body:JSON.stringify({id:r.id,revision:r.revision,choice:undo?null:{day:date,label}})});
+       body:JSON.stringify({id:r.id,revision:r.revision,action,choice:action||undo?null:{day:date,label}})});
      const data=await res.json();
      if(!res.ok){setError(data.message);return}
-     complete(undo?null:{day:date,label,revision:data.revision},data.revision);
+     complete(action||undo?null:{day:date,label,revision:data.revision},data.revision,action==="hide");
    }catch{setError("저장 상태를 확인하려면 새로고침하세요.")}
    finally{setBusy(false)}
  }
@@ -34,28 +36,35 @@ export function Editor({row:r,close,complete}:{row:HistoricRow;close:()=>void;co
    <h3 className="text-lg font-bold">{r.squad}군 · {r.category} · {r.people}명</h3>
    <p>등록번호 {r.id} · {r.reason}</p>
    <p className="text-sm text-slate-300">기존 입력 {r.stamp||"없음"} · 등록 {r.entered}</p>
-   {undo?<p className="my-4">지정을 해제하고 직접 확인 목록으로 돌릴까요?</p>:<>
+   {action?<div className="my-4 space-y-2">
+     <strong className="text-amber-200">{r.hidden?"직접 확인 목록으로 복구할까요?":"이 기록을 중복으로 삭제할까요?"}</strong>
+     <p>{r.hidden?"미연결 상태로 돌아갑니다.":"달력과 직접 확인 목록에서만 사라집니다. 과거 출석 달력의 삭제 내역에서 복구할 수 있습니다."}</p>
+     <p>원본 참석자와 누적 점수, 정산은 그대로 유지됩니다.</p>
+   </div>:undo?<p className="my-4">지정을 해제하고 직접 확인 목록으로 돌릴까요?</p>:<>
    <label className="my-3 block">출석 날짜<input className="block w-full" type="date" min="2026-10-21" max={max} value={date} disabled={busy} onChange={e=>dateSet(e.target.value)}/></label>
    {classify&&<div className="ac-line">{["출근","퇴근","특별점수"].map(x=><button key={x} disabled={busy} aria-pressed={kind===x} onClick={()=>setKind(x)}>{x}</button>)}</div>}
    {timed&&<label>출석 시각<input className="block w-full" type="time" value={clock} disabled={busy} onChange={e=>setClock(e.target.value)}/></label>}
    {timed && date+" "+clock>r.entered && <p className="text-amber-200">등록 시각보다 늦습니다. 실제 날짜와 시각을 확인한 뒤 저장하세요.</p>}
    <p className="my-3 text-sm text-teal-200">{date||"날짜 선택"} · {timed&&classify?"특별점수 ":""}{label||"구분 미지정"} · 달력에만 반영합니다. 원본 분류와 누적 점수, 정산은 유지됩니다.</p>
+   {!r.choice&&<button type="button" disabled={busy} style={{color:"#fecaca",borderColor:"#b45353"}} onClick={()=>{confirmRemove(true);setError("")}}>중복 삭제</button>}
    {r.choice&&<button disabled={busy} onClick={()=>{ask(true);setError("")}}>지정 해제</button>}</>}
    {error&&<p role="alert" className="text-amber-200">{error}</p>}
    <div className="mt-4 flex justify-end gap-2"><button disabled={busy} onClick={close}>취소</button>
-   <button aria-pressed="true" disabled={busy||(!undo&&(!label||date<"2026-10-21"||date>max))} onClick={save}>{busy?"처리 중…":undo?"해제 확인":"지정 저장"}</button></div>
+   <button aria-pressed="true" disabled={busy||(!action&&!undo&&(!label||date<"2026-10-21"||date>max))} onClick={save}>{busy?"처리 중…":r.hidden?"복구 확인":remove?"삭제 확인":undo?"해제 확인":"지정 저장"}</button></div>
  </dialog>
 }
 export default function HistoryCalendar({rows:initial,ownOnly}:{rows:HistoricRow[];ownOnly:boolean}) {
  const [source,setSource]=useState(initial),[edit,setEdit]=useState<HistoricRow|null>(null),[message,notify]=useState("");
  const [manual,onlyManual]=useState(false);
- const rows=source.map(r=>{
+ const removed=source.filter(r=>r.hidden);
+ const rows=source.filter(r=>!r.hidden).map(r=>{
    const hint=historyHint(r.stamp,r.entered);
    if(r.choice)return {...r,day:r.choice.day,time:r.choice.label,shift:r.choice.label.includes(":")?"":r.choice.label};
    if(r.reason)return {...r,day:hint?.day??"",time:hint?.time??"",shift:""};
    return r;
  });
  const [guild,pick]=useState(0),[review,toggle]=useState(false),[reason,filter]=useState("");
+ const trash=removed.filter(r=>!guild||r.squad===guild);
  const subset=rows.filter(r=>!guild||r.squad===guild);
  const linked=subset.filter(r=>!r.reason||r.choice),pending=subset.filter(r=>r.reason&&!r.choice);
  const months=Array.from(new Set(rows.map(r=>r.entered.slice(0,7)).concat(rows.filter(r=>r.day).map(r=>r.day.slice(0,7))))).sort();
@@ -65,10 +74,10 @@ export default function HistoryCalendar({rows:initial,ownOnly}:{rows:HistoricRow
  const first=new Date(month+"-01T00:00:00Z");
  const length=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
  const detail=review?pending.filter(r=>!reason||r.reason===reason):manual?linked.filter(r=>r.choice):list.filter(r=>r.day===active).sort((a,b)=>Number(a.shift==="퇴근")-Number(b.shift==="퇴근"));
- function finish(choice:Choice|null,revision:string){
+ function finish(choice:Choice|null,revision:string,hidden:boolean){
    if(!edit)return;
-   setSource(old=>old.map(r=>r.id===edit.id?{...r,choice,revision}:r));
-   notify("등록번호 "+edit.id+(choice?" · "+choice.day+" "+choice.label+" 지정 완료":" · 지정 해제 완료"));
+   setSource(old=>old.map(r=>r.id===edit.id?{...r,choice,revision,hidden}:r));
+   notify("등록번호 "+edit.id+(hidden?" · 중복 삭제 완료":edit.hidden?" · 복구 완료":choice?" · "+choice.day+" "+choice.label+" 지정 완료":" · 지정 해제 완료"));
    if(choice){change(choice.day.slice(0,7));select(choice.day)}
    filter("");toggle(!choice);onlyManual(false);setEdit(null);
    window.scrollTo(0,0);
@@ -80,10 +89,19 @@ export default function HistoryCalendar({rows:initial,ownOnly}:{rows:HistoricRow
  <p className="ac-help">미연결 {pending.length}건 · 날짜 표시 {pending.filter(r=>r.day).length}건 · 날짜 확인 필요 {pending.filter(r=>!r.day).length}건</p>
  {message&&<p role="status" className="text-teal-200">{message}</p>}
  {edit&&<Editor row={edit} close={()=>setEdit(null)} complete={finish}/>}
- <div className="ac-line">{ownOnly ? <strong>{rows.length?rows[0].squad+"군 · 내 소속 기록":"내 소속 군에 과거 출석 기록이 없습니다."}</strong> :
- [0,...Array.from(new Set(rows.map(r=>r.squad))).sort((a,b)=>a-b)].map(i=><button key={i} aria-pressed={i===guild} onClick={()=>{pick(i);select("");filter("")}}>{i?i+"군":"전체"}</button>)}<span>전체 {subset.length}건</span></div>
+ <div className="ac-line">{ownOnly ? <strong>{source.length?source[0].squad+"군 · 내 소속 기록":"내 소속 군에 과거 출석 기록이 없습니다."}</strong> :
+ [0,...Array.from(new Set(source.map(r=>r.squad))).sort((a,b)=>a-b)].map(i=><button key={i} aria-pressed={i===guild} onClick={()=>{pick(i);select("");filter("")}}>{i?i+"군":"전체"}</button>)}<span>전체 {subset.length}건</span></div>
  <div className="ac-line"><button aria-pressed={!review&&!manual} onClick={()=>{toggle(false);onlyManual(false)}}>달력 {rows.filter(r=>(!guild||r.squad===guild)&&r.day).length}건</button><button aria-pressed={review} onClick={()=>{toggle(true);onlyManual(false)}}>직접 확인 {pending.length}건</button>
  <button aria-pressed={manual} onClick={()=>{toggle(false);onlyManual(true)}}>지정 완료 {linked.filter(r=>r.choice).length}건</button></div>
+ <details className="rounded-xl border border-slate-700 p-3">
+   <summary className="cursor-pointer font-semibold text-slate-100">삭제 내역 {trash.length}건</summary>
+   <p className="ac-note">중복으로 삭제한 기록입니다. 원본과 점수, 정산은 유지됩니다.</p>
+   {trash.map(r=><article key={r.id} className="mt-2 border-t border-slate-700 pt-2">
+     <strong>{r.squad}군 · {r.category} · {r.people}명 · 등록번호 {r.id}</strong>
+     <p>기존 입력 {r.stamp||"없음"} · 등록 {r.entered}</p>
+     <button onClick={()=>setEdit(r)}>복구</button>
+   </article>)}
+ </details>
  {review?<label>검토 사유 <select value={reason} onChange={e=>filter(e.target.value)}><option value="">전체 사유</option>{Array.from(new Set(pending.map(r=>r.reason))).map(k=><option key={k} value={k}>{k} ({pending.filter(r=>r.reason===k).length})</option>)}</select></label>:manual?null:<>
  <div className="ac-line">{months.map(m=><button key={m} aria-pressed={month===m} onClick={()=>{change(m);select("")}}>{m.slice(0,4)}년 {m.slice(5)}월</button>)}<span>이달 {list.length}건</span></div>
  <div className="ac-grid">{Array.from("일월화수목금토").map(k=><span key={k}>{k}</span>)}{Array.from({length:first.getUTCDay()},(_,i)=><i key={i}/>)}

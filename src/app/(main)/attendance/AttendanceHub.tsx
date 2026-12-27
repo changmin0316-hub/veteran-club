@@ -213,10 +213,10 @@ export default function AttendanceHub(p: Props) {
     <TitleContext.Provider value={{titles,update:(id,title)=>setTitles(old=>({...old,[id]:title}))}}>
       <div className="ac">
         {p.canReview && tab===0 && <a className="vc-btn mb-3" href="/attendance?view=history">과거 출석 달력 · 직접 확인</a>}
-        {reviewing&&<Editor row={reviewing} close={()=>setReviewing(null)} complete={choice=>{
+        {reviewing&&<Editor row={reviewing} close={()=>setReviewing(null)} complete={(choice,_revision,hidden)=>{
           setReviewing(null);
           if(choice)setDay(choice.day);
-          setMessage("달력 구분을 지정했습니다. 기존 점수와 정산은 유지됩니다.");
+          setMessage(hidden?"중복 삭제 완료 · 과거 출석 달력의 삭제 내역에서 복구할 수 있습니다.":"달력 구분을 지정했습니다. 기존 점수와 정산은 유지됩니다.");
           refresh();router.refresh();
         }}/>}
         <div className="ac-tabs">

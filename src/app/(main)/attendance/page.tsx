@@ -23,7 +23,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   const historyPage=params.view==="history" && canReview;
   const historyRows=canReview ? prisma.$queryRaw<HistoricRow[]>`
       SELECT s.id, g."order" AS squad, w.name AS week, c.name AS category,s.time AS stamp,
-        h.revision::text AS revision,s."categoryId"=1 AS daily,
+        h."duplicateHidden" AS hidden,h.revision::text AS revision,s."categoryId"=1 AS daily,
         to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD HH24:MI') AS entered,
         (SELECT count(*)::int FROM "AttendanceSessionMember" p WHERE p."sessionId"=s.id) AS people,
         h.reason,coalesce(h.day,'') AS day,
@@ -35,7 +35,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
       JOIN "Guild" g ON g.id=s."guildId" JOIN "Week" w ON w.id=s."weekId"
       JOIN "AttendanceCategory" c ON c.id=s."categoryId"
       JOIN "Member" viewer ON viewer.id=${me.memberId}
-      WHERE (${historyPage} OR h.day IS NULL) AND ((${allHistory} AND viewer.role='ADMIN') OR
+      WHERE (${historyPage} OR (h.day IS NULL AND NOT h."duplicateHidden")) AND ((${allHistory} AND viewer.role='ADMIN') OR
         (viewer.role='COMMANDER' AND viewer."guildId"=s."guildId" AND s."guildId"=${historyGuild}::int))
       ORDER BY s.id` : Promise.resolve([]);
   if(historyPage){

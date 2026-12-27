@@ -8,6 +8,7 @@ import { specialCategory } from "@/lib/history-preview";
 const request=z.object({
   id:z.number().int().positive().max(2147483647),
   revision:z.string().uuid().nullable(),
+  action:z.enum(["hide","restore"]).optional(),
   choice:z.object({day:z.string().date(),label:z.string().max(5)}).strict().nullable()
 }).strict();
 const fail=(message:string,status=409)=>NextResponse.json({message},{status});
@@ -18,15 +19,15 @@ export async function POST(req:NextRequest){
   if(!req.headers.get("content-type")?.startsWith("application/json"))return fail("입력 형식을 확인하세요.",400);
   const parsed=request.safeParse(await req.json().catch(()=>null));
   if(!parsed.success)return fail("입력값을 확인하세요.",400);
-  const {id,revision,choice}=parsed.data;
+  const {id,revision,choice,action}=parsed.data;
   try{
     return await prisma.$transaction(async tx=>{
       const [viewer]=await tx.$queryRaw<{role:string;guildId:number|null}[]>`
         SELECT role,"guildId" FROM "Member" WHERE id=${user.memberId} FOR SHARE`;
       if(!viewer || viewer.role!==user.role || (viewer.role==="COMMANDER" && !viewer.guildId))
         return fail("출석 지정 권한이 없습니다.",403);
-      const [r]=await tx.$queryRaw<{guildId:number;categoryId:number;category:string;weekId:number;entered:string;revision:string|null;day:string|null}[]>`
-        SELECT s."guildId",s."categoryId",s."weekId",c.name AS category,to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,h.revision::text,h.day
+      const [r]=await tx.$queryRaw<{hidden:boolean;guildId:number;categoryId:number;category:string;weekId:number;entered:string;revision:string|null;day:string|null}[]>`
+        SELECT s."guildId",s."categoryId",s."weekId",c.name AS category,to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,h.revision::text,h.day,h."duplicateHidden" AS hidden
         FROM "AttendanceHistoryLink" h JOIN "AttendanceSession" s ON s.id=h.id
         JOIN "AttendanceCategory" c ON c.id=s."categoryId"
         WHERE h.id=${id} AND h.reason<>'' AND
@@ -35,6 +36,15 @@ export async function POST(req:NextRequest){
       if(!r)return fail("지정할 수 있는 출석 기록이 아닙니다.",403);
       if(r.revision!==revision)return fail("다른 변경이 있습니다. 새로고침 후 다시 확인하세요.");
       const next=randomUUID();
+      if(action){
+        if(choice || r.day || r.hidden !== (action==="restore"))
+          return fail("미연결 상태가 달라졌습니다. 새로고침 후 다시 확인하세요.");
+        await tx.$executeRaw`UPDATE "AttendanceHistoryLink"
+          SET "duplicateHidden"=${action==="hide"},revision=${next}::uuid,
+              reviewer=${user.memberId},changed=now() WHERE id=${id}`;
+        return NextResponse.json({revision:next});
+      }
+      if(r.hidden)return fail("삭제 내역에서 먼저 복구하세요.");
       if(!choice&&!r.day)return fail("지정된 내용이 없습니다.");
       if(choice){
         const {day,label}=choice,shift=label==="출근"||label==="퇴근";
