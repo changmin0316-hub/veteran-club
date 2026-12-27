@@ -4,6 +4,7 @@ import { requireUserPage } from "@/lib/page-guard";
 import AttendanceHub from "./AttendanceHub";
 import HistoryCalendar, {type HistoricRow} from "./HistoryCalendar";
 import { prisma } from "@/lib/db";
+import { historyHint } from "@/lib/history-preview";
 import type { WeekOpt, GuildOpt } from "../settlement-types";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +20,8 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   const allHistory = me.role==="ADMIN" && scope?.role==="ADMIN";
   const historyGuild = me.role==="COMMANDER" && scope?.role==="COMMANDER" ? scope.guildId : null;
   const canReview = allHistory || historyGuild!==null;
-  if(params.view==="history" && canReview){
-    const rows=await prisma.$queryRaw<HistoricRow[]>`
+  const historyPage=params.view==="history" && canReview;
+  const historyRows=canReview ? prisma.$queryRaw<HistoricRow[]>`
       SELECT s.id, g."order" AS squad, w.name AS week, c.name AS category,s.time AS stamp,
         h.revision::text AS revision,s."categoryId"=1 AS daily,
         to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD HH24:MI') AS entered,
@@ -34,12 +35,15 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
       JOIN "Guild" g ON g.id=s."guildId" JOIN "Week" w ON w.id=s."weekId"
       JOIN "AttendanceCategory" c ON c.id=s."categoryId"
       JOIN "Member" viewer ON viewer.id=${me.memberId}
-      WHERE (${allHistory} AND viewer.role='ADMIN') OR
-        (viewer.role='COMMANDER' AND viewer."guildId"=s."guildId" AND s."guildId"=${historyGuild}::int)
-      ORDER BY s.id`;
+      WHERE (${historyPage} OR h.day IS NULL) AND ((${allHistory} AND viewer.role='ADMIN') OR
+        (viewer.role='COMMANDER' AND viewer."guildId"=s."guildId" AND s."guildId"=${historyGuild}::int))
+      ORDER BY s.id` : Promise.resolve([]);
+  if(historyPage){
+    const rows=await historyRows;
     return <HistoryCalendar rows={rows} ownOnly={!allHistory}/>;
   }
-  const [[categories, members], { weeks, guilds, records, data }] = await Promise.all([
+  const [unlinked,[categories, members], { weeks, guilds, records, data }] = await Promise.all([
+    historyRows,
     readBatch(categoriesQuery, select<MemberOption>`
       SELECT id, name, "guildId" FROM "Member" WHERE ${isManager} OR id=${me.memberId} ORDER BY name`),
     readFirstAttendance(me).catch(async () => {
@@ -62,6 +66,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   return (
     <AttendanceHub
       canReview={canReview}
+      unlinked={unlinked.map(r=>({...r,hint:historyHint(r.stamp,r.entered)}))}
       start={params.view==="new" && isManager} squad={Number(params.squad)||0} week={Number(params.week)||0}
       actor={me.memberId} categories={categories} members={members} locked={weeks.filter(w=>w.settled).map(w=>w.id)}
       initial={data}

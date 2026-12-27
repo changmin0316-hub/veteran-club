@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
+import { specialCategory } from "@/lib/history-preview";
 
 const request=z.object({
   id:z.number().int().positive().max(2147483647),
@@ -24,9 +25,10 @@ export async function POST(req:NextRequest){
         SELECT role,"guildId" FROM "Member" WHERE id=${user.memberId} FOR SHARE`;
       if(!viewer || viewer.role!==user.role || (viewer.role==="COMMANDER" && !viewer.guildId))
         return fail("출석 지정 권한이 없습니다.",403);
-      const [r]=await tx.$queryRaw<{guildId:number;categoryId:number;entered:string;revision:string|null;day:string|null}[]>`
-        SELECT s."guildId",s."categoryId",to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,h.revision::text,h.day
+      const [r]=await tx.$queryRaw<{guildId:number;categoryId:number;category:string;weekId:number;entered:string;revision:string|null;day:string|null}[]>`
+        SELECT s."guildId",s."categoryId",s."weekId",c.name AS category,to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,h.revision::text,h.day
         FROM "AttendanceHistoryLink" h JOIN "AttendanceSession" s ON s.id=h.id
+        JOIN "AttendanceCategory" c ON c.id=s."categoryId"
         WHERE h.id=${id} AND h.reason<>'' AND
           (${viewer.role==="ADMIN"} OR s."guildId"=${viewer.guildId}::int)
         FOR UPDATE OF h`;
@@ -35,13 +37,18 @@ export async function POST(req:NextRequest){
       const next=randomUUID();
       if(!choice&&!r.day)return fail("지정된 내용이 없습니다.");
       if(choice){
-        const {day,label}=choice,daily=r.categoryId===1;
+        const {day,label}=choice,shift=label==="출근"||label==="퇴근";
+        const canClassify=r.categoryId===1||specialCategory(r.category);
         if(day<"2026-10-21"||day>r.entered ||
-          !(daily?["출근","퇴근"].includes(label):/^([01]\d|2[0-3]):[0-5]\d$/.test(label)))
+          (shift?!canClassify:!/^([01]\d|2[0-3]):[0-5]\d$/.test(label)))
           return fail("날짜와 출퇴근 또는 시각을 확인하세요.",400);
         await tx.$queryRaw`SELECT id FROM "Guild" WHERE id=${r.guildId} FOR UPDATE`;
-        const taken=await tx.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceCalendar"
-          WHERE day=${day} AND time=${label} AND "guildId"=${r.guildId} AND "categoryId"=${r.categoryId} AND id<>${-id} LIMIT 1`;
+        const taken=await tx.$queryRaw<{id:number}[]>`SELECT a.id FROM "AttendanceCalendar" a
+          JOIN "AttendanceCategory" c ON c.id=a."categoryId"
+          WHERE a.day=${day} AND a."guildId"=${r.guildId} AND a.id<>${-id}
+            AND ((a.time=${label} AND (${shift} OR a."categoryId"=${r.categoryId}
+               OR (${canClassify} AND (a."categoryId"=1 OR c.name LIKE '특별점수%'))))
+              OR (${shift} AND a.time IN ('출근','퇴근') AND a."weekId"<>${r.weekId})) LIMIT 1`;
         if(taken.length)return fail("같은 군에 이미 연결된 일정입니다.");
       }
       await tx.$executeRaw`UPDATE "AttendanceHistoryLink" SET day=${choice?.day??null},label=${choice?.label??null},

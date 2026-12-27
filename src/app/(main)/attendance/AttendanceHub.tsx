@@ -6,6 +6,8 @@ import Register from "./new/AttendanceNewClient";
 import "./calendar.css";
 
 import AttendanceTitle, { TitleContext } from "./AttendanceTitle";
+import { Editor, type HistoricRow } from "./HistoryCalendar";
+import { specialCategory } from "@/lib/history-preview";
 export type Slot = {
   clock?: string | null;
   credited?: boolean;
@@ -28,6 +30,7 @@ export type Slot = {
 };
 export type Props = Omit<ComponentProps<typeof AttendanceClient>, "openRegister"> & {
   canReview?: boolean;
+  unlinked: (HistoricRow & {hint:{day:string;time:string}|null})[];
   start: boolean;
   squad: number;
   week: number;
@@ -106,6 +109,10 @@ export default function AttendanceHub(p: Props) {
   const ready = data?.month === month && !error;
   const rows = ready ? data.rows : [];
   const mine = tab === 3;
+  const [reviewing,setReviewing]=useState<HistoricRow|null>(null);
+  const drafts=tab===0?p.unlinked.filter(r=>!guild||p.guilds.some(g=>g.id===guild&&g.order===r.squad)):[];
+  const reviewMonth=drafts.filter(r=>r.hint?.day.startsWith(month));
+  const reviewDay=reviewMonth.filter(r=>r.hint?.day===day);
   const name = (id: number) => p.members.find((m) => m.id === id)?.name ?? "이전 길드원";
   const group = (id: number) => (p.guilds.find((g) => g.id === id)?.order ?? "?") + "군";
   const category = (id: number) => p.categories.find((c) => c.id === id)?.name ?? "기타";
@@ -206,6 +213,12 @@ export default function AttendanceHub(p: Props) {
     <TitleContext.Provider value={{titles,update:(id,title)=>setTitles(old=>({...old,[id]:title}))}}>
       <div className="ac">
         {p.canReview && tab===0 && <a className="vc-btn mb-3" href="/attendance?view=history">과거 출석 달력 · 직접 확인</a>}
+        {reviewing&&<Editor row={reviewing} close={()=>setReviewing(null)} complete={choice=>{
+          setReviewing(null);
+          if(choice)setDay(choice.day);
+          setMessage("달력 구분을 지정했습니다. 기존 점수와 정산은 유지됩니다.");
+          refresh();router.refresh();
+        }}/>}
         <div className="ac-tabs">
           {tabs.map((label, i) =>
             i === 1 && !p.isManager ? null : (
@@ -273,7 +286,7 @@ export default function AttendanceHub(p: Props) {
               ))}
             </div>
             {tab !== 1 && (
-              <button onClick={refresh} disabled={pending}>
+              <button onClick={()=>{refresh();if(p.canReview)router.refresh()}} disabled={pending}>
                 새로고침
               </button>
             )}
@@ -319,6 +332,10 @@ export default function AttendanceHub(p: Props) {
             )}
             <div className="ac-layout">
               <section className="ac-card">
+                {drafts.length>0&&<div className="ac-review">
+                  <strong>이달 미연결 {reviewMonth.length}건</strong>
+                  <p>주황색 날짜를 눌러 확인하세요. 전체 미연결 {drafts.length}건 중 날짜가 불명확한 {drafts.filter(r=>!r.hint).length}건은 직접 확인 목록에 있습니다.</p>
+                </div>}
                 <div className="ac-line">
                   <button aria-label="이전 달" onClick={() => navigate(-1)}>
                     ‹
@@ -362,14 +379,15 @@ export default function AttendanceHub(p: Props) {
                     const total = mine
                       ? list.length
                       : list.filter((s) => !isShift(s)).length + 2 * pairs.size;
-                    const st = !list.length ? 0 : n === total ? 4 : n ? 3 : list.some(late) ? 2 : 1;
+                    const reviewCount=reviewMonth.filter(r=>r.hint?.day===date).length;
+                    const st = reviewCount ? 3 : !list.length ? 0 : n === total ? 4 : n ? 3 : list.some(late) ? 2 : 1;
                     const label = !ready
                       ? "조회 중"
                       : mine
                         ? n
                           ? "참여"
                           : "참여 기록 없음"
-                        : statusNames[st];
+                        : reviewCount ? "미연결 "+reviewCount+"건" : statusNames[st];
                     return (
                       <button
                         key={date}
@@ -380,10 +398,11 @@ export default function AttendanceHub(p: Props) {
                         onClick={() => pick(date)}
                       >
                         <b>{i + 1}</b>
+                        {reviewCount>0&&<small className="ac-unlinked">확인 {reviewCount}</small>}
                         <small className={"st" + st}>
                           {!ready
                             ? "…"
-                            : st === 0
+                            : st === 0 || !list.length
                               ? ""
                               : mine
                                 ? n + "건"
@@ -425,6 +444,12 @@ export default function AttendanceHub(p: Props) {
                 </div>
                 {ready && (
                   <>
+                    {reviewDay.map(r=><div className="ac-review" key={r.id}>
+                      <strong>{r.squad}군 · {r.hint?.time} · 구분 미지정 · {r.people}명</strong>
+                      <p>원본 {r.category} · {r.reason} · 등록번호 {r.id}</p>
+                      <button onClick={()=>setReviewing(r)}>구분 지정</button>
+                    </div>)}
+                    {reviewDay.length>0&&<p className="ac-help">미연결 기록은 아래 출퇴근 합계에서 제외됩니다. 이미 등록된 출석은 다시 등록하지 마세요.</p>}
                     <div className="ac-shifts">
                       <strong>{mine ? name(person) : "참석 인원 합계"} · 출퇴근 및 특별점수</strong>
                       {totals(
@@ -464,6 +489,7 @@ export default function AttendanceHub(p: Props) {
                               ? s.total + "명"
                               : s && !late(s)
                                 ? "예정"
+                                : reviewDay.some(r=>r.daily && r.squad===g.order) ? "확인 필요"
                                 : "미등록";
                         const extra = exit?.members.filter((id) => !enter?.members.includes(id)) ?? [];
                         const waiting = enter?.members.filter((id) => !exit?.members.includes(id)) ?? [];
@@ -515,7 +541,7 @@ export default function AttendanceHub(p: Props) {
                   <p className="ac-help">{error ? "조회 실패" : "일정을 불러오는 중입니다."}</p>
                 ) : !selected.length ? (
                   <p className="ac-empty">
-                    {mine ? "참여 기록이 없습니다." : "등록된 일정이 없습니다."}
+                    {mine ? "참여 기록이 없습니다." : reviewDay.length?"위 미연결 기록을 확인하세요.":"등록된 일정이 없습니다."}
                   </p>
                 ) : (
                   selected.map((s) => (
@@ -523,7 +549,7 @@ export default function AttendanceHub(p: Props) {
                       {s.sessionId && <AttendanceTitle id={s.sessionId} initial={s.title}
                         editable={!mine && !p.locked.includes(s.weekId) && (p.isAdmin || (p.isManager && titleGuildId===s.guildId))} />}
                       <div className="ac-line">
-                        <strong>{s.clock ?? "시간 미지정"} · {s.bonus ? "특별점수" : s.war ? "쟁 출석" : isShift(s) ? s.time : s.history ? "과거 출석" : "기타 출석"}</strong>
+                        <strong>{s.clock ?? "시간 미지정"} · {s.bonus ? "특별점수" : s.war ? "쟁 출석" : isShift(s) ? s.time : s.history && (s.categoryId===1||specialCategory(category(s.categoryId))) ? "특별점수" : s.history ? "과거 출석" : "기타 출석"}</strong>
                         <span>{group(s.guildId)}</span>
                         <b className={s.sessionId ? "st4" : late(s) ? "st2" : "st1"}>
                           {s.sessionId ? (mine ? "참여" : "등록 완료") : late(s) ? "미등록" : "예정"}
