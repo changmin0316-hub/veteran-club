@@ -1,11 +1,18 @@
-import { prisma } from "@/lib/db";
+import { Prisma } from "@prisma/client";
+import { bonusCredits } from "./bonus-credit";
+import { readBatch, select } from "./menu-read";
 
 export interface SettlementRow {
   memberId: number;
   name: string;
   guildId: number | null;
   statTotal: number; // 3대 스탯 합
+  manualExcluded?: boolean;
+  autoExcluded?: boolean;
+  exception?: boolean;
+  normalScore: number;
   applied: number; // 적용 횟수(출석 총 횟수)
+  bonusScore: number;
   score: number; // 가중 출석 점수
   attendanceRate: number; // 출석율 (0~1, 최고점 대비)
   shareRatio: number; // 분배율 (0~1, 포함 인원 점수 합 대비)
@@ -17,6 +24,7 @@ export interface SettlementRow {
 }
 
 export interface SettlementResult {
+  policy?: {threshold:number;inclusive:boolean;revision:number;legacy:boolean};
   week: { id: number; number: number; name: string | null; excludeRatio: number; diamond: number; settled: boolean };
   categories: { id: number; name: string; weight: number }[];
   rows: SettlementRow[];
@@ -26,32 +34,57 @@ export interface SettlementResult {
   totalScore: number; // 포함 인원 점수 합
 }
 
-/** 특정 주차의 정산을 계산한다. guildId 지정 시 해당 군만. */
-export async function computeSettlement(
-  weekId: number,
-  guildId?: number | null
-): Promise<SettlementResult | null> {
-  const week = await prisma.week.findUnique({ where: { id: weekId } });
-  if (!week) return null;
+export async function readSettlement(weekId: number|null, guildId: number|null) {
+  const table = select<{
+    guildId: number | null;
+    inputs: Parameters<typeof calculateSettlement>[0];
+  }>`
+    WITH chosen AS (
+      SELECT w.*, CASE WHEN ${weekId === null}
+        THEN (SELECT id FROM "Guild" ORDER BY "order" LIMIT 1)
+        ELSE ${guildId}::int END AS gid
+      FROM "Week" w WHERE ${weekId === null} OR w.id=${weekId}::int
+      ORDER BY number DESC LIMIT 1
+    )
+    SELECT w.gid AS "guildId", jsonb_build_object(
+      'week', to_jsonb(w) - 'gid',
+      'categories', ARRAY(SELECT to_jsonb(c) FROM "AttendanceCategory" c ORDER BY c."sortOrder"),
+      'members', ARRAY(SELECT jsonb_build_object('id',m.id,'name',m.name,'guildId',m."guildId",
+         'attack',m.attack,'defense',m.defense,'accuracy',m.accuracy)
+        FROM "Member" m WHERE w.gid IS NULL OR m."guildId"=w.gid ORDER BY m."guildId", m.name),
+      'policy', (SELECT to_jsonb(p) FROM "AttendancePolicy" p WHERE p."weekId"=w.id),
+      'records', ARRAY(SELECT to_jsonb(r) FROM "AttendanceRecord" r WHERE r."weekId"=w.id),
+      'credits', ARRAY(SELECT to_jsonb(b) FROM (${bonusCredits(Prisma.sql`w.id`)}) b),
+      'exclusions', ARRAY(SELECT to_jsonb(e) FROM "SettlementExclusion" e WHERE e."weekId"=w.id),
+      'extraPays', ARRAY(SELECT to_jsonb(x) FROM "ExtraPay" x WHERE x."weekId"=w.id),
+      'paidMarks', ARRAY(SELECT to_jsonb(p) FROM "SettlementPaid" p WHERE p."weekId"=w.id),
+      'guildExclude', (SELECT to_jsonb(g) FROM "WeekGuildExclude" g
+        WHERE g."weekId"=w.id AND g."guildId"=w.gid)
+    ) AS inputs FROM chosen w`;
+  const [[first]] = await readBatch(table);
+  if (!first) return null;
+  const data = calculateSettlement(first.inputs);
+  return { guildId: first.guildId, data };
+}
 
-  const [categories, members, records, exclusions, extraPays, paidMarks, guildExclude] =
-    await Promise.all([
-      prisma.attendanceCategory.findMany({ orderBy: { sortOrder: "asc" } }),
-      prisma.member.findMany({
-        where: guildId ? { guildId } : undefined,
-        orderBy: [{ guildId: "asc" }, { name: "asc" }],
-      }),
-      prisma.attendanceRecord.findMany({ where: { weekId } }),
-      prisma.settlementExclusion.findMany({ where: { weekId } }),
-      prisma.extraPay.findMany({ where: { weekId } }),
-      prisma.settlementPaid.findMany({ where: { weekId } }),
-      guildId
-        ? prisma.weekGuildExclude.findUnique({
-            where: { weekId_guildId: { weekId, guildId } },
-          })
-        : Promise.resolve(null),
-    ]);
+export async function computeSettlement(weekId:number, guildId?:number|null) {
+  return (await readSettlement(weekId, guildId ?? null))?.data ?? null;
+}
 
+function calculateSettlement({
+  policy, week, categories, members, records, credits, exclusions, extraPays, paidMarks, guildExclude,
+}: {
+  policy: (NonNullable<SettlementResult["policy"]> & {exceptions:number[]}) | null;
+  week: SettlementResult["week"];
+  categories: SettlementResult["categories"];
+  members: { id: number; name: string; guildId: number | null; attack: number; defense: number; accuracy: number }[];
+  records: { memberId: number; categoryId: number; count: number }[];
+  credits: { memberId:number; points:number }[];
+  exclusions: { memberId: number }[];
+  extraPays: { memberId: number; amount: number }[];
+  paidMarks: { memberId: number }[];
+  guildExclude: { ratio: number | null; diamond: number | null } | null;
+}): SettlementResult {
   // 군별 설정이 있으면 우선, 없으면 주차 전체값으로 폴백
   const excludeRatio = guildExclude?.ratio ?? week.excludeRatio;
   const guildDiamond = guildExclude?.diamond ?? week.diamond;
@@ -68,24 +101,42 @@ export async function computeSettlement(
     countsByMember.get(r.memberId)![r.categoryId] = r.count;
   }
 
-  const base = members.map((m) => {
+  const bonusById = new Map(credits.map(c => [c.memberId, c.points]));
+  const { threshold=50, inclusive=false, revision=0, legacy=false, exceptions=[] } = policy ?? {};
+  const overrides = new Set(exceptions);
+  const special = new Set(categories.filter(c=>/^특별점수(?:\(|$)/.test(c.name.replace(/\s/g,""))).map(c=>c.id));
+  const scored = members.map((m) => {
     const counts = countsByMember.get(m.id) ?? {};
     let applied = 0;
-    let score = 0;
+    const bonusScore = bonusById.get(m.id) ?? 0;
+    let normalScore = 0;
+    let score = bonusScore;
     for (const [cid, cnt] of Object.entries(counts)) {
       applied += cnt;
-      score += cnt * (weightById.get(Number(cid)) ?? 0);
+      const points = cnt * (weightById.get(Number(cid)) ?? 0);
+      score += points;
+      if (!special.has(Number(cid))) normalScore += points;
     }
     return {
       member: m,
       counts,
       applied,
+      bonusScore,
       score,
-      excluded: excludedSet.has(m.id),
+      normalScore: legacy ? score : normalScore,
     };
   });
 
-  const maxScore = Math.max(0, ...base.map((b) => b.score));
+  const maxScore = Math.max(0, ...scored.map(b => b.normalScore));
+  const base = scored.map(b => {
+    const manualExcluded = excludedSet.has(b.member.id);
+    const exception = !legacy && !manualExcluded && overrides.has(b.member.id);
+    // Compare exact scores, never the rounded display percentage.
+    const diff = b.normalScore * 100 - threshold * maxScore;
+    const autoExcluded = !legacy && !manualExcluded && !exception &&
+      (maxScore===0 ? (!inclusive || threshold>0) : inclusive ? diff<0 : diff<=0);
+    return {...b, manualExcluded, autoExcluded, exception, excluded:manualExcluded||autoExcluded};
+  });
   const totalScore = base
     .filter((b) => !b.excluded)
     .reduce((s, b) => s + b.score, 0);
@@ -104,18 +155,44 @@ export async function computeSettlement(
       guildId: b.member.guildId,
       statTotal: b.member.attack + b.member.defense + b.member.accuracy,
       applied: b.applied,
+      bonusScore: b.bonusScore,
       score: b.score,
-      attendanceRate: maxScore > 0 ? b.score / maxScore : 0,
+      normalScore:b.normalScore,
+      manualExcluded:b.manualExcluded, autoExcluded:b.autoExcluded, exception:b.exception,
+      attendanceRate: maxScore > 0 ? b.normalScore / maxScore : 0,
       shareRatio,
       extra,
-      share: Math.floor(distributable * shareRatio) + extra,
+      share: legacy ? Math.floor(distributable * shareRatio) + extra : 0,
       excluded: b.excluded,
       paid: paidSet.has(b.member.id),
       counts: b.counts,
     };
   });
 
+  // Allocate whole diamonds by largest remainder. Keep the original formula for archived weeks.
+  if (!legacy) {
+    const eligible = rows.filter(r=>!r.excluded);
+    const extras = eligible.reduce((n,r)=>n+r.extra,0);
+    const budget = Math.max(0, distributable-extras);
+    const denominator = extras>distributable ? extras : totalScore;
+    const amount = extras>distributable ? distributable : budget;
+    let left = amount;
+    const portions = eligible.map(row=>{
+      const weight = extras>distributable ? row.extra : row.score;
+      const product = BigInt(amount)*BigInt(weight);
+      const baseShare = denominator>0 ? Number(product/BigInt(denominator)) : 0;
+      row.share = baseShare + (extras>distributable ? 0 : row.extra);
+      left -= baseShare;
+      return {row, remainder:denominator>0 ? Number(product%BigInt(denominator)) : 0};
+    });
+    if (denominator>0) {
+      portions.sort((a,b)=>b.remainder-a.remainder || a.row.memberId-b.row.memberId);
+      for (const part of portions.slice(0,left)) part.row.share++;
+    }
+  }
+
   return {
+    policy:{threshold,inclusive,revision,legacy},
     week: {
       id: week.id,
       number: week.number,

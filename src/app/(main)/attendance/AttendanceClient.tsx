@@ -212,13 +212,14 @@ export default function AttendanceClient({
                   <RowSummary
                     columns={baseCols + (data?.categories.length ?? 0)}
                     name={r.name + (mine ? " · 나" : "") + (r.excluded ? " (제외)" : "")}
-                    meta={"적용 " + r.applied + "회" + (data?.categories.some(c => (r.memberId + ":" + c.id) in edits) ? " · 수정 중" : "")}
+                    meta={"적용 " + r.applied + "회" + (r.bonusScore ? " · 특별 +"+r.bonusScore+"점" : "") + (data?.categories.some(c => (r.memberId + ":" + c.id) in edits) ? " · 수정 중" : "")}
                     label="출석률" value={(r.attendanceRate * 100).toFixed(0) + "%"}
                     expanded={expandedId === r.memberId}
                     onToggle={() => setExpandedId(id => id === r.memberId ? null : r.memberId)}
                   />
                   <td className="px-3 py-2 font-medium">
                     {r.name}
+                    {!!r.bonusScore && <small className="block text-sky-700">특별 +{r.bonusScore}점 · 총 {r.score}점</small>}
                     {mine && (
                       <span className="ml-1 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
                         나
@@ -293,7 +294,7 @@ export default function AttendanceClient({
       <p className="vc-note">
         {isAdmin
           ? "출석 점수 = Σ(횟수 × 카테고리 가중치) · 분배율 = 내 점수 / 제외 제외한 전체 점수 · 분배금은 [분배금 정산]의 다이아 재원과 [결산]의 힐비 비율을 반영합니다."
-          : isManager ? "출석 점수는 카테고리별 참여 횟수에 가중치를 곱해 합산합니다."
+          : isManager ? "출석 점수는 카테고리별 횟수 × 가중치에 직접 입력한 정산 대상 특별점수를 더합니다."
           : "출석율은 최고 출석자 대비 비율입니다. 파란 '나' 표시가 본인 행입니다."}
       </p>
 

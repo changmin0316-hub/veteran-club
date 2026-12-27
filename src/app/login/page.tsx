@@ -63,6 +63,7 @@ export default function LoginPage() {
       >
         <input
           name="id"
+          className="vc-login-input"
           type="text"
           placeholder="캐릭터 이름"
           autoComplete="off"
@@ -71,6 +72,7 @@ export default function LoginPage() {
         />
         <input
           name="password"
+          className="vc-login-input"
           type="password"
           placeholder="비밀번호"
           autoComplete="off"

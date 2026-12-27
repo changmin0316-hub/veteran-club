@@ -57,6 +57,7 @@ export default function Register({
     .sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const group = p.guilds.find((g) => g.id === guild);
   const [special,setSpecial] = useState(!!slot?.bonus);
+  const legacyBonus = !!slot?.sessionId && !!slot.bonus && !slot.credited;
   const [bonus,setBonus] = useState(slot?.bonus ?? 1);
   const [clock,setClock] = useState(slot?.clock ?? kst().slice(11,16));
   const [war,setWar] = useState(!!slot?.war);
@@ -340,9 +341,9 @@ export default function Register({
                 />
               </label>
               {special ? <label>1인당 특별점수 (1~999점)
-                <input type="number" min={1} max={999} value={bonus || ""} disabled={!!slot}
+                <input type="number" min={1} max={999} value={bonus || ""} disabled={legacyBonus || pending || ocrBusy}
                   onChange={e=>setBonus(+e.target.value)} />
-                <small>별도 집계 · 정산 제외</small>
+                <small>{legacyBonus ? "기존 기록 · 정산 제외" : "입력한 점수만큼 정산에 반영됩니다."}</small>
               </label> : <label>
                 {war ? "쟁 출석 카테고리" : "카테고리"}
                 <select disabled={!!slot} value={categoryId} onChange={(e) => setCat(+e.target.value)}>
@@ -530,7 +531,7 @@ export default function Register({
         ) : (
           <>
             <strong>
-              참석 {selected.length}명 · 각 {plays}회 · {special ? "1인당 특별점수 "+bonus+"점 (정산 제외)" : "1인당 반영 점수 "+(category?.weight ?? 0)*plays}
+              참석 {selected.length}명 · 각 {plays}회 · {special ? "1인당 특별점수 "+bonus+(legacyBonus ? "점 (정산 제외)" : "점 (정산 반영)") : "1인당 반영 점수 "+(category?.weight ?? 0)*plays}
             </strong>
             <p>{selected.map((m) => m.name).join(" · ")}</p>
           </>

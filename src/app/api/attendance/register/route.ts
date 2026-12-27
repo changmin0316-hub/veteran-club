@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     const edge = (offset: number, d: number) =>
       new Date(Date.UTC(y, m - 1 + offset, d)).toISOString().slice(0, 10);
     const rows = await prisma.$queryRaw`
-      SELECT a.*, e.bonus, COALESCE(e.clock, CASE WHEN a.time LIKE '__:__' THEN a.time END) AS clock, EXISTS(SELECT 1 FROM "AttendanceWarSlot" WHERE "slotId"=a.id) AS war, COALESCE(t.title,'') AS title, COALESCE(s.plays,0) AS plays, s."actorName",
+      SELECT a.*, e.bonus, EXISTS(SELECT 1 FROM "AttendanceBonusCredit" WHERE "sessionId"=a."sessionId") AS credited, COALESCE(e.clock, CASE WHEN a.time LIKE '__:__' THEN a.time END) AS clock, EXISTS(SELECT 1 FROM "AttendanceWarSlot" WHERE "slotId"=a.id) AS war, COALESCE(t.title,'') AS title, COALESCE(s.plays,0) AS plays, s."actorName",
         ARRAY(SELECT p."memberId" FROM "AttendanceSessionMember" p
           WHERE p."sessionId"=a."sessionId" AND (${user.role !== "MEMBER"} OR p."memberId"=${user.memberId})) AS members,
         (SELECT count(*)::int FROM "AttendanceSessionMember" p WHERE p."sessionId"=a."sessionId") AS total
@@ -130,8 +130,8 @@ export async function POST(req: NextRequest) {
           Boolean(slot.sessionId) !== (action === "edit" || action === "reopen" || action === "retime")
         )
           fail("이미 처리됐거나 변경된 일정입니다. 달력을 새로고침하세요.");
-        const [event] = await tx.$queryRaw<{bonus:number|null}[]>`
-          SELECT bonus FROM "AttendanceEvent" WHERE "slotId"=${slot.id}`;
+        const [event] = await tx.$queryRaw<{bonus:number|null;credited:boolean}[]>`
+          SELECT bonus, EXISTS(SELECT 1 FROM "AttendanceBonusCredit" WHERE "sessionId"=${slot.sessionId}::int) AS credited FROM "AttendanceEvent" WHERE "slotId"=${slot.id}`;
         if (action === "retime" && clock) {
           const actor = await tx.member.findUnique({where:{id:me.memberId},select:{role:true,guildId:true}});
           if (!actor || !(actor.role==="ADMIN" || (actor.role==="COMMANDER" && actor.guildId===guildId)))
@@ -150,8 +150,11 @@ export async function POST(req: NextRequest) {
             detail:`${day} · 일정 ${slot.id} · ${clock}`}});
           return;
         }
-        if (slotId && recording && (event?.bonus ?? null) !== (bonus ?? null))
-          fail("특별점수 설정이 달라졌습니다. 다시 확인하세요.");
+        if (slotId && recording && (event?.bonus ?? null) !== (bonus ?? null)) {
+          if (!event?.bonus || !bonus || (action==="edit" && !event.credited))
+            fail("특별점수 설정이 달라졌습니다. 다시 확인하세요.");
+          await tx.$executeRaw`UPDATE "AttendanceEvent" SET bonus=${bonus}::int WHERE "slotId"=${slot.id}`;
+        }
         if ((!slotId && bonus) || (shift && clock && (!slotId || action==="register")))
           await tx.$executeRaw`INSERT INTO "AttendanceEvent" ("slotId",clock,bonus)
             VALUES (${slot.id},${shift ? clock : null},${bonus ?? null}::int)
@@ -166,7 +169,7 @@ export async function POST(req: NextRequest) {
                 include: { members: true },
               })
             : null;
-          // Special awards are reported separately and never enter settlement counts.
+          // Credits add points directly, never category counts.
           if (!(slotId ? event?.bonus : bonus)) {
           const diffs = new Map<number, number>();
           for (const m of old?.members ?? []) diffs.set(m.memberId, -old!.plays);
@@ -197,6 +200,8 @@ export async function POST(req: NextRequest) {
                   data: { weekId, guildId, categoryId, ...info, members },
                 });
             sessionId = session.id;
+            if (!old && bonus) await tx.$executeRaw`
+              INSERT INTO "AttendanceBonusCredit" ("sessionId") VALUES (${session.id})`;
             if (!old && parsed.data.title) await tx.$executeRaw`
               INSERT INTO "AttendanceTitle" ("sessionId", title) VALUES (${session.id}, ${parsed.data.title})`;
           } else if (old) await tx.attendanceSession.delete({ where: { id: old.id } });

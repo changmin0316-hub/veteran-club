@@ -22,6 +22,7 @@ interface Category {
 import AttendanceTitle from "./AttendanceTitle";
 interface Session {
   clock?:string|null;
+  credited?:boolean;
   bonus?:number|null;
   war?: boolean;
   title?: string;
@@ -213,7 +214,8 @@ export default function SessionManager({
   return (
     <div className="mt-6">
       {!loading && !failed && bonuses.size>0 && <details className="ac-weekly" open>
-        <summary>주차별 특별점수 · {Array.from(bonuses.values()).reduce((n,b)=>n+b.points,0)}점 (정산 제외)</summary>
+        <summary>주차별 특별점수 · {Array.from(bonuses.values()).reduce((n,b)=>n+b.points,0)}점</summary>
+        <p>정산 반영 {sessions.reduce((n,s)=>n+(s.credited ? (s.bonus??0)*s.members.length : 0),0)}점 · 기존 별도 집계 기록은 제외됩니다.</p>
         {Array.from(bonuses,([id,b])=><div key={id} className="flex justify-between gap-2"><span>{b.name}</span><b>{b.points}점</b></div>)}
       </details>}
       {!loading && !failed && !showShared && (
@@ -287,7 +289,7 @@ export default function SessionManager({
                   {s.guildName}
                 </span>
                 <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                  {s.bonus ? "특별점수 "+s.bonus+"점 · 정산 제외" : s.categoryName}
+                  {s.bonus ? "특별점수 "+s.bonus+(s.credited ? "점 · 정산 반영" : "점 · 정산 제외") : s.categoryName}
                 </span>
                 <span>{s.day ?? (s.historyDay ? s.historyDay+" · 과거 연결" : "출석일 미확인")}</span>
                 {(s.time || s.historyLabel) && (

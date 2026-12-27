@@ -82,8 +82,11 @@ body.login-bg {
 .dark .text-neutral-700 { color: #cfd3db; }
 .dark .text-neutral-600 { color: #b3b9c3; }
 .dark .text-neutral-500 { color: #99a1ad; }
-.dark .text-neutral-400 { color: #7b828e; }
-.dark .text-neutral-300 { color: #5e6472; }
+.dark .text-neutral-400 { color: #aeb9c9; }
+.dark .text-neutral-300 { color: #bbc5d5; }
+.dark .bg-neutral-200\/60 { background-color: #303947; }
+.dark .bg-neutral-50\/50 { background-color: #1d2530; }
+.dark .hover\:bg-neutral-50\/70:hover { background-color: #212934; }
 
 /* 중립 테두리 */
 .dark .border-neutral-50 { border-color: #20242c; }
@@ -124,8 +127,13 @@ body.login-bg {
 .dark .text-amber-600 { color: #f3b63c; }
 .dark .text-emerald-700 { color: #6ee7b7; }
 .dark .text-emerald-600 { color: #36d39a; }
-.dark .text-red-600 { color: #ff5d6c; } /* 상승(빨강) */
-.dark .text-red-500 { color: #ff5d6c; }
+.dark .text-red-600 { color: #ff95a0; } /* 상승(빨강) */
+.dark .text-red-500 { color: #ff95a0; }
+.dark .bg-red-500.text-white { background-color: #bd2338; }
+.dark .hover\:bg-red-600:hover { background-color: #a61b2e; }
+.dark .bg-emerald-600.text-white { background-color: #047453; }
+.dark .hover\:bg-emerald-700:hover { background-color: #04563f; }
+.dark .bg-sky-500.text-white { background-color: #09628a; }
 .dark .text-red-400 { color: #ff8088; }
 .dark .text-blue-500 { color: #4f9bff; } /* 하락(파랑) */
 .dark .text-sky-500 { color: #4f9bff; }
@@ -147,7 +155,8 @@ body.login-bg {
 /* 표 안 인라인 입력(투명 배경 의도)은 배경 투명 유지 */
 .dark input.bg-transparent { background-color: transparent; }
 .dark input::placeholder,
-.dark textarea::placeholder { color: #6b7280; }
+.dark textarea::placeholder { color: #adb8ca; opacity: 1; }
+.dark input.vc-login-input::placeholder { color: #535c69; }
 .dark option { background-color: #14181f; color: #e9ecf1; }
 /* 투명 배경을 의도한 인라인 입력(표 안)은 투명 유지 */
 .dark .bg-transparent { background-color: transparent; }
@@ -200,7 +209,7 @@ body.login-bg {
 .dark .focus\:bg-white:focus { background-color: #1f242d; }
 .dark .hover\:text-neutral-900:hover { color: #e9ecf1; }
 .dark .hover\:text-neutral-700:hover { color: #cfd3db; }
-.dark .hover\:text-red-500:hover { color: #ff5d6c; }
+.dark .hover\:text-red-500:hover { color: #ff95a0; }
 .dark .hover\:text-amber-700:hover { color: #ffd278; }
 .dark .hover\:border-neutral-200:hover { border-color: #2f3644; }
 
@@ -457,7 +466,18 @@ body:has(.vc-overlay) { overflow: hidden; }
   width: 44px; height: 44px; border: 1px solid var(--vc-border);
   border-radius: 10px; background: var(--vc-panel-2); color: #ffd278; font-size: 20px;
 }
-.vc-grid-tools button:disabled { opacity: .38; }
+/* Keep disabled labels legible without presenting them as active actions. */
+.dark body button:disabled,
+.dark body input:disabled,
+.dark body select:disabled,
+.dark body textarea:disabled {
+  opacity: 1;
+  color: #b7c0ce;
+  background-color: #272e39;
+  border-color: #414c60;
+  cursor: not-allowed;
+  -webkit-text-fill-color: currentColor;
+}
 .vc-grid-scroll { overscroll-behavior-x: contain; }
 @media (max-width: 1440px), (pointer: coarse), (max-height: 500px) {
   .vc-shell button, .vc-side .out, .vc-grid-scroll td button:not([role="checkbox"]) {
@@ -579,3 +599,11 @@ body:has(.vc-overlay) { overflow: hidden; }
     .vc-fold-list td.vc-item-remove { grid-column: 3 / -1; }
   }
 }
+
+/* Settlement eligibility and payout summaries */
+.vc-policy { color: #172638; font-size: 1rem; line-height: 1.65; }
+.vc-policy h2, .vc-policy a { color: #075985; }
+.vc-policy-error { color: #a51b30; }
+.dark .vc-policy { color: #fffaf0; }
+.dark .vc-policy h2, .dark .vc-policy a { color: #ffd278; }
+.dark .vc-policy-error { color: #ffacb4; }

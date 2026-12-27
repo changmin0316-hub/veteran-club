@@ -163,6 +163,14 @@ export default function AdjustmentClient({
         <GuildTabs guilds={guilds} guildId={guildId} onChange={setGuildId} />
       </div>
 
+      {data?.policy && <div className="mb-3 rounded-lg bg-sky-50 px-4 py-3 vc-policy">
+        {data.policy.legacy ? "기존 마감 기준" : <>일반 출석률 {data.policy.threshold}% {data.policy.inclusive?"이상":"초과"} · 특별점수는 분배금에만 반영</>}
+        <p>지급 대상 {included.length}명 · 제외 {data.rows.length-included.length}명 · 예외 지급 {included.filter(r=>r.exception).length}명</p>
+        {!data.policy.legacy && included.some(r=>r.extra>0) && <p>추가 분배금을 먼저 배정하고 나머지를 점수로 나눕니다.</p>}
+        {!data.policy.legacy && included.reduce((sum,r)=>sum+r.extra,0)>data.distributable && <p className="vc-policy-error">추가 분배금이 재원을 초과해 신청액 비율로 감액했습니다.</p>}
+        {!data.totalScore && <p>분배할 점수가 없습니다.</p>}
+        <a className="underline" href="/closing">시즌 결산에서 기준과 대상 확인</a>
+      </div>}
       {msg && (
         <div className="mb-3 rounded border border-sky-200 bg-sky-50 px-4 py-2 text-sm text-sky-700">
           {msg}
@@ -272,22 +280,24 @@ export default function AdjustmentClient({
                       <td className="px-2 py-2 text-center">
                         <input
                           type="checkbox"
-                          checked={paid}
+                          disabled={r.excluded} checked={paid}
                           onChange={() => togglePaid(r.memberId)}
                           className="h-4 w-4 cursor-pointer accent-emerald-600"
                           title="분배금 지급 완료 표시"
                         />
                       </td>
                       <td
-                        onClick={() => togglePaid(r.memberId)}
+                        onClick={() => !r.excluded && togglePaid(r.memberId)}
                         className={`cursor-pointer select-none px-3 py-2 font-medium ${
                           paid ? "text-emerald-700" : ""
                         }`}
                         title="클릭하면 지급 완료로 표시됩니다"
                       >
                         {r.name}
+                        {!!r.bonusScore && <small className="block text-sky-700">특별 +{r.bonusScore}점 · 총 {r.score}점</small>}
                         {paid && <span className="ml-1 text-xs text-emerald-600">✔ 지급</span>}
-                        {r.excluded && <span className="ml-1 text-xs">(제외)</span>}
+                        {r.excluded && <span className="ml-1 text-xs vc-policy-error">{r.autoExcluded?"자동 제외":"수동 제외"}</span>}
+                        {r.exception && <span className="ml-1 text-xs text-emerald-700">예외 지급</span>}
                       </td>
                       <td className="vc-num px-3 py-2 text-right text-neutral-500">
                         {(r.shareRatio * 100).toFixed(2)}%
@@ -302,7 +312,7 @@ export default function AdjustmentClient({
             </table>
           </ScrollGrid>
           <p className="mt-2 text-xs text-neutral-400">
-            분배금 = 실 분배 재원 × (내 출석점수 / 제외 제외한 전체 점수), 원 단위 내림.
+            정산 점수는 일반 출석 점수와 특별점수의 합입니다. 분배 대상자의 점수 비율에 따라 지급합니다.
           </p>
         </div>
       </div>

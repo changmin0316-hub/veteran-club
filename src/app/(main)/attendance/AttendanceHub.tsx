@@ -8,6 +8,7 @@ import "./calendar.css";
 import AttendanceTitle, { TitleContext } from "./AttendanceTitle";
 export type Slot = {
   clock?: string | null;
+  credited?: boolean;
   bonus?: number | null;
   war?: boolean;
   title?: string;
@@ -411,7 +412,7 @@ export default function AttendanceHub(p: Props) {
                 {ready && (
                   <>
                     <div className="ac-shifts">
-                      <strong>{mine ? name(person) : "참석 인원 합계"} · 출퇴근 및 별도 특별점수</strong>
+                      <strong>{mine ? name(person) : "참석 인원 합계"} · 출퇴근 및 특별점수</strong>
                       {totals(
                         "선택일",
                         shifts.filter((s) => s.day === day),
@@ -523,7 +524,7 @@ export default function AttendanceHub(p: Props) {
                             <button disabled={pending} onClick={()=>setTiming(null)}>취소</button>
                             {timing.error && <p role="alert">{timing.error}</p>}
                           </div> : <button disabled={pending} onClick={()=>setTiming({id:s.id,clock:s.clock??""})}>시간 수정</button>)}
-                        <h3>{s.bonus ? "1인당 "+s.bonus+"점 · 정산 제외" : category(s.categoryId)} {s.history && (" · "+s.history+(isShift(s)&&s.history==="과거 자동 연결"?" (출퇴근 추정)":""))}</h3>
+                        <h3>{s.bonus ? "1인당 "+s.bonus+"점 · "+(!s.sessionId ? "등록 시 정산 반영" : s.credited ? "정산 반영" : "기존 기록 · 정산 제외") : category(s.categoryId)} {s.history && (" · "+s.history+(isShift(s)&&s.history==="과거 자동 연결"?" (출퇴근 추정)":""))}</h3>
                       <p>
                         {p.weeks.find((w) => w.id === s.weekId)?.label}{" "}
                         {s.sessionId && " · " + s.total + "명 · " + s.plays + "회"}{" "}
@@ -545,7 +546,7 @@ export default function AttendanceHub(p: Props) {
                               disabled={pending}
                               onClick={() => openRegister(s.guildId, s.weekId, s)}
                             >
-                              {s.sessionId ? "참석자 수정" : "출석 체크"}
+                              {s.sessionId ? (s.credited ? "점수·참석자 수정" : "참석자 수정") : "출석 체크"}
                             </button>
                             <button disabled={pending} onClick={() => undo(s)}>
                               {s.sessionId ? "출석 취소" : "일정 삭제"}
