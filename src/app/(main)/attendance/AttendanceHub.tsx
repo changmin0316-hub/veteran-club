@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import AttendanceClient from "./AttendanceClient";
 import Register from "./new/AttendanceNewClient";
 import "./calendar.css";
+import {ColorBar, Squad, TeamRows, description} from "./SquadColors";
+import {hue,type ColorSettings} from "@/lib/calendar-colors";
 
 import AttendanceTitle, { TitleContext } from "./AttendanceTitle";
 import { Editor, type HistoricRow } from "./HistoryCalendar";
@@ -29,6 +31,7 @@ export type Slot = {
   actorName: string | null;
 };
 export type Props = Omit<ComponentProps<typeof AttendanceClient>, "openRegister"> & {
+  colors: ColorSettings;
   canReview?: boolean;
   unlinked: (HistoricRow & {hint:{day:string;time:string}|null})[];
   start: boolean;
@@ -44,6 +47,10 @@ export const kst = () => new Date(Date.now() + 9 * 3600000).toISOString();
 const pad = (n: number) => String(n).padStart(2, "0");
 const statusNames = ["일정 없음", "예정", "미등록", "일부 등록", "등록 완료"];
 export default function AttendanceHub(p: Props) {
+  const [savedColors,saveColors]=useState(p.colors as Pick<ColorSettings,"tones"|"version">);
+  const colors=p.colors.version>savedColors.version?p.colors:savedColors;
+  const tones=colors.tones;
+  const orderOf=(id:number)=>p.guilds.find(g=>g.id===id)?.order??0;
   const [titles,setTitles] = useState<Record<number,string>>({});
   const titleGuildId = p.members.find(m=>m.id===p.actor)?.guildId;
   const router = useRouter();
@@ -279,6 +286,7 @@ export default function AttendanceHub(p: Props) {
                   disabled={pending || !!slot}
                   aria-pressed={guild === g.id}
                   onClick={() => setGuild(g.id)}
+                  style={g.id?{boxShadow:"inset 0 -4px "+hue(tones,g.order)}:undefined}
                   title={g.name}
                 >
                   {g.id ? g.order + "군" : "전체"}
@@ -324,6 +332,7 @@ export default function AttendanceHub(p: Props) {
         )}
         {(tab === 0 || mine) && (
           <>
+            {!mine&&<ColorBar value={colors} editable={p.colors.editable} save={saveColors}/>}
             {ready && missing.length > 0 && p.isManager && (
               <button className="ac-alert" onClick={() => pick(missing[0].day)}>
                 이달 미등록 {missing.length}건 · {missing[0].day.slice(5)} {missing[0].time} 첫 일정 보기
@@ -357,11 +366,9 @@ export default function AttendanceHub(p: Props) {
                   </p>
                 ) : (
                   <div className="ac-legend">
-                    {[4, 3, 2, 1].map((i) => (
-                      <span key={i} className={"st" + i}>
-                        ● {statusNames[i]}
-                      </span>
-                    ))}
+                    <span>✓ 완료</span><span className="sq-late">! 미등록</span><span>예 = 예정</span><span className="sq-pending">확인 미연결</span>
+                    <span>특 특별점수 · 쟁 쟁 출석 · 기 기타</span>
+
                   </div>
                 )}
                 <div className="ac-grid">
@@ -380,6 +387,23 @@ export default function AttendanceHub(p: Props) {
                       ? list.length
                       : list.filter((s) => !isShift(s)).length + 2 * pairs.size;
                     const reviewCount=reviewMonth.filter(r=>r.hint?.day===date).length;
+                    const teams = !ready || mine ? [] : p.guilds.filter(g=>!guild||guild===g.id).map(g=>{
+                      const own=list.filter(s=>s.guildId===g.id);
+                      const pair=own.filter(isShift);
+                      const others=own.filter(s=>!isShift(s));
+                      const review=reviewMonth.filter(r=>r.squad===g.order&&r.hint?.day===date).length;
+                      const events=others.map(s=>({
+                        tag:s.war?"쟁":s.bonus||specialCategory(category(s.categoryId))||(s.history&&s.categoryId===1)?"특":"기",
+                        done:!!s.sessionId,late:late(s)
+                      }));
+                      const extra=Array.from(new Set(events.map(e=>e.tag))).map(tag=>{
+                        const entries=events.filter(e=>e.tag===tag);
+                        return {tag,done:entries.filter(e=>e.done).length,total:entries.length,late:entries.some(e=>e.late)};
+                      });
+                      const done=new Set(pair.filter(s=>s.sessionId).map(s=>s.time)).size;
+                      return {order:g.order,done,total:pair.length?2:0,
+                        overdue:pair.length>0&&done<2&&date<today,review,extra};
+                    }).filter(t=>t.total||t.review||t.extra.length);
                     const st = reviewCount ? 3 : !list.length ? 0 : n === total ? 4 : n ? 3 : list.some(late) ? 2 : 1;
                     const label = !ready
                       ? "조회 중"
@@ -391,13 +415,15 @@ export default function AttendanceHub(p: Props) {
                     return (
                       <button
                         key={date}
-                        aria-label={date + " " + label}
+                        aria-label={[date,label,...teams.map(description)].join(" ")}
+                        className={teams.length?"sq-cell":undefined}
                         aria-pressed={date === day}
                         data-date={date}
                         aria-current={date === today ? "date" : undefined}
                         onClick={() => pick(date)}
                       >
                         <b>{i + 1}</b>
+                        {teams.length>0?<TeamRows items={teams} tones={tones}/>:<>
                         {reviewCount>0&&<small className="ac-unlinked">확인 {reviewCount}</small>}
                         <small className={"st" + st}>
                           {!ready
@@ -412,6 +438,7 @@ export default function AttendanceHub(p: Props) {
                                     ? "예정"
                                     : (st === 4 ? "✓ " : "") + n + "/" + total}
                         </small>
+                        </>}
                         {mine && list.some(isShift) && (
                           <small>
                             {list.some((s) => s.time === "출근") ? "출" : ""}
@@ -445,7 +472,7 @@ export default function AttendanceHub(p: Props) {
                 {ready && (
                   <>
                     {reviewDay.map(r=><div className="ac-review" key={r.id}>
-                      <strong>{r.squad}군 · {r.hint?.time} · 구분 미지정 · {r.people}명</strong>
+                      <strong><Squad order={r.squad} tones={tones}/> · {r.hint?.time} · 구분 미지정 · {r.people}명</strong>
                       <p>원본 {r.category} · {r.reason} · 등록번호 {r.id}</p>
                       <button onClick={()=>setReviewing(r)}>구분 지정</button>
                     </div>)}
@@ -495,7 +522,7 @@ export default function AttendanceHub(p: Props) {
                         const waiting = enter?.members.filter((id) => !exit?.members.includes(id)) ?? [];
                         return (
                           <div className="ac-pair" key={g.id}>
-                            <b>{group(g.id)}</b> · 출근 {status(enter)} · 퇴근 {status(exit)}
+                            <Squad order={g.order} tones={tones}/> · 출근 {status(enter)} · 퇴근 {status(exit)}
                             {!mine && p.isManager && (
                               <>
                                 {enter?.sessionId && exit?.sessionId && (
@@ -545,12 +572,12 @@ export default function AttendanceHub(p: Props) {
                   </p>
                 ) : (
                   selected.map((s) => (
-                    <article key={s.id}>
+                    <article key={s.id} className="sq-article" style={{borderLeftColor:hue(tones,orderOf(s.guildId))}}>
                       {s.sessionId && <AttendanceTitle id={s.sessionId} initial={s.title}
                         editable={!mine && !p.locked.includes(s.weekId) && (p.isAdmin || (p.isManager && titleGuildId===s.guildId))} />}
                       <div className="ac-line">
                         <strong>{s.clock ?? "시간 미지정"} · {s.bonus ? "특별점수" : s.war ? "쟁 출석" : isShift(s) ? s.time : s.history && (s.categoryId===1||specialCategory(category(s.categoryId))) ? "특별점수" : s.history ? "과거 출석" : "기타 출석"}</strong>
-                        <span>{group(s.guildId)}</span>
+                        <Squad order={orderOf(s.guildId)} tones={tones}/>
                         <b className={s.sessionId ? "st4" : late(s) ? "st2" : "st1"}>
                           {s.sessionId ? (mine ? "참여" : "등록 완료") : late(s) ? "미등록" : "예정"}
                         </b>

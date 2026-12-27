@@ -21,6 +21,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   const historyGuild = me.role==="COMMANDER" && scope?.role==="COMMANDER" ? scope.guildId : null;
   const canReview = allHistory || historyGuild!==null;
   const historyPage=params.view==="history" && canReview;
+  const [colors]=await prisma.$queryRaw<{tones:number[];version:number}[]>`SELECT tones,version FROM "AttendanceColors" WHERE id=1`;
   const historyRows=canReview ? prisma.$queryRaw<HistoricRow[]>`
       SELECT s.id, g."order" AS squad, w.name AS week, c.name AS category,s.time AS stamp,
         h."duplicateHidden" AS hidden,h.revision::text AS revision,s."categoryId"=1 AS daily,
@@ -40,7 +41,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
       ORDER BY s.id` : Promise.resolve([]);
   if(historyPage){
     const rows=await historyRows;
-    return <HistoryCalendar rows={rows} ownOnly={!allHistory}/>;
+    return <HistoryCalendar tones={colors.tones} rows={rows} ownOnly={!allHistory}/>;
   }
   const [unlinked,[categories, members], { weeks, guilds, records, data }] = await Promise.all([
     historyRows,
@@ -65,6 +66,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
 
   return (
     <AttendanceHub
+      colors={{...colors,editable:allHistory?[1,2,3]:guildOpts.filter(g=>g.id===historyGuild&&[1,2,3].includes(g.order)).map(g=>g.order)}}
       canReview={canReview}
       unlinked={unlinked.map(r=>({...r,hint:historyHint(r.stamp,r.entered)}))}
       start={params.view==="new" && isManager} squad={Number(params.squad)||0} week={Number(params.week)||0}

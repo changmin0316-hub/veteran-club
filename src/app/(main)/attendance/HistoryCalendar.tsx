@@ -1,6 +1,7 @@
 "use client";
 import {useState,useRef,useEffect} from "react";
 import "./calendar.css";
+import {Squad,TeamRows,description} from "./SquadColors";
 import {historyHint,specialCategory} from "@/lib/history-preview";
 
 type Choice={day:string;label:string;revision:string};
@@ -53,7 +54,7 @@ export function Editor({row:r,close,complete}:{row:HistoricRow;close:()=>void;co
    <button aria-pressed="true" disabled={busy||(!action&&!undo&&(!label||date<"2026-10-21"||date>max))} onClick={save}>{busy?"처리 중…":r.hidden?"복구 확인":remove?"삭제 확인":undo?"해제 확인":"지정 저장"}</button></div>
  </dialog>
 }
-export default function HistoryCalendar({rows:initial,ownOnly}:{rows:HistoricRow[];ownOnly:boolean}) {
+export default function HistoryCalendar({rows:initial,ownOnly,tones}:{tones:number[];rows:HistoricRow[];ownOnly:boolean}) {
  const [source,setSource]=useState(initial),[edit,setEdit]=useState<HistoricRow|null>(null),[message,notify]=useState("");
  const [manual,onlyManual]=useState(false);
  const removed=source.filter(r=>r.hidden);
@@ -107,12 +108,18 @@ export default function HistoryCalendar({rows:initial,ownOnly}:{rows:HistoricRow
  <div className="ac-grid">{Array.from("일월화수목금토").map(k=><span key={k}>{k}</span>)}{Array.from({length:first.getUTCDay()},(_,i)=><i key={i}/>)}
  {Array.from({length},(_,i)=>{
  const d=month+"-"+String(i+1).padStart(2,"0"),items=list.filter(r=>r.day===d);
+ const teams=Array.from(new Set(items.map(r=>r.squad))).sort((a,b)=>a-b).map(order=>{
+ const entries=items.filter(r=>r.squad===order);
+ const review=entries.filter(r=>r.reason&&!r.choice).length;
+ const done=entries.length-review;
+ return {order,review,done,total:done,overdue:false,extra:[]};
+ });
  const count=items.filter(r=>r.reason&&!r.choice).length;
- return <button key={d} aria-label={d+" "+items.length+"건"+(count?" 미연결 "+count+"건":"")} aria-pressed={active===d} onClick={()=>select(d)}><b>{i+1}</b><small style={{display:"block",color:"#8bdecf"}}>{items.length?items.length+"건":" "}</small>{count>0&&<small className="ac-unlinked">확인 {count}</small>}</button>
+ return <button key={d} className={teams.length?"sq-cell":undefined} aria-label={d+" "+items.length+"건"+(count?" 미연결 "+count+"건":"")+" "+teams.map(description).join(" ")} aria-pressed={active===d} onClick={()=>select(d)}><b>{i+1}</b><TeamRows items={teams} tones={tones} historical/></button>
  })}</div></>}
  <h3 className="font-bold">{review?"검토 목록":manual?"지정 내역":active||month} · {detail.length}건</h3>
  {detail.map(r=><article key={r.id} className="rounded-xl border border-slate-700 bg-slate-900 p-3">
- <strong className={r.reason&&!r.choice?"text-amber-300":"text-teal-200"}>{r.squad}군 · 원본 {r.category} {r.shift&&!r.choice&&r.shift+" 추정"} · {r.people}명</strong>
+ <strong className={r.reason&&!r.choice?"text-amber-300":"text-teal-200"}><Squad order={r.squad} tones={tones}/> · 원본 {r.category} {r.shift&&!r.choice&&r.shift+" 추정"} · {r.people}명</strong>
  <p>{r.choice?r.day+" "+(!r.shift&&(r.daily||specialCategory(r.category))?"특별점수 ":"")+r.choice.label+" · 관리자 지정":r.reason?(r.day?r.day+" "+r.time:"날짜 확인 필요")+" · 구분 미지정 · "+r.reason:r.time} · 등록번호 {r.id}</p>
  <p className="text-sm text-slate-300">기존 입력 {r.stamp==="other"?"형식 확인 필요":r.stamp||"없음"} · 주차 {r.week} · 등록 {r.entered}</p>
  {r.reason&&<button onClick={()=>setEdit(r)}>{r.choice?"지정 수정":"날짜 지정"}</button>}</article>)}

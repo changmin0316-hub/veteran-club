@@ -503,3 +503,39 @@
 .ac-review p { color:#f6e3ca; font-size:13px; margin:4px 0; }
 .ac .ac-review button { margin-top:6px; min-height:44px; color:#ffe1a8; border-color:#b78644; }
 .ac dialog input { min-width:0; max-width:100%; }
+
+/* Calendar squad markers stay independent from warning colors. */
+.ac .sq-bar {margin:12px 0;padding:10px 12px;border:1px solid #354255;background:#151b25;border-radius:14px}
+.ac .sq-tag,.ac .sq-row {background:#101925;background:color-mix(in srgb,currentColor 12%,#0c1420);font-weight:700;border-radius:6px}
+.ac .sq-tag {display:inline-flex;align-items:center;white-space:nowrap;gap:6px;line-height:1.6;padding:2px 8px;font-size:13px}
+.ac .sq-tag:before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.ac .sq-editor {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px}
+.ac .sq-editor p {flex-basis:100%;font-size:14px}
+.ac .sq-editor label {display:flex;align-items:center;gap:6px}
+.ac .sq-editor select {min-height:44px;color:#eff5ff;background:#101925}
+.ac .sq-article {border-left:3px solid;padding-left:10px}
+.ac .ac-grid {container-type:inline-size}
+.ac .ac-grid button.sq-cell {grid-template-columns:minmax(0,1fr);align-content:start;row-gap:4px;padding:5px 2px}
+.ac .sq-rows {display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:3px}
+.ac .sq-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1px 4px;line-height:1.5;padding:2px 0;font-size:12px;font-variant-numeric:tabular-nums}
+.ac .sq-core {display:flex;flex-wrap:wrap;justify-content:center;column-gap:4px}
+.ac .sq-core>span,.ac .sq-pending {white-space:nowrap}
+.ac .sq-late {color:#ff9ba5}
+.ac .sq-pending {color:#ffbd70}
+.ac .sq-extra {overflow-wrap:anywhere}
+.ac .ac-grid button:has(.sq-pending) {border-color:#cb8c44}
+.ac .ac-grid button.sq-cell[aria-pressed=true] {outline:2px solid #ffcf73;outline-offset:-2px}
+@container (max-width:530px){
+ .ac .ac-grid button.sq-cell {padding:4px 0}
+ .ac .sq-core {column-gap:2px}
+ .ac .sq-long {display:none}
+ .ac .sq-row {font-size:11px;letter-spacing:-.3px;line-height:1.5}
+}
+@container (max-width:300px){
+ .ac .sq-row .sq-pending {white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:500px){
+ .ac .sq-bar .ac-line {gap:5px}
+ .ac .sq-bar .sq-tag {padding:2px 5px;gap:3px}
+ .ac .sq-bar button {padding-inline:7px}
+}
