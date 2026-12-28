@@ -9,6 +9,7 @@ import UsersClient, {
 } from "./UsersClient";
 import { getStatBaseline, ymOf } from "@/lib/stats";
 
+import type {Settings} from "@/lib/role-colors";
 import RoleScope from "../RoleScope";
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export default async function UsersPage() {
   type ListedMember = Pick<Member, "id" | "name" | "job" | "role" | "guildId" | "attack"
     | "defense" | "accuracy" | "primal" | "myth1" | "myth2" | "myth3" | "skill1"
     | "skill2" | "pvpKills" | "itemCollection" | "bossKills">;
-  const [members, guilds, stats] = await readBatch(
+  const [members, guilds, stats, colors] = await readBatch(
     select<ListedMember & { attendance: number }>`
       SELECT m.id, name, job, role, "guildId", attack, defense, accuracy, primal, myth1, myth2,
              myth3, skill1, skill2, "pvpKills", "itemCollection", "bossKills",
@@ -43,6 +44,7 @@ export default async function UsersPage() {
     select<BaselineMap[number] & { memberId: number }>`
       SELECT "memberId", attack, defense, accuracy, "itemCollection"
       FROM "MonthlyStat" WHERE ym = ${ym}`,
+    select<Settings>`SELECT tones,version FROM "RoleColors" WHERE id=1`,
   );
   const baseMap = new Map(stats.map(({ memberId, ...values }) => [memberId, values]));
 
@@ -90,7 +92,7 @@ export default async function UsersPage() {
   }));
 
   return (
-    <RoleScope admin={me.role==="ADMIN"} members={rows}><UsersClient
+    <RoleScope colors={colors[0]} admin={me.role==="ADMIN"} members={rows}><UsersClient
       initialRows={rows}
       guilds={guildOpts}
       baseline={baseline}

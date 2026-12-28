@@ -4,7 +4,7 @@ import Link from "next/link";
 import type {MemberRow} from "./UsersClient";
 import styles from "./Preview.module.css";
 
-type Photos={equip:string|null;heaven:string|null};
+import {loadPhotos,type Photos} from "./preview-cache";
 const tapPreview=()=>window.matchMedia("(hover: none), (pointer: coarse), (max-width: 767px)").matches;
 export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|"name"|"skill1"|"skill2">;children:React.ReactNode}){
   const trigger=useRef<HTMLAnchorElement>(null), panel=useRef<HTMLDivElement>(null);
@@ -36,21 +36,21 @@ export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|
   useEffect(()=>()=>window.clearTimeout(timer.current),[]);
   useEffect(()=>{
     if(!open)return;
-    const controller=new AbortController();
-    fetch("/api/members/"+m.id+"/preview",{signal:controller.signal})
-      .then(res=>{if(!res.ok)throw Error();return res.json()})
-      .then(data=>{if(!controller.signal.aborted)setPhotos(data)})
-      .catch(()=>{if(!controller.signal.aborted)setPhotos("error")});
+    let current=true;
+    loadPhotos(m.id).then(data=>{if(current)setPhotos(data)})
+      .catch(()=>{if(current)setPhotos("error")});
+    const hidden=()=>{if(document.hidden)close()};
+    document.addEventListener("visibilitychange",hidden);
     const scroll=(e:Event)=>{if(!pinned.current && !panel.current?.contains(e.target as Node))close()};
     document.addEventListener("scroll",scroll,true);
     const resize=()=>{if(!pinned.current)close();else if(panel.current){panel.current.style.top="12px";panel.current.style.bottom="auto";panel.current.style.maxHeight="calc(100dvh - 26px)"}};
     window.addEventListener("resize",resize);
-    return ()=>{controller.abort();document.removeEventListener("scroll",scroll,true);window.removeEventListener("resize",resize)};
+    return ()=>{current=false;document.removeEventListener("visibilitychange",hidden);document.removeEventListener("scroll",scroll,true);window.removeEventListener("resize",resize)};
   },[open,m.id]);
   return <>
-    <Link href={"/users/"+m.id} prefetch={false} className={styles.trigger} ref={trigger} aria-expanded={open}
+    <Link href={"/users/"+m.id} prefetch={false} className={styles.trigger} ref={trigger} data-preview-id={m.id} aria-expanded={open}
       aria-label={m.name+" 장비·스킬 미리보기 및 개인 정보 수정"}
-      onPointerEnter={e=>{if(e.pointerType==="mouse" && !window.matchMedia("(max-width: 767px)").matches){cancel();timer.current=window.setTimeout(show,220)}}}
+      onPointerEnter={e=>{if(e.pointerType==="mouse" && !window.matchMedia("(max-width: 767px)").matches){cancel();timer.current=window.setTimeout(show,80)}}}
       onPointerLeave={leave}
       onFocus={e=>{if(e.currentTarget.matches(":focus-visible") && !tapPreview())show()}}
       // Keep the mobile keyboard spacer until click, so blur cannot move the link under the pointer.

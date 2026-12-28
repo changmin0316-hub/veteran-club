@@ -1,5 +1,6 @@
 "use client";
 import {RoleName,useStaff} from "../RoleNames";
+import {prepareVisible} from './preview-cache';
 import Preview from './Preview';
 import ScrollGrid from "../ScrollGrid";
 
@@ -196,6 +197,9 @@ export default function UsersClient({
   const tableRef = useRef<HTMLDivElement>(null);
   // 수백 개의 입력란을 HTML과 React 데이터 양쪽에 중복 전송하지 않는다.
   const [tableReady, setTableReady] = useState(false);
+  useEffect(()=>{
+    if(isManager && tableRef.current)return prepareVisible(tableRef.current);
+  },[isManager,initialRows]);
   const firstPersistRef = useRef(true);
   useEffect(() => {
     setTableReady(true);
