@@ -1,4 +1,5 @@
 "use client";
+import {RoleName,useStaff} from "../RoleNames";
 import RowSummary from "../RowSummary";
 import ScrollGrid from "../ScrollGrid";
 
@@ -97,14 +98,16 @@ export default function AttendanceClient({
   const settled = data?.week.settled ?? false;
   const baseCols = isAdmin ? 5 : 3; // 캐릭명·출석률·적용횟수(+분배율·분배금)
   // 길드원(비관리자)은 본인 행만 표시
+  const staff=useStaff();
   const rowsToShow = data
     ? isManager
-      ? sorted
+      ? sorted.filter(r=>staff.show(r.memberId))
       : sorted.filter((r) => myName != null && r.name === myName)
     : [];
 
   return (
     <section>
+      {isManager&&staff.toggle}
       <div className="subbar-sticky mb-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="sm:w-72">
@@ -212,14 +215,14 @@ export default function AttendanceClient({
                 >
                   <RowSummary
                     columns={baseCols + (data?.categories.length ?? 0)}
-                    name={r.name + (mine ? " · 나" : "") + (r.excluded ? " (제외)" : "")}
+                    name={<><RoleName id={r.memberId}>{r.name}</RoleName>{ (mine ? " · 나" : "") + (r.excluded ? " (제외)" : "")}</>}
                     meta={"적용 " + r.applied + "회" + (r.bonusScore ? " · 특별 +"+r.bonusScore+"점" : "") + (data?.categories.some(c => (r.memberId + ":" + c.id) in edits) ? " · 수정 중" : "")}
                     label="출석률" value={(r.attendanceRate * 100).toFixed(2) + "%"}
                     expanded={expandedId === r.memberId}
                     onToggle={() => setExpandedId(id => id === r.memberId ? null : r.memberId)}
                   />
                   <td className="px-3 py-2 font-medium">
-                    {r.name}
+                    <RoleName id={r.memberId}>{r.name}</RoleName>
                     {!!r.bonusScore && <small className="block text-sky-700">특별 +{r.bonusScore}점 · 총 {r.score}점</small>}
                     {mine && (
                       <span className="ml-1 rounded bg-sky-100 px-1.5 py-0.5 text-[12px] font-medium text-sky-700">

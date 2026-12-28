@@ -1,0 +1,12 @@
+.vc-role-bar,.vc-role-edit{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px}
+.vc-role-bar{margin:0 0 14px;padding:10px 12px;background:#151a22;border:1px solid #323947;border-radius:12px}
+.vc-role-edit{width:100%;border-top:1px solid #323947;padding-top:10px}
+.vc-role-edit p{width:100%;color:#dae2ee}
+.vc-role-edit label{display:flex;align-items:center;gap:8px}
+.vc-role-bar button,.vc-role-bar select,button.vc-staff-toggle{border-radius:8px;background:#232b38;color:#edf2fb;border:1px solid #475369;padding:6px 10px;min-height:40px;font-size:13px;white-space:nowrap}
+.vc-role-bar>button{margin-left:auto}
+.vc-role-bar button:disabled{opacity:.55}
+button.vc-staff-toggle[aria-pressed=true],.vc-role-edit button:last-child{background:#48391c;border-color:#dcac49;color:#ffe1a0}
+.vc-role-name{overflow-wrap:anywhere;font-weight:600}
+.vc-role-name>svg{display:inline-block;width:1em;height:1em;margin-right:.22em;vertical-align:-.12em}
+@media(max-width:640px){.vc-role-bar{gap:6px 10px;font-size:12px}.vc-role-edit label{width:100%;justify-content:space-between}.vc-role-bar button,.vc-role-bar select,button.vc-staff-toggle{min-height:44px}}

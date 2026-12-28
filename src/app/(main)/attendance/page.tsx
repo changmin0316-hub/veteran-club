@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { historyHint } from "@/lib/history-preview";
 import type { WeekOpt, GuildOpt } from "../settlement-types";
 
+import RoleScope from "../RoleScope";
 export const dynamic = "force-dynamic";
 
 export default async function AttendancePage({searchParams}:{searchParams:Promise<{date?:string;saved?:string;view?:string;squad?:string;week?:string}>}) {
@@ -41,12 +42,13 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
       ORDER BY s.id` : Promise.resolve([]);
   if(historyPage){
     const rows=await historyRows;
-    return <HistoryCalendar focus={rows.find(r=>r.id===Number(params.saved)&&r.day===params.date)} tones={colors.tones} rows={rows} ownOnly={!allHistory}/>;
+    const staff=await prisma.member.findMany({where:{role:{in:["ADMIN","COMMANDER"]},...(allHistory?{}:{guildId:historyGuild})},select:{id:true,role:true}});
+    return <RoleScope admin={allHistory} members={staff}><HistoryCalendar focus={rows.find(r=>r.id===Number(params.saved)&&r.day===params.date)} tones={colors.tones} rows={rows} ownOnly={!allHistory}/></RoleScope>;
   }
   const [unlinked,[categories, members], { weeks, guilds, records, data }] = await Promise.all([
     historyRows,
-    readBatch(categoriesQuery, select<MemberOption>`
-      SELECT id, name, "guildId" FROM "Member" WHERE ${isManager} OR id=${me.memberId} ORDER BY name`),
+    readBatch(categoriesQuery, select<MemberOption & {role:string}>`
+      SELECT id, name, role, "guildId" FROM "Member" WHERE ${isManager} OR id=${me.memberId} ORDER BY name`),
     readFirstAttendance(me).catch(async () => {
       console.warn("Attendance preload failed, using the normal API.");
       const [weeks, guilds] = await readBatch(weeksQuery, guildsQuery);
@@ -65,7 +67,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   }));
 
   return (
-    <AttendanceHub
+    <RoleScope admin={allHistory} members={members}><AttendanceHub
       colors={{...colors,editable:allHistory?[1,2,3]:guildOpts.filter(g=>g.id===historyGuild&&[1,2,3].includes(g.order)).map(g=>g.order)}}
       canReview={canReview}
       unlinked={unlinked.map(r=>({...r,hint:historyHint(r.stamp,r.entered)}))}
@@ -78,6 +80,6 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
       isManager={isManager}
       isAdmin={me.role === "ADMIN"}
       myName={me?.name ?? null}
-    />
+    /></RoleScope>
   );
 }

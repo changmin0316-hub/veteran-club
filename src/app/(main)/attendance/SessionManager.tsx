@@ -1,4 +1,5 @@
 "use client";
+import {RoleName} from "../RoleNames";
 import type { Slot } from "./AttendanceHub";
 import HistoryEdit from "./HistoryEdit";
 
@@ -243,7 +244,7 @@ export default function SessionManager({
       {!loading && !failed && bonuses.size>0 && <details className="ac-weekly" open>
         <summary>주차별 특별점수 · {Array.from(bonuses.values()).reduce((n,b)=>n+b.points,0)}점</summary>
         <p>정산 반영 {sessions.reduce((n,s)=>n+(s.credited ? (s.bonus??0)*s.members.length : 0),0)}점 · 기존 별도 집계 기록은 제외됩니다.</p>
-        {Array.from(bonuses,([id,b])=><div key={id} className="flex justify-between gap-2"><span>{b.name}</span><b>{b.points}점</b></div>)}
+        {Array.from(bonuses,([id,b])=><div key={id} className="flex justify-between gap-2"><RoleName id={id}>{b.name}</RoleName><b>{b.points}점</b></div>)}
       </details>}
       {!loading && !failed && !showShared && (
         <details className="ac-weekly" open={entered + exited > 0}>
@@ -259,7 +260,7 @@ export default function SessionManager({
           </div>
           {Array.from(totals, ([id, r]) => (
             <div className="ac-counts" key={id}>
-              <span>{r.name}</span>
+              <RoleName id={id}>{r.name}</RoleName>
               <span>{r.enter}</span>
               <span>{r.exit}</span>
               <b>{r.enter + r.exit}</b>
@@ -378,7 +379,7 @@ export default function SessionManager({
                           ].join(" ")}
                         >
                           {on ? "✓ " : ""}
-                          {m.name}
+                          <RoleName id={m.id}>{m.name}</RoleName>
                         </button>
                       );
                     })}
@@ -408,7 +409,7 @@ export default function SessionManager({
                         key={m.id}
                         className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700"
                       >
-                        {m.name}
+                        <RoleName id={m.id}>{m.name}</RoleName>
                       </span>
                     ))}
                     {s.members.length === 0 && (

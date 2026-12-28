@@ -9,6 +9,7 @@ import UsersClient, {
 } from "./UsersClient";
 import { getStatBaseline, ymOf } from "@/lib/stats";
 
+import RoleScope from "../RoleScope";
 export const dynamic = "force-dynamic";
 
 function parseBossKills(raw: string): Record<string, boolean> {
@@ -89,12 +90,12 @@ export default async function UsersPage() {
   }));
 
   return (
-    <UsersClient
+    <RoleScope admin={me.role==="ADMIN"} members={rows}><UsersClient
       initialRows={rows}
       guilds={guildOpts}
       baseline={baseline}
       attendanceRates={attendanceRates}
       myRole={(me?.role ?? "MEMBER") as MemberRow["role"]}
-    />
+    /></RoleScope>
   );
 }

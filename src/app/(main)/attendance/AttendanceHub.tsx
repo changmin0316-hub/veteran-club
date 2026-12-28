@@ -1,4 +1,5 @@
 "use client";
+import {RoleName,useStaff} from "../RoleNames";
 import HistoryEdit from "./HistoryEdit";
 import { useState, useEffect, useRef, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
@@ -122,7 +123,9 @@ export default function AttendanceHub(p: Props) {
   const drafts=tab===0?p.unlinked.filter(r=>!guild||p.guilds.some(g=>g.id===guild&&g.order===r.squad)):[];
   const reviewMonth=drafts.filter(r=>r.hint?.day.startsWith(month));
   const reviewDay=reviewMonth.filter(r=>r.hint?.day===day);
-  const name = (id: number) => p.members.find((m) => m.id === id)?.name ?? "이전 길드원";
+  const staff=useStaff();
+  const name = (id:number) => <RoleName id={id}>{p.members.find(m=>m.id===id)?.name ?? "이전 길드원"}</RoleName>;
+  const names=(ids:number[])=>ids.filter(staff.show).map((id,i)=><span key={id}>{i>0?" · ":""}{name(id)}</span>);
   const group = (id: number) => (p.guilds.find((g) => g.id === id)?.order ?? "?") + "군";
   const category = (id: number) => p.categories.find((c) => c.id === id)?.name ?? "기타";
   const scoped = rows.filter(
@@ -264,6 +267,7 @@ export default function AttendanceHub(p: Props) {
               editable={!p.locked.includes(r.weekId) && (p.isAdmin || (p.isManager && titleGuildId===r.guildId))} />
           </section>
         ))}
+        {tab===0&&p.isManager&&staff.toggle}
         {tab !== 2 && (
           <div className="ac-tools">
             {mine && (
@@ -271,12 +275,12 @@ export default function AttendanceHub(p: Props) {
                 참여자{" "}
                 {p.isManager ? (
                   <select
-                    aria-label="참여자"
+                    aria-label="참여자" style={{color:staff.color(person)}}
                     value={person}
                     onChange={(e) => setPerson(+e.target.value)}
                   >
                     {sorted.map((a) => (
-                      <option key={a.id} value={a.id}>
+                      <option key={a.id} value={a.id} style={{color:staff.color(a.id),background:"#151a22"}}>{staff.prefix(a.id)}
                         {a.name}
                       </option>
                     ))}
@@ -540,7 +544,7 @@ export default function AttendanceHub(p: Props) {
                                 )}
                                 {extra.length > 0 && (
                                   <p>
-                                    퇴근만 {extra.length}명 · {extra.map(name).join(", ")}
+                                    퇴근만 {extra.length}명 · {names(extra)}
                                   </p>
                                 )}
                                 <div className="ac-line">
@@ -563,7 +567,7 @@ export default function AttendanceHub(p: Props) {
                             )}
                             {!mine && p.isManager && waiting.length > 0 && (
                               <p>
-                                출근만 {waiting.length}명 · {waiting.map(name).join(", ")}
+                                출근만 {waiting.length}명 · {names(waiting)}
                               </p>
                             )}
                           </div>
@@ -608,7 +612,7 @@ export default function AttendanceHub(p: Props) {
                       {s.sessionId && p.isManager && (
                         <details>
                           <summary>참석 명단 보기</summary>
-                          {s.members.map(name).join(" · ")}
+                          {names(s.members)}
                         </details>
                       )}
                       {!mine && !s.history &&

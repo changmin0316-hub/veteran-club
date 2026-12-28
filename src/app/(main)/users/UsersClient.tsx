@@ -1,4 +1,5 @@
 "use client";
+import {RoleName,useStaff} from "../RoleNames";
 import ScrollGrid from "../ScrollGrid";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -182,6 +183,7 @@ export default function UsersClient({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  const staff=useStaff();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(
     null
@@ -282,7 +284,7 @@ export default function UsersClient({
     const q = search.trim();
     const filtered = rows.filter(
       (r) =>
-        (activeGuild === "all" || r.guildId === activeGuild) &&
+        (!staff.only || r.role!=="MEMBER") && (activeGuild === "all" || r.guildId === activeGuild) &&
         (!q || r.name.includes(q) || (r.job ?? "").includes(q))
     );
     // 관리자/운영진은 항상 상단 (직책순). 그 안에서 정렬/이름순 적용
@@ -309,7 +311,7 @@ export default function UsersClient({
         return va.localeCompare(vb) * dir;
       return ((va as number) - (vb as number)) * dir;
     });
-  }, [rows, activeGuild, search, sort, guilds]);
+  }, [rows, activeGuild, search, sort, guilds, staff.only]);
 
   function toggleSort(key: SortKey) {
     setSort((prev) =>
@@ -657,6 +659,7 @@ export default function UsersClient({
       )}
 
       {/* 필터 · 검색 · 액션 */}
+      <div className="mb-2">{staff.toggle}</div>
       <div className="subbar-sticky mb-3 flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-1.5">
           <GuildTab active={activeGuild === "all"} onClick={() => setActiveGuild("all")}>
@@ -817,11 +820,11 @@ export default function UsersClient({
                         className={`hover:underline ${ROLE_NAME_CLS[r.role] || "text-sky-600"}`}
                         title={`${r.name} · 개인 정보 수정`}
                       >
-                        {shortName(r.name)}
+                        <RoleName id={r.id} role={r.role}>{shortName(r.name)}</RoleName>
                       </Link>
                     ) : (
                       <span className={ROLE_NAME_CLS[r.role]} title={r.name}>
-                        {shortName(r.name)}
+                        <RoleName id={r.id} role={r.role}>{shortName(r.name)}</RoleName>
                       </span>
                     )}
                     {isManager && <span className="member-compact member-meta">

@@ -1,4 +1,5 @@
 "use client";
+import {RoleName,useStaff} from "../../RoleNames";
 import { scanBatch } from "./batch";
 import { useEffect, useState, useRef } from "react";
 import { kst, type Slot, type Props } from "../AttendanceHub";
@@ -90,9 +91,10 @@ export default function Register({
   );
   const category = p.categories.find((c) => c.id === categoryId);
   const selected = squadMembers.filter((m) => attendees.has(m.id));
+  const staff=useStaff();
   const visible = squadMembers.filter(
     (m) =>
-      m.name.toLowerCase().includes(query.toLowerCase().trim()) &&
+      staff.show(m.id) && m.name.toLowerCase().includes(query.toLowerCase().trim()) &&
       (!filter || attendees.has(m.id) === (filter === 1)),
   );
   const locked = p.locked.includes(weekId);
@@ -465,7 +467,7 @@ export default function Register({
             </details>
           )}
           <div className="ac-tools">
-            <input
+            {staff.toggle}<input
               type="search"
               enterKeyHint="search"
               onKeyDown={(e) => {
@@ -496,7 +498,7 @@ export default function Register({
             {visible.map((m) => (
               <button disabled={ocrBusy} key={m.id} aria-pressed={attendees.has(m.id)} onClick={() => toggle(m.id)}>
                 <span>{attendees.has(m.id) ? "✓" : "○"}</span>
-                {m.name}
+                <RoleName id={m.id}>{m.name}</RoleName>
               </button>
             ))}
           </div>
@@ -547,7 +549,7 @@ export default function Register({
             <strong>
               참석 {selected.length}명 · 각 {plays}회 · {special ? "1인당 특별점수 "+bonus+(legacyBonus ? "점 (정산 제외)" : "점 (정산 반영)") : "1인당 반영 점수 "+(category?.weight ?? 0)*plays}
             </strong>
-            <p>{selected.map((m) => m.name).join(" · ")}</p>
+            <p>{selected.map((m,i) => <span key={m.id}>{i>0?" · ":""}<RoleName id={m.id}>{m.name}</RoleName></span>)}</p>
           </>
         )}
         <div className="ac-line">

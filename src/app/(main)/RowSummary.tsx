@@ -1,5 +1,5 @@
 type SummaryProps = {
-  name: string;
+  name: React.ReactNode;
   meta: string;
   label: string;
   value: string;

@@ -1,4 +1,5 @@
 "use client";
+import {RoleName,useStaff} from "../RoleNames";
 import {useEffect,useRef,useState} from "react";
 
 type Draft={day:string;clock:string;kind:string;title:string;members:number[]};
@@ -15,6 +16,7 @@ export default function HistoryEdit({id,locked,admin}:{id:number;locked?:boolean
  {open&&<Form id={id} close={()=>set(false)}/>}</>;
 }
 function Form({id,close}:{id:number;close:()=>void}){
+ const staff=useStaff();
  const dialog=useRef<HTMLDialogElement>(null);
  const [data,load]=useState<Data>(),[draft,set]=useState<Draft>(),[q,search]=useState("");
  const [busy,wait]=useState(false),[error,warn]=useState("");
@@ -61,8 +63,8 @@ function Form({id,close}:{id:number;close:()=>void}){
    </details>
  </aside>}
  <label>참석자 {draft.members.length}명{data.missing.length>0 && ` (명단 ${draft.members.length-data.missing.length}명 + 유지 ${data.missing.length}명)`}<input type="search" placeholder="닉네임 검색" value={q} onChange={e=>search(e.target.value)}/></label>
- <div className="history-names">{data.options.filter(o=>o.name.toLowerCase().includes(q.trim().toLowerCase())).map(o=>
- <label key={o.id}><input type="checkbox" checked={draft.members.includes(o.id)} onChange={e=>set({...draft,members:e.target.checked?[...draft.members,o.id]:draft.members.filter(i=>i!==o.id)})}/>{o.name}{!o.local&&" (이전 소속)"}</label>)}</div>
+ {staff.toggle}<div className="history-names">{data.options.filter(o=>staff.show(o.id)&&o.name.toLowerCase().includes(q.trim().toLowerCase())).map(o=>
+ <label key={o.id}><input type="checkbox" checked={draft.members.includes(o.id)} onChange={e=>set({...draft,members:e.target.checked?[...draft.members,o.id]:draft.members.filter(i=>i!==o.id)})}/><RoleName id={o.id}>{o.name}</RoleName>{!o.local&&" (이전 소속)"}</label>)}</div>
  </fieldset>
  <details><summary>수정 이력 {data.logs.length}건</summary>{data.logs.map((l,i)=><article key={i} className="my-3">
  <strong>{l.actor} · {new Date(l.changed).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})}</strong>
