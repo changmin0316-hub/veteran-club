@@ -22,7 +22,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   const historyGuild = me.role==="COMMANDER" && scope?.role==="COMMANDER" ? scope.guildId : null;
   const canReview = allHistory || historyGuild!==null;
   const historyPage=params.view==="history" && canReview;
-  const [colors]=await prisma.$queryRaw<{tones:number[];version:number}[]>`SELECT tones,version FROM "AttendanceColors" WHERE id=1`;
+  const [{rules,...colors}]=await prisma.$queryRaw<{tones:number[];version:number;rules:import("@/lib/staff-required").Rules}[]>`SELECT tones,version,(SELECT to_jsonb(r)-'id' FROM "StaffRequired" r WHERE id=1) AS rules FROM "AttendanceColors" WHERE id=1`;
   const historyRows=canReview ? prisma.$queryRaw<HistoricRow[]>`
       SELECT s.id,w.settled,v.kind,v.clock,coalesce(v.title,t.title,'') AS title,g."order" AS squad, w.name AS week, c.name AS category,s.time AS stamp,
         h."duplicateHidden" AS hidden,h.revision::text AS revision,s."categoryId"=1 AS daily,
@@ -67,7 +67,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   }));
 
   return (
-    <RoleScope admin={allHistory} members={members}><AttendanceHub
+    <RoleScope admin={allHistory} members={members}><AttendanceHub rules={rules}
       colors={{...colors,editable:allHistory?[1,2,3]:guildOpts.filter(g=>g.id===historyGuild&&[1,2,3].includes(g.order)).map(g=>g.order)}}
       canReview={canReview}
       unlinked={unlinked.map(r=>({...r,hint:historyHint(r.stamp,r.entered)}))}

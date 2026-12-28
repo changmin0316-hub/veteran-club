@@ -6,6 +6,7 @@ import { requireManager, requireUser, AuthError } from "@/lib/guard";
 
 export const dynamic = "force-dynamic";
 const positive = z.number().int().positive().max(2147483647);
+import {required,validStaff,type Rules} from "@/lib/staff-required";
 const schema = z.object({
   clock: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional(),
   bonus: positive.max(999).nullable().optional(),
@@ -17,6 +18,7 @@ const schema = z.object({
   categoryId: positive,
   day: z.string().date(),
   time: z.enum(["출근", "퇴근"]).or(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)),
+  staffIds:z.array(positive).max(2000).default([]),
   memberIds: z.array(positive).max(2000).default([]),
   delta: positive.max(999).default(1),
   slotId: positive.optional(),
@@ -100,6 +102,18 @@ export async function POST(req: NextRequest) {
           { ok: boolean }[]
         >`SELECT EXISTS(SELECT 1 FROM "Guild" WHERE id=${guildId}) AND EXISTS(SELECT 1 FROM "AttendanceCategory" WHERE id=${categoryId}) AS ok`;
         if (!valid.ok) fail("소속 또는 카테고리를 확인하세요.", 400);
+        if(action==="register"){
+          const [rules]=await tx.$queryRaw<Rules[]>`SELECT special,war,other,version FROM "StaffRequired" WHERE id=1 FOR SHARE`;
+          const staff=required(rules,shift,!!bonus,!!war)
+            ? await tx.$queryRaw<{id:number}[]>`SELECT id FROM "Member" WHERE "guildId"=${guildId} AND role IN ('ADMIN','COMMANDER') ORDER BY id FOR SHARE`
+            : [];
+          if(!validStaff(new Set(staff.map(m=>m.id)),parsed.data.staffIds,memberIds))
+            fail("운영진 명단이나 자동 체크 설정이 변경됐습니다. 참석자를 다시 확인하세요.");
+          if(slotId){
+            const [saved]=await tx.$queryRaw<{war:boolean}[]>`SELECT EXISTS(SELECT 1 FROM "AttendanceWarSlot" WHERE "slotId"=${slotId}) AS war`;
+            if(saved.war!==!!war)fail("예약된 출석 구분을 다시 확인하세요.");
+          }
+        }
         if (recording) {
           const validMembers = await tx.$queryRaw<
             { id: number }[]

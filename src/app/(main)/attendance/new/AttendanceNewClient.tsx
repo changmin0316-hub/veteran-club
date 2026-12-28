@@ -5,7 +5,11 @@ import { useEffect, useState, useRef } from "react";
 import { kst, type Slot, type Props } from "../AttendanceHub";
 import AttendanceTitle from "../AttendanceTitle";
 
+import StaffOptions from "./StaffOptions";
+import {required,requiredIds,type Rules} from "@/lib/staff-required";
+import {useRouter} from "next/navigation";
 type FormProps = {
+  rules:Rules;setRules:(r:Rules)=>void;
   onRegistered: (entry:{id:number; title:string; guildId:number; weekId:number; label:string})=>void;
   p: Props;
   guild: number;
@@ -24,7 +28,7 @@ type FormProps = {
   cancel: () => void;
 };
 export default function Register({
-  onRegistered,
+  onRegistered,rules,setRules,
   p,
   guild, setGuild,
   week,
@@ -90,12 +94,24 @@ export default function Register({
     (s) => s.day === day && s.guildId === guild && s.time === "출근" && s.sessionId,
   );
   const category = p.categories.find((c) => c.id === categoryId);
-  const selected = squadMembers.filter((m) => attendees.has(m.id));
+  const router=useRouter();
+  // Keep manual and OCR selections separate from the mandatory members.
+  const auto=!plan&&!slot?.sessionId&&required(rules,shift,special,war);
+  const fixed=requiredIds(roster,guild,auto);
+  const checked=new Set([...attendees,...fixed]);
+  const selected=squadMembers.filter(m=>checked.has(m.id));
+  useEffect(()=>{
+    if(slot?.sessionId||plan)return;
+    const refreshStaff=()=>{if(!dialog.current?.open&&!document.hidden)router.refresh()};
+    refreshStaff();
+    window.addEventListener("focus",refreshStaff);
+    return ()=>window.removeEventListener("focus",refreshStaff);
+  },[router,plan,slot?.sessionId]);
   const staff=useStaff();
   const visible = squadMembers.filter(
     (m) =>
       staff.show(m.id) && m.name.toLowerCase().includes(query.toLowerCase().trim()) &&
-      (!filter || attendees.has(m.id) === (filter === 1)),
+      (!filter || checked.has(m.id) === (filter === 1)),
   );
   const locked = p.locked.includes(weekId);
   const duplicate = rows.find(
@@ -126,6 +142,7 @@ export default function Register({
         plays > 999 ||
         day > kst().slice(0, 10)));
   function toggle(id: number) {
+    if(fixed.has(id))return;
     setAttendees((old) => {
       const next = new Set(old);
       if (next.has(id)) next.delete(id);
@@ -188,6 +205,7 @@ export default function Register({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action,
+          staffIds: action==="register"?[...fixed]:undefined,
           war,
           bonus: special ? bonus : undefined,
           clock: shift && !slot?.sessionId ? clock : undefined,
@@ -203,7 +221,7 @@ export default function Register({
           version: slot?.version,
         }),
       });
-      if (!res.ok) throw Error((await res.json()).message);
+      if (!res.ok) {const result=await res.json(); if(result.message?.includes("운영진"))router.refresh();throw Error(result.message)}
       if (action === "register") {
         const {registeredId} = await res.json();
         if (registeredId) onRegistered({id:registeredId, title:title.trim(), guildId:guild, weekId,
@@ -410,12 +428,14 @@ export default function Register({
             <button onClick={cancel}>달력에서 보기</button>
           </p>
         )}
-        {slot && selected.length !== attendees.size && (
+        {slot?.sessionId && selected.length !== attendees.size && (
           <p role="alert">기존 참석자 중 소속 변경자가 있습니다. 저장 시 현재 군의 명단만 반영됩니다.</p>
         )}
       </div>
+      {p.isAdmin&&!slot?.sessionId&&!plan&&<StaffOptions rules={rules} save={setRules} disabled={pending||ocrBusy}/>}
       {!plan && (
         <div className="ac-card">
+          {auto&&<p className="staff-fixed" role="status">{group?.order}군 운영진 {fixed.size}명 필수 · {shift?time:kind} 자동 체크{fixed.size>0?" (해제 불가)":""}</p>}
           <div className="ac-line">
             <h2>참석자 선택</h2>
             <label className="ac-upload ac-end">
@@ -439,9 +459,9 @@ export default function Register({
           </p>
           {!slot && <div className="ac-line" aria-label="군별 선택 인원">
             {p.guilds.map(g=><button key={g.id} aria-pressed={g.id===guild} disabled={pending} onClick={()=>{setGuild(g.id);setFilter(1);setQuery("");}}>
-              {g.order}군 {roster.filter(m=>m.guildId===g.id && attendees.has(m.id)).length}명
+              {g.order}군 {roster.filter(m=>m.guildId===g.id && checked.has(m.id)).length}명
             </button>)}
-            <strong>합계 {attendees.size}명</strong>
+            <strong>합계 {checked.size}명</strong>
           </div>}
 
           {ocrBusy && (
@@ -487,17 +507,17 @@ export default function Register({
             </div>
             <button
               disabled={ocrBusy || !visible.length}
-              onClick={() => setAttendees(new Set([...attendees, ...visible.map((m) => m.id)]))}
+              onClick={() => setAttendees(new Set([...attendees, ...visible.filter(m=>!fixed.has(m.id)).map((m) => m.id)]))}
             >
-              {query || filter ? "표시 인원 선택" : "전체 선택"}
+              {query || filter || staff.only ? "표시 인원 선택" : "전체 선택"}
             </button>
             <button disabled={ocrBusy} onClick={() => setAttendees(new Set([...attendees].filter(id=>!squadMembers.some(m=>m.id===id))))}>현재 군 해제</button>
             {!slot && <button disabled={ocrBusy} onClick={()=>{setAttendees(new Set());setImageName(null);setMsg(null);}}>전체 해제</button>}
           </div>
           <div className="ac-roster">
             {visible.map((m) => (
-              <button disabled={ocrBusy} key={m.id} aria-pressed={attendees.has(m.id)} onClick={() => toggle(m.id)}>
-                <span>{attendees.has(m.id) ? "✓" : "○"}</span>
+              <button disabled={ocrBusy||fixed.has(m.id)} key={m.id} data-fixed={fixed.has(m.id)||undefined} aria-pressed={checked.has(m.id)} onClick={() => toggle(m.id)}>
+                <span>{checked.has(m.id) ? "✓" : "○"}</span>{fixed.has(m.id)&&<small>필수</small>}
                 <RoleName id={m.id}>{m.name}</RoleName>
               </button>
             ))}
@@ -549,7 +569,7 @@ export default function Register({
             <strong>
               참석 {selected.length}명 · 각 {plays}회 · {special ? "1인당 특별점수 "+bonus+(legacyBonus ? "점 (정산 제외)" : "점 (정산 반영)") : "1인당 반영 점수 "+(category?.weight ?? 0)*plays}
             </strong>
-            <p>{selected.map((m,i) => <span key={m.id}>{i>0?" · ":""}<RoleName id={m.id}>{m.name}</RoleName></span>)}</p>
+            {auto&&<p>운영진 {fixed.size}명 필수 포함</p>}<p>{selected.map((m,i) => <span key={m.id}>{i>0?" · ":""}<RoleName id={m.id}>{m.name}</RoleName></span>)}</p>
           </>
         )}
         <div className="ac-line">

@@ -34,6 +34,7 @@ export type Slot = {
   actorName: string | null;
 };
 export type Props = Omit<ComponentProps<typeof AttendanceClient>, "openRegister"> & {
+  rules:import("@/lib/staff-required").Rules;
   colors: ColorSettings;
   canReview?: boolean;
   unlinked: (HistoricRow & {hint:{day:string;time:string}|null})[];
@@ -43,13 +44,15 @@ export type Props = Omit<ComponentProps<typeof AttendanceClient>, "openRegister"
   actor: number;
   locked: number[];
   categories: { id: number; name: string; weight: number }[];
-  members: { id: number; name: string; guildId: number | null }[];
+  members: { id: number; role:string; name: string; guildId: number | null }[];
 };
 const tabs = ["출석 달력", "출석 등록", "누적 현황", "개인별 출석"];
 export const kst = () => new Date(Date.now() + 9 * 3600000).toISOString();
 const pad = (n: number) => String(n).padStart(2, "0");
 const statusNames = ["일정 없음", "예정", "미등록", "일부 등록", "등록 완료"];
 export default function AttendanceHub(p: Props) {
+  const [localRules,setRules]=useState(p.rules);
+  const rules=localRules.version>p.rules.version?localRules:p.rules;
   const [savedColors,saveColors]=useState(p.colors as Pick<ColorSettings,"tones"|"version">);
   const colors=p.colors.version>savedColors.version?p.colors:savedColors;
   const tones=colors.tones;
@@ -317,7 +320,7 @@ export default function AttendanceHub(p: Props) {
           </p>
         )}
         {tab === 1 && p.isManager && (
-          <Register
+          <Register rules={rules} setRules={setRules}
             onRegistered={entry=>setRecent(prev=>[entry,...prev])}
             key={slot?.id ?? 0} setGuild={setGuild}
             {...{
