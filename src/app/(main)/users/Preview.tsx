@@ -13,7 +13,7 @@ export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|
   function cancel(){window.clearTimeout(timer.current)}
   function close(){
     cancel(); pinned.current=false;
-    panel.current?.hidePopover();
+    panel.current?.hidePopover?.();
     setOpen(false);setPhotos(null);
   }
   function show(){
@@ -40,10 +40,11 @@ export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|
       .then(res=>{if(!res.ok)throw Error();return res.json()})
       .then(data=>{if(!controller.signal.aborted)setPhotos(data)})
       .catch(()=>{if(!controller.signal.aborted)setPhotos("error")});
-    const scroll=(e:Event)=>{if(!panel.current?.contains(e.target as Node))close()};
+    const scroll=(e:Event)=>{if(!pinned.current && !panel.current?.contains(e.target as Node))close()};
     document.addEventListener("scroll",scroll,true);
-    window.addEventListener("resize",close);
-    return ()=>{controller.abort();document.removeEventListener("scroll",scroll,true);window.removeEventListener("resize",close)};
+    const resize=()=>{if(!pinned.current)close();else if(panel.current){panel.current.style.top="12px";panel.current.style.bottom="auto";panel.current.style.maxHeight="calc(100dvh - 26px)"}};
+    window.addEventListener("resize",resize);
+    return ()=>{controller.abort();document.removeEventListener("scroll",scroll,true);window.removeEventListener("resize",resize)};
   },[open,m.id]);
   return <>
     <Link href={"/users/"+m.id} prefetch={false} className={styles.trigger} ref={trigger} aria-expanded={open}
@@ -52,7 +53,7 @@ export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|
       onPointerLeave={leave}
       onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))show()}}
       onBlur={e=>{if(!panel.current?.contains(e.relatedTarget as Node))leave()}}
-      onClick={e=>{if(panel.current?.showPopover && window.matchMedia("(hover: none), (pointer: coarse), (max-width: 767px)").matches && !pinned.current){e.preventDefault();show();pinned.current=true}}}>{children}</Link>
+      onClick={e=>{if(panel.current?.showPopover && window.matchMedia("(hover: none), (pointer: coarse), (max-width: 767px)").matches && !pinned.current){e.preventDefault();pinned.current=true;show()}}}>{children}</Link>
     <div popover="auto" ref={panel} role="dialog" aria-label={m.name+" 미리보기"} className={styles.panel}
       onToggle={e=>{if(e.newState==="closed")close()}}
       onPointerEnter={cancel} onPointerLeave={leave}>
