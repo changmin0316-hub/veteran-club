@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { readMemberCount } from "@/lib/menu-read";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser,getSession } from "@/lib/session";
 import AppShell from "./AppShell";
 
 export default async function MainLayout({
@@ -8,12 +8,12 @@ export default async function MainLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getCurrentUser();
+  if (!(await getSession()).memberId) redirect("/login");
+  const [user, memberCount] = await Promise.all([getCurrentUser(),readMemberCount()]);
   if (!user) redirect("/login");
 
   const isManager = user.role === "ADMIN" || user.role === "COMMANDER";
   const isAdmin = user.role === "ADMIN";
-  const memberCount = await readMemberCount();
 
   return (
     <AppShell

@@ -50,7 +50,7 @@ export function prepareVisible(root:HTMLElement){
   const visible=new Set<HTMLElement>();
   function schedule(){
     window.clearTimeout(timer);
-    if(remaining && !stopped)timer=window.setTimeout(prepare,450);
+    if(remaining && !stopped)timer=window.setTimeout(prepare,650);
   }
   async function prepare(){
     if(document.hidden || active.size || stopped || !remaining)return;

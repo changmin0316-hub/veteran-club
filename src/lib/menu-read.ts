@@ -98,6 +98,15 @@ export async function readRows<Row>(strings: TemplateStringsArray, ...values: Pr
   return rows;
 }
 
+// Only for a single read-only preview SELECT. Keep the same HTTP/Prisma fallback.
+export function readPreviewRows<Row>(strings: TemplateStringsArray, ...values: Prisma.Sql["values"]) {
+  const query = select<Row>(strings, ...values);
+  return read(
+    async db => await db.query(query.text, query.values) as Row[],
+    () => prisma.$queryRaw<Row[]>(query),
+  );
+}
+
 export const weeksQuery = select<Pick<Week, "id" | "number" | "name" | "settled">>
   `SELECT id, number, name, settled FROM "Week" ORDER BY number DESC`;
 export const guildsQuery = select<Pick<Guild, "id" | "name" | "order">>

@@ -1,3 +1,5 @@
+import {getSession} from "@/lib/session";
+import {redirect} from "next/navigation";
 import { prisma } from "@/lib/db";
 import type { Member } from "@prisma/client";
 import { readBatch, select, guildsQuery } from "@/lib/menu-read";
@@ -22,7 +24,8 @@ function parseBossKills(raw: string): Record<string, boolean> {
 }
 
 export default async function UsersPage() {
-  const me = await requireUserPage();
+  const { memberId } = await getSession();
+  if (!memberId) redirect("/login");
 
   // 이번 달(1일 기준) 스냅샷 보장 후 전월 대비 증감 계산
   const ym = ymOf();
@@ -30,7 +33,7 @@ export default async function UsersPage() {
   type ListedMember = Pick<Member, "id" | "name" | "job" | "role" | "guildId" | "attack"
     | "defense" | "accuracy" | "primal" | "myth1" | "myth2" | "myth3" | "skill1"
     | "skill2" | "pvpKills" | "itemCollection" | "bossKills">;
-  const [members, guilds, stats, colors] = await readBatch(
+  const [me,[members,guilds,stats,colors]]=await Promise.all([requireUserPage(),readBatch(
     select<ListedMember & { attendance: number }>`
       SELECT m.id, name, job, role, "guildId", attack, defense, accuracy, primal, myth1, myth2,
              myth3, skill1, skill2, "pvpKills", "itemCollection", "bossKills",
@@ -39,13 +42,13 @@ export default async function UsersPage() {
         SELECT "memberId", count(DISTINCT "weekId") AS weeks
         FROM "AttendanceRecord" WHERE count > 0 GROUP BY "memberId"
       ) a ON a."memberId" = m.id
-      ORDER BY role DESC, name`,
+      WHERE EXISTS (SELECT 1 FROM "Member" WHERE id=${memberId}) ORDER BY role DESC, name`,
     guildsQuery,
     select<BaselineMap[number] & { memberId: number }>`
       SELECT "memberId", attack, defense, accuracy, "itemCollection"
       FROM "MonthlyStat" WHERE ym = ${ym}`,
     select<Settings>`SELECT tones,version FROM "RoleColors" WHERE id=1`,
-  );
+  )]);
   const baseMap = new Map(stats.map(({ memberId, ...values }) => [memberId, values]));
 
   const missing = members.filter(m=>!baseMap.has(m.id));

@@ -50,12 +50,13 @@ export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|
   return <>
     <Link href={"/users/"+m.id} prefetch={false} className={styles.trigger} ref={trigger} data-preview-id={m.id} aria-expanded={open}
       aria-label={m.name+" 장비·스킬 미리보기 및 개인 정보 수정"}
-      onPointerEnter={e=>{if(e.pointerType==="mouse" && !window.matchMedia("(max-width: 767px)").matches){cancel();timer.current=window.setTimeout(show,80)}}}
+      onPointerEnter={e=>{if(e.pointerType==="mouse" && !window.matchMedia("(max-width: 767px)").matches){cancel();timer.current=window.setTimeout(()=>{void loadPhotos(m.id).catch(()=>{});show()},40)}}}
       onPointerLeave={leave}
       onFocus={e=>{if(e.currentTarget.matches(":focus-visible") && !tapPreview())show()}}
       // Keep the mobile keyboard spacer until click, so blur cannot move the link under the pointer.
       onMouseDown={e=>{if(e.button===0 && tapPreview() && document.activeElement instanceof HTMLInputElement)e.preventDefault()}}
       onBlur={e=>{if(!panel.current?.contains(e.relatedTarget as Node))leave()}}
+      onPointerDown={e=>{if(e.isPrimary && e.button===0 && tapPreview())void loadPhotos(m.id).catch(()=>{})}}
       onClick={e=>{if(panel.current?.showPopover && tapPreview() && !pinned.current){
         e.preventDefault();
         if(document.activeElement instanceof HTMLInputElement)document.activeElement.blur();

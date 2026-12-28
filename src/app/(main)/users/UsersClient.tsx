@@ -198,8 +198,8 @@ export default function UsersClient({
   // 수백 개의 입력란을 HTML과 React 데이터 양쪽에 중복 전송하지 않는다.
   const [tableReady, setTableReady] = useState(false);
   useEffect(()=>{
-    if(isManager && tableRef.current)return prepareVisible(tableRef.current);
-  },[isManager,initialRows]);
+    if(tableReady && isManager && tableRef.current)return prepareVisible(tableRef.current);
+  },[tableReady,isManager,initialRows]);
   const firstPersistRef = useRef(true);
   useEffect(() => {
     setTableReady(true);
