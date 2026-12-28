@@ -1,9 +1,10 @@
 "use client";
 import {RoleName,useStaff} from "../RoleNames";
+import Preview from './Preview';
 import ScrollGrid from "../ScrollGrid";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+
 
 export type RoleValue = "ADMIN" | "COMMANDER" | "MEMBER";
 
@@ -814,19 +815,13 @@ export default function UsersClient({
                     className={`sticky z-10 whitespace-nowrap bg-white px-3 py-2 font-medium ${isManager ? "left-10" : "left-0"}`}
                   >
                     {isManager ? (
-                      <Link
-                        href={`/users/${r.id}`}
-                        prefetch={false}
-                        className={`hover:underline ${ROLE_NAME_CLS[r.role] || "text-sky-600"}`}
-                        title={`${r.name} · 개인 정보 수정`}
-                      >
-                        <RoleName id={r.id} role={r.role}>{shortName(r.name)}</RoleName>
-                      </Link>
+                      <Preview member={r}><RoleName id={r.id} role={r.role}>{shortName(r.name)}</RoleName></Preview>
                     ) : (
                       <span className={ROLE_NAME_CLS[r.role]} title={r.name}>
                         <RoleName id={r.id} role={r.role}>{shortName(r.name)}</RoleName>
                       </span>
                     )}
+
                     {isManager && <span className="member-compact member-meta">
                       {r.job ? shortJob(r.job) : "직업 미지정"} · {g ? g.order + "군" : "소속 미지정"}
                       {dirtyIds.includes(r.id) && <strong> · 수정 중</strong>}

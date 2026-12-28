@@ -1,0 +1,11 @@
+a.trigger {cursor:pointer}
+a.trigger:hover,a.trigger:focus-visible {text-decoration:underline;text-underline-offset:4px}
+div.panel {position:fixed;inset:auto;margin:0;width:min(400px,calc(100vw - 42px));max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;padding:0 16px 16px;background:#151b25;color:#edf1fa;border:1px solid #485268;border-radius:16px;box-shadow:0 10px 36px #0009;text-align:left;white-space:normal;font-size:14px;line-height:1.5;font-weight:400}
+.head,.skills {display:flex;align-items:center;gap:10px}
+.head {position:sticky;top:0;background:#151b25;justify-content:space-between;padding:10px 0;font-size:16px;overflow-wrap:anywhere}
+.head button {color:#dce3ef;padding:8px;flex-shrink:0;font-size:14px}
+.skills span {flex:1;text-align:center;border-radius:7px;padding:7px 0;background:#252e3c;color:#c1cbdc;font-size:13px}
+.skills span[data-on=true] {color:#86f3c8;background:#103a35}
+.panel h3 {color:#ffda88;margin:14px 0 6px;font-weight:600}
+.panel img {width:100%;border-radius:8px}
+.panel p {color:#c1cbdc;font-size:13px;padding:10px 0}
