@@ -5,6 +5,7 @@ import type {MemberRow} from "./UsersClient";
 import styles from "./Preview.module.css";
 
 type Photos={equip:string|null;heaven:string|null};
+const tapPreview=()=>window.matchMedia("(hover: none), (pointer: coarse), (max-width: 767px)").matches;
 export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|"name"|"skill1"|"skill2">;children:React.ReactNode}){
   const trigger=useRef<HTMLAnchorElement>(null), panel=useRef<HTMLDivElement>(null);
   const timer=useRef<number|undefined>(undefined), pinned=useRef(false);
@@ -51,9 +52,16 @@ export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|
       aria-label={m.name+" 장비·스킬 미리보기 및 개인 정보 수정"}
       onPointerEnter={e=>{if(e.pointerType==="mouse" && !window.matchMedia("(max-width: 767px)").matches){cancel();timer.current=window.setTimeout(show,220)}}}
       onPointerLeave={leave}
-      onFocus={e=>{if(e.currentTarget.matches(":focus-visible") && !window.matchMedia("(hover: none), (pointer: coarse), (max-width: 767px)").matches)show()}}
+      onFocus={e=>{if(e.currentTarget.matches(":focus-visible") && !tapPreview())show()}}
+      // Keep the mobile keyboard spacer until click, so blur cannot move the link under the pointer.
+      onMouseDown={e=>{if(e.button===0 && tapPreview() && document.activeElement instanceof HTMLInputElement)e.preventDefault()}}
       onBlur={e=>{if(!panel.current?.contains(e.relatedTarget as Node))leave()}}
-      onClick={e=>{if(panel.current?.showPopover && window.matchMedia("(hover: none), (pointer: coarse), (max-width: 767px)").matches && !pinned.current){e.preventDefault();pinned.current=true;show()}}}>{children}</Link>
+      onClick={e=>{if(panel.current?.showPopover && tapPreview() && !pinned.current){
+        e.preventDefault();
+        if(document.activeElement instanceof HTMLInputElement)document.activeElement.blur();
+        pinned.current=true;
+        show();
+      }}}>{children}</Link>
     <div popover="auto" ref={panel} role="dialog" aria-label={m.name+" 미리보기"} className={styles.panel}
       onToggle={e=>{if(e.newState==="closed")close()}}
       onPointerEnter={cancel} onPointerLeave={leave}>
