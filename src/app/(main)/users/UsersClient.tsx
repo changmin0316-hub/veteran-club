@@ -1,6 +1,6 @@
 "use client";
 import {RoleName,useStaff} from "../RoleNames";
-import {prepareVisible} from './preview-cache';
+import {prepareVisible,prepareMatch} from './preview-cache';
 import Preview from './Preview';
 import ScrollGrid from "../ScrollGrid";
 
@@ -196,10 +196,19 @@ export default function UsersClient({
   const STORE_KEY = "vc_users_list_state";
   const tableRef = useRef<HTMLDivElement>(null);
   // 수백 개의 입력란을 HTML과 React 데이터 양쪽에 중복 전송하지 않는다.
+  const [compact,setCompact]=useState(false);
+  const searchInput=useRef<HTMLInputElement>(null);
   const [tableReady, setTableReady] = useState(false);
   useEffect(()=>{
     if(tableReady && isManager && tableRef.current)return prepareVisible(tableRef.current);
   },[tableReady,isManager,initialRows]);
+  useEffect(()=>{
+    const media=window.matchMedia("(max-width: 1440px)");
+    const change=()=>setCompact(media.matches);
+    change();
+    media.addEventListener("change",change);
+    return ()=>media.removeEventListener("change",change);
+  },[]);
   const firstPersistRef = useRef(true);
   useEffect(() => {
     setTableReady(true);
@@ -317,6 +326,11 @@ export default function UsersClient({
       return ((va as number) - (vb as number)) * dir;
     });
   }, [rows, activeGuild, search, sort, guilds, staff.only]);
+  const onlyMatch=isManager && search.trim().length>=2 && visible.length===1 ? visible[0].id : undefined;
+  useEffect(()=>{
+    if(tableReady && onlyMatch!==undefined && tableRef.current)
+      return prepareMatch(tableRef.current,onlyMatch);
+  },[tableReady,onlyMatch]);
 
   function toggleSort(key: SortKey) {
     setSort((prev) =>
@@ -681,7 +695,7 @@ export default function UsersClient({
           ))}
         </div>
         <input
-          value={search}
+          ref={searchInput} value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="캐릭명·직업 검색"
           className="ml-auto w-40 rounded border border-neutral-300 px-3 py-1.5 text-sm focus:border-sky-400 focus:outline-none"
@@ -834,11 +848,27 @@ export default function UsersClient({
                   {isManager && <td className="member-compact member-toggle">
                     <button type="button" aria-expanded={expandedId === r.id}
                       aria-label={r.name + (expandedId === r.id ? " 상세 접기" : " 상세 펼치기")}
-                      onClick={() => setExpandedId(id => id === r.id ? null : r.id)}>
+                      onMouseDown={event=>{
+                        // The search keyboard spacer must survive until the click is dispatched.
+                        if(event.button===0 && document.activeElement===searchInput.current)event.preventDefault();
+                      }}
+                      onClick={event=>{
+                        setExpandedId(id=>id===r.id?null:r.id);
+                        if(document.activeElement===searchInput.current)event.currentTarget.focus({preventScroll:true});
+                      }}>
                       {expandedId === r.id ? "접기" : "상세"}
                     </button>
                   </td>}
-                  <td className="px-2 py-1.5" data-field="직업">
+                  {isManager && compact && expandedId !== r.id ? <>
+<td className="member-total px-2 py-1.5 text-right font-semibold">
+                        <span className="member-compact">총합</span>
+                        <div className="vc-num">
+                          {(r.attack + r.defense + r.accuracy).toLocaleString()}
+                        </div>
+                        <DeltaBadge value={d?.total} />
+                      </td>
+<td aria-hidden="true" /></> : <>
+<td className="px-2 py-1.5" data-field="직업">
                     {isManager ? (
                       <JobSelect
                         job={r.job}
@@ -969,7 +999,8 @@ export default function UsersClient({
                       </td>
                     </>
                   )}
-                </tr>
+                </>}
+</tr>
               );
             })}
             {tableReady && visible.length === 0 && (

@@ -33,11 +33,11 @@ export default async function UsersPage() {
   type ListedMember = Pick<Member, "id" | "name" | "job" | "role" | "guildId" | "attack"
     | "defense" | "accuracy" | "primal" | "myth1" | "myth2" | "myth3" | "skill1"
     | "skill2" | "pvpKills" | "itemCollection" | "bossKills">;
-  const [me,[members,guilds,stats,colors]]=await Promise.all([requireUserPage(),readBatch(
-    select<ListedMember & { attendance: number }>`
-      SELECT m.id, name, job, role, "guildId", attack, defense, accuracy, primal, myth1, myth2,
+  const [me,[packedMembers,guilds,stats,colors]]=await Promise.all([requireUserPage(),readBatch(
+    select<{v:unknown[]}>`
+      SELECT json_build_array(m.id, name, job, role, "guildId", attack, defense, accuracy, primal, myth1, myth2,
              myth3, skill1, skill2, "pvpKills", "itemCollection", "bossKills",
-             coalesce(a.weeks::float8 / nullif((SELECT count(*) FROM "Week"), 0), 0) AS attendance
+             coalesce(a.weeks::float8 / nullif((SELECT count(*) FROM "Week"), 0), 0)) AS v
       FROM "Member" m LEFT JOIN (
         SELECT "memberId", count(DISTINCT "weekId") AS weeks
         FROM "AttendanceRecord" WHERE count > 0 GROUP BY "memberId"
@@ -49,6 +49,8 @@ export default async function UsersPage() {
       FROM "MonthlyStat" WHERE ym = ${ym}`,
     select<Settings>`SELECT tones,version FROM "RoleColors" WHERE id=1`,
   )]);
+  const members=packedMembers.map(({v:[id,name,job,role,guildId,attack,defense,accuracy,primal,myth1,myth2,myth3,skill1,skill2,pvpKills,itemCollection,bossKills,attendance]})=>
+    ({id,name,job,role,guildId,attack,defense,accuracy,primal,myth1,myth2,myth3,skill1,skill2,pvpKills,itemCollection,bossKills,attendance} as ListedMember & {attendance:number}));
   const baseMap = new Map(stats.map(({ memberId, ...values }) => [memberId, values]));
 
   const missing = members.filter(m=>!baseMap.has(m.id));

@@ -8,12 +8,18 @@ import {loadPhotos,type Photos} from "./preview-cache";
 const tapPreview=()=>window.matchMedia("(hover: none), (pointer: coarse), (max-width: 767px)").matches;
 export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|"name"|"skill1"|"skill2">;children:React.ReactNode}){
   const trigger=useRef<HTMLAnchorElement>(null), panel=useRef<HTMLDivElement>(null);
+  const intent=useRef<{time:number;request:Promise<Photos>}|null>(null);
+  function prime(){
+    const request=loadPhotos(m.id);
+    const pending={time:Date.now(),request}; intent.current=pending; window.setTimeout(()=>{if(intent.current===pending)intent.current=null},150);
+    void request.catch(()=>{});
+  }
   const timer=useRef<number|undefined>(undefined), pinned=useRef(false);
   const [open,setOpen]=useState(false);
   const [photos,setPhotos]=useState<Photos|null|"error">(null);
   function cancel(){window.clearTimeout(timer.current)}
   function close(){
-    cancel(); pinned.current=false;
+    cancel(); intent.current=null; pinned.current=false;
     panel.current?.hidePopover?.();
     setOpen(false);setPhotos(null);
   }
@@ -37,7 +43,9 @@ export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|
   useEffect(()=>{
     if(!open)return;
     let current=true;
-    loadPhotos(m.id).then(data=>{if(current)setPhotos(data)})
+    const started=intent.current;
+    intent.current=null;
+    (started && Date.now()-started.time<150 ? started.request : loadPhotos(m.id)).then(data=>{if(current)setPhotos(data)})
       .catch(()=>{if(current)setPhotos("error")});
     const hidden=()=>{if(document.hidden)close()};
     document.addEventListener("visibilitychange",hidden);
@@ -50,13 +58,13 @@ export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|
   return <>
     <Link href={"/users/"+m.id} prefetch={false} className={styles.trigger} ref={trigger} data-preview-id={m.id} aria-expanded={open}
       aria-label={m.name+" 장비·스킬 미리보기 및 개인 정보 수정"}
-      onPointerEnter={e=>{if(e.pointerType==="mouse" && !window.matchMedia("(max-width: 767px)").matches){cancel();timer.current=window.setTimeout(()=>{void loadPhotos(m.id).catch(()=>{});show()},40)}}}
+      onPointerEnter={e=>{if(e.pointerType==="mouse" && !window.matchMedia("(max-width: 767px)").matches){cancel();timer.current=window.setTimeout(()=>{prime();timer.current=window.setTimeout(show,22)},18)}}}
       onPointerLeave={leave}
       onFocus={e=>{if(e.currentTarget.matches(":focus-visible") && !tapPreview())show()}}
       // Keep the mobile keyboard spacer until click, so blur cannot move the link under the pointer.
       onMouseDown={e=>{if(e.button===0 && tapPreview() && document.activeElement instanceof HTMLInputElement)e.preventDefault()}}
       onBlur={e=>{if(!panel.current?.contains(e.relatedTarget as Node))leave()}}
-      onPointerDown={e=>{if(e.isPrimary && e.button===0 && tapPreview())void loadPhotos(m.id).catch(()=>{})}}
+      onPointerDown={e=>{if(e.isPrimary && e.button===0 && tapPreview())prime()}}
       onClick={e=>{if(panel.current?.showPopover && tapPreview() && !pinned.current){
         e.preventDefault();
         if(document.activeElement instanceof HTMLInputElement)document.activeElement.blur();

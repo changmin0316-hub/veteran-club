@@ -43,14 +43,14 @@ export function loadPhotos(id:number):Promise<Photos>{
   return task;
 }
 
-// At most two idle downloads per list visit, one at a time.
+// One idle download per list visit, one at a time.
 export function prepareVisible(root:HTMLElement){
   if(!window.IntersectionObserver || (navigator as Navigator & {connection?:{saveData:boolean}}).connection?.saveData)return;
-  let remaining=2,timer=0,stopped=false;
+  let remaining=1,timer=0,stopped=false;
   const visible=new Set<HTMLElement>();
   function schedule(){
     window.clearTimeout(timer);
-    if(remaining && !stopped)timer=window.setTimeout(prepare,650);
+    if(remaining && !stopped)timer=window.setTimeout(prepare,800);
   }
   async function prepare(){
     if(document.hidden || active.size || stopped || !remaining)return;
@@ -75,4 +75,20 @@ export function prepareVisible(root:HTMLElement){
   },{threshold:0.95});
   root.querySelectorAll("[data-preview-id]").forEach(el=>observer.observe(el));
   return ()=>{stopped=true;observer.disconnect();window.clearTimeout(timer);clear()};
+}
+
+let lastIntent=0;
+// Only warm a single visible result after typing stops. Always revalidate on open.
+export function prepareMatch(root:HTMLElement,id:number){
+  if((navigator as Navigator & {connection?:{saveData:boolean}}).connection?.saveData)return;
+  const timer=window.setTimeout(()=>{
+    if(document.hidden||active.size||recent.has(id)||Date.now()-lastIntent<1200)return;
+    const el=root.querySelector('[data-preview-id="'+id+'"]');
+    if(!el)return;
+    const r=el.getBoundingClientRect();
+    if(!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))return;
+    lastIntent=Date.now();
+    void loadPhotos(id).catch(()=>{});
+  },150);
+  return ()=>clearTimeout(timer);
 }
