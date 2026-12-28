@@ -51,7 +51,7 @@ export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|
       aria-label={m.name+" 장비·스킬 미리보기 및 개인 정보 수정"}
       onPointerEnter={e=>{if(e.pointerType==="mouse" && !window.matchMedia("(max-width: 767px)").matches){cancel();timer.current=window.setTimeout(show,220)}}}
       onPointerLeave={leave}
-      onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))show()}}
+      onFocus={e=>{if(e.currentTarget.matches(":focus-visible") && !window.matchMedia("(hover: none), (pointer: coarse), (max-width: 767px)").matches)show()}}
       onBlur={e=>{if(!panel.current?.contains(e.relatedTarget as Node))leave()}}
       onClick={e=>{if(panel.current?.showPopover && window.matchMedia("(hover: none), (pointer: coarse), (max-width: 767px)").matches && !pinned.current){e.preventDefault();pinned.current=true;show()}}}>{children}</Link>
     <div popover="auto" ref={panel} role="dialog" aria-label={m.name+" 미리보기"} className={styles.panel}
