@@ -1,3 +1,4 @@
+import { membersLocked } from "@/lib/guild-close";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -35,6 +36,7 @@ export async function POST(
     return NextResponse.json({ message: "입력값을 확인하세요." }, { status: 400 });
   }
   const { memberId, paid } = parsed.data;
+  if(await membersLocked(weekId,[memberId]))return NextResponse.json({message:"해당 군은 정산 완료 상태입니다."},{status:409});
 
   if (paid) {
     await prisma.settlementPaid.upsert({

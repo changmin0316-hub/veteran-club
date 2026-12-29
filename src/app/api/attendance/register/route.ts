@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
         const [week] = await tx.$queryRaw<
           { settled: boolean }[]
         >`SELECT settled FROM "Week" WHERE id=${weekId} FOR UPDATE`;
-        if (!week || week.settled) fail("없는 주차이거나 분배가 완료된 주차입니다.");
+        if (!week || week.settled || (await tx.$queryRaw<{locked:boolean}[]>`SELECT guild_closed(${weekId}::int,${guildId}::int) AS locked`)[0].locked) fail("선택한 군의 정산이 완료되었거나 없는 주차입니다.");
         if (recording || action === "plan" || action === "retime") {
           await tx.$queryRaw`SELECT id FROM "Guild" WHERE id=${guildId} FOR UPDATE`;
           const prior=await tx.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceCalendar"

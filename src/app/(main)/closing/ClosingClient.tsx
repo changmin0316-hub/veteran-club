@@ -143,7 +143,7 @@ export default function ClosingClient({
       {data?.policy && <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 p-4 vc-policy">
         <h2 className="mb-2 text-lg font-semibold">정산 출석률 기준</h2>
         {data.policy.legacy ? <p>기존 마감 내역 · 출석률 기준 적용 전</p> : <>
-          <p>선택한 주차의 모든 군에 적용합니다. 일반 출석률은 소속 군 일반 최고점 대비 개인 점수입니다. 특별점수는 분배금에만 반영합니다. 지급 대상은 화면에 표시된 소수 둘째 자리로 반올림하기 전의 일반 점수 비율로 판정합니다.</p>
+          <p>선택한 주차의 미마감 군에 공통 적용합니다. 마감한 군은 완료 당시 기준을 유지합니다. 일반 출석률은 소속 군 일반 최고점 대비 개인 점수입니다. 특별점수는 분배금에만 반영합니다. 지급 대상은 화면에 표시된 소수 둘째 자리로 반올림하기 전의 일반 점수 비율로 판정합니다.</p>
           <div className="my-3 flex flex-wrap items-center gap-2">
             <input aria-label="기준 출석률" className="h-11 w-20 rounded border bg-white px-2" type="number" min="0" max="100" step="1" value={threshold} disabled={locked} onChange={e=>setThreshold(e.target.value)} /> %
             <select aria-label="기준 조건" className="h-11 rounded border bg-white px-2" value={inclusive?"gte":"gt"} disabled={locked} onChange={e=>setInclusive(e.target.value==="gte")}>

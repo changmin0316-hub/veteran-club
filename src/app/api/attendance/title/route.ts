@@ -21,7 +21,7 @@ export async function PATCH(req: Request) {
         SELECT id, settled FROM "Week" WHERE id=(
           SELECT "weekId" FROM "AttendanceSession" WHERE id=${sessionId}
         ) FOR SHARE`;
-      if (!week || week.settled) throw new AuthError("삭제되었거나 마감된 출석입니다.", 409);
+      if (!week || week.settled || (await tx.$queryRaw<{locked:boolean}[]>`SELECT guild_closed("weekId","guildId") AS locked FROM "AttendanceSession" WHERE id=${sessionId}`)[0]?.locked) throw new AuthError("삭제되었거나 마감된 출석입니다.", 409);
       const [session] = await tx.$queryRaw<{id:number}[]>`
         SELECT s.id FROM "AttendanceSession" s JOIN "Member" m ON m.id=${me.memberId}
         WHERE s.id=${sessionId} AND s."weekId"=${week.id}

@@ -113,7 +113,8 @@ export default function Register({
       staff.show(m.id) && m.name.toLowerCase().includes(query.toLowerCase().trim()) &&
       (!filter || checked.has(m.id) === (filter === 1)),
   );
-  const locked = p.locked.includes(weekId);
+  const isClosed=(id:number)=>p.locked.includes(id)||p.guildLocks.some(l=>l.weekId===id&&l.guildId===guild);
+  const locked = isClosed(weekId);
   const duplicate = rows.find(
     (s) =>
       s.day === day &&
@@ -287,7 +288,7 @@ export default function Register({
               {p.weeks.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.label}
-                  {p.locked.includes(w.id) ? " (마감)" : ""}
+                  {isClosed(w.id) ? " (마감)" : ""}
                 </option>
               ))}
             </select>
@@ -417,7 +418,7 @@ export default function Register({
           </p>
         )}
         {conflict && <p role="alert">출퇴근 주차가 다릅니다. 기존 기록을 확인하세요.</p>}
-        {locked && <p role="alert">분배가 완료된 주차입니다. 저장할 수 없습니다.</p>}
+        {locked && <p role="alert">선택한 군은 이 주차의 정산을 완료했습니다. 저장할 수 없습니다.</p>}
         {!plan && day > kst().slice(0, 10) && <p role="alert">미래 날짜는 일정 예약을 이용하세요.</p>}
         {!plan && (!Number.isInteger(plays) || plays < 1 || plays > 999) && (
           <p role="alert">참여 횟수는 1~999 사이 정수로 입력하세요.</p>

@@ -43,6 +43,7 @@ export type Props = Omit<ComponentProps<typeof AttendanceClient>, "openRegister"
   week: number;
   actor: number;
   locked: number[];
+  guildLocks:{weekId:number;guildId:number}[];
   categories: { id: number; name: string; weight: number }[];
   members: { id: number; role:string; name: string; guildId: number | null }[];
 };
@@ -129,6 +130,7 @@ export default function AttendanceHub(p: Props) {
   const staff=useStaff();
   const name = (id:number) => <RoleName id={id}>{p.members.find(m=>m.id===id)?.name ?? "이전 길드원"}</RoleName>;
   const names=(ids:number[])=>ids.filter(staff.show).map((id,i)=><span key={id}>{i>0?" · ":""}{name(id)}</span>);
+  const isClosed=(w:number,g:number)=>p.locked.includes(w)||p.guildLocks.some(l=>l.weekId===w&&l.guildId===g);
   const group = (id: number) => (p.guilds.find((g) => g.id === id)?.order ?? "?") + "군";
   const category = (id: number) => p.categories.find((c) => c.id === id)?.name ?? "기타";
   const scoped = rows.filter(
@@ -267,7 +269,7 @@ export default function AttendanceHub(p: Props) {
               <button type="button" aria-label="등록 안내 닫기" onClick={()=>setRecent(prev=>prev.filter(v=>v.id!==r.id))}>닫기</button>
             </div>
             <AttendanceTitle id={r.id} initial={r.title}
-              editable={!p.locked.includes(r.weekId) && (p.isAdmin || (p.isManager && titleGuildId===r.guildId))} />
+              editable={!isClosed(r.weekId,r.guildId) && (p.isAdmin || (p.isManager && titleGuildId===r.guildId))} />
           </section>
         ))}
         {tab===0&&p.isManager&&staff.toggle}
@@ -346,7 +348,13 @@ export default function AttendanceHub(p: Props) {
         )}
         {(tab === 0 || mine) && (
           <>
-            {!mine&&<ColorBar value={colors} editable={p.colors.editable} save={saveColors}/>}
+            {!mine && p.isManager && <section className="ac-card mb-3 flex flex-wrap items-center gap-2" aria-label="군별 마감 상태">
+              <label>정산 상태 <select value={week} onChange={e=>setWeek(Number(e.target.value))}>
+              {p.weeks.map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select></label>
+              {p.guilds.map(g=><span key={g.id} className="rounded-md border border-current px-2 py-1 text-sm" style={{color:hue(tones,g.order)}}>
+                {g.order}군 · {isClosed(week,g.id)?"마감":"입력 가능"}</span>)}
+              </section>}
+              {!mine&&<ColorBar value={colors} editable={p.colors.editable} save={saveColors}/>}
             {ready && missing.length > 0 && p.isManager && (
               <button className="ac-alert" onClick={() => pick(missing[0].day)}>
                 이달 미등록 {missing.length}건 · {missing[0].day.slice(5)} {missing[0].time} 첫 일정 보기
@@ -476,7 +484,7 @@ export default function AttendanceHub(p: Props) {
                   {p.isManager && !mine && (
                     <button
                       className="ac-end ac-primary"
-                      disabled={pending}
+                      disabled={pending || (!!guild && isClosed(week,guild))}
                       onClick={() => openRegister(guild, week)}
                     >
                       + 등록
@@ -558,7 +566,7 @@ export default function AttendanceHub(p: Props) {
                                     return (
                                       <button
                                         key={t}
-                                        disabled={pending || (!!pair.length && p.locked.includes(w))}
+                                        disabled={pending || (isClosed(w,g.id))}
                                         onClick={() => openRegister(g.id, w, current ?? null, t)}
                                       >
                                         {t} {current?.sessionId ? "수정" : day > today ? "예약" : "등록"}
@@ -588,16 +596,16 @@ export default function AttendanceHub(p: Props) {
                   selected.map((s) => (
                     <article key={s.id} className="sq-article" style={{borderLeftColor:hue(tones,orderOf(s.guildId))}}>
                       {s.sessionId && <AttendanceTitle id={s.sessionId} initial={s.title}
-                        editable={!s.history && !mine && !p.locked.includes(s.weekId) && (p.isAdmin || (p.isManager && titleGuildId===s.guildId))} />}
+                        editable={!s.history && !mine && !isClosed(s.weekId,s.guildId) && (p.isAdmin || (p.isManager && titleGuildId===s.guildId))} />}
                       <div className="ac-line">
-                        {s.history && s.sessionId && !mine && (p.isAdmin || (p.isManager && titleGuildId===s.guildId)) && <HistoryEdit admin={p.isAdmin} id={s.sessionId} locked={p.locked.includes(s.weekId)}/>}
+                        {s.history && s.sessionId && !mine && (p.isAdmin || (p.isManager && titleGuildId===s.guildId)) && <HistoryEdit admin={p.isAdmin} id={s.sessionId} locked={isClosed(s.weekId,s.guildId)}/>}
                         <strong>{s.clock ?? "시간 미지정"} · {s.kind ? s.kind : s.bonus ? "특별점수" : s.war ? "쟁 출석" : isShift(s) ? s.time : s.history && (s.categoryId===1||specialCategory(category(s.categoryId))) ? "특별점수" : s.history ? "과거 출석" : "기타 출석"}</strong>
                         <Squad order={orderOf(s.guildId)} tones={tones}/>
                         <b className={s.sessionId ? "st4" : late(s) ? "st2" : "st1"}>
                           {s.sessionId ? (mine ? "참여" : "등록 완료") : late(s) ? "미등록" : "예정"}
                         </b>
                       </div>
-                        {s.sessionId && !mine && !s.history && !p.locked.includes(s.weekId) &&
+                        {s.sessionId && !mine && !s.history && !isClosed(s.weekId,s.guildId) &&
                           (p.isAdmin || (p.isManager && titleGuildId===s.guildId)) &&
                           (timing?.id===s.id ? <div className="ac-line">
                             <label>시간 (한국)<input type="time" value={timing.clock} disabled={pending}
@@ -620,8 +628,8 @@ export default function AttendanceHub(p: Props) {
                       )}
                       {!mine && !s.history &&
                         p.isManager &&
-                        (p.locked.includes(s.weekId) ? (
-                          <p>마감된 주차</p>
+                        (isClosed(s.weekId,s.guildId) ? (
+                          <p>해당 군 정산 완료</p>
                         ) : (
                           <div className="ac-line">
                             <button

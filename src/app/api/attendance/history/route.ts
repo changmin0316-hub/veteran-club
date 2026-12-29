@@ -27,7 +27,7 @@ export async function POST(req:NextRequest){
       if(!viewer || viewer.role!==user.role || (viewer.role==="COMMANDER" && !viewer.guildId))
         return fail("출석 지정 권한이 없습니다.",403);
       const [r]=await tx.$queryRaw<{settled:boolean;hidden:boolean;guildId:number;categoryId:number;category:string;weekId:number;entered:string;revision:string|null;day:string|null}[]>`
-        SELECT w.settled,s."guildId",s."categoryId",s."weekId",c.name AS category,to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,h.revision::text,h.day,h."duplicateHidden" AS hidden
+        SELECT guild_closed(w.id,s."guildId") AS settled,s."guildId",s."categoryId",s."weekId",c.name AS category,to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,h.revision::text,h.day,h."duplicateHidden" AS hidden
         FROM "AttendanceHistoryLink" h JOIN "AttendanceSession" s ON s.id=h.id
         JOIN "AttendanceCategory" c ON c.id=s."categoryId" JOIN "Week" w ON w.id=s."weekId"
         WHERE h.id=${id} AND h.reason<>'' AND

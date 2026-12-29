@@ -25,7 +25,7 @@ async function handle(req:Request,write:boolean){
   if(!id)return fail("날짜·시간과 참석자, 제목(50자 이내)을 확인하세요.",400);
   return await prisma.$transaction(async tx=>{
     const [r]=await tx.$queryRaw<Row[]>`
-      SELECT s."guildId",s."weekId",s."categoryId",c.name AS category,w.settled,
+      SELECT s."guildId",s."weekId",s."categoryId",c.name AS category,guild_closed(w.id,s."guildId") AS settled,
         h.day,h.label,s.time AS stamp,h.revision::text,
         to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD') AS entered,
         coalesce(v.title,t.title,'') AS title,v.clock,v.kind,

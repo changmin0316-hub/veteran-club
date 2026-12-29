@@ -1,3 +1,4 @@
+import { closed } from "@/lib/guild-close";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -38,7 +39,7 @@ export async function POST(
   if (!wk) {
     return NextResponse.json({ message: "주차를 찾을 수 없습니다." }, { status: 404 });
   }
-  if (wk.settled) {
+  if (wk.settled || await closed(weekId,guildId)) {
     return NextResponse.json(
       { message: "분배 완료된 주차는 정산 입력이 불가합니다." },
       { status: 409 }

@@ -1,3 +1,4 @@
+import { closed } from "@/lib/guild-close";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -45,7 +46,7 @@ export async function PATCH(
   }
   const dated = await prisma.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceSlot" WHERE "sessionId"=${sessionId} UNION ALL SELECT id FROM "AttendanceHistoryLink" WHERE id=${sessionId}`;
   if (dated.length) return NextResponse.json({message:"날짜가 있는 출석은 달력에서 변경하세요."},{status:409});
-  if (session.week.settled) {
+  if (session.week.settled || await closed(session.weekId,session.guildId)) {
     return NextResponse.json(
       { message: "분배 완료된 주차는 출석 수정이 불가합니다." },
       { status: 409 }
@@ -139,7 +140,7 @@ export async function DELETE(
   }
   const dated = await prisma.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceSlot" WHERE "sessionId"=${sessionId} UNION ALL SELECT id FROM "AttendanceHistoryLink" WHERE id=${sessionId}`;
   if (dated.length) return NextResponse.json({message:"날짜가 있는 출석은 달력에서 변경하세요."},{status:409});
-  if (session.week.settled) {
+  if (session.week.settled || await closed(session.weekId,session.guildId)) {
     return NextResponse.json(
       { message: "분배 완료된 주차는 출석 수정이 불가합니다." },
       { status: 409 }

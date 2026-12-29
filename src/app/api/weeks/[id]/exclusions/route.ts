@@ -25,7 +25,7 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{id:string}>
     if (new Set(ids).size !== ids.length) throw new AuthError("제외와 예외 지급이 중복됩니다.",400);
     await prisma.$transaction(async tx=>{
       const [week] = await tx.$queryRaw<{settled:boolean}[]>`SELECT settled FROM "Week" WHERE id=${weekId} FOR UPDATE`;
-      if (!week || week.settled) throw new AuthError("마감된 주차는 변경할 수 없습니다.",409);
+      if (!week || week.settled || (await tx.$queryRaw<{locked:boolean}[]>`SELECT guild_closed(${weekId}::int,${guildId}::int) AS locked`)[0].locked) throw new AuthError("마감된 주차는 변경할 수 없습니다.",409);
       const [current] = await tx.$queryRaw<{revision:number;exceptions:number[]}[]>`
         SELECT revision,exceptions FROM "AttendancePolicy" WHERE "weekId"=${weekId} FOR UPDATE`;
       if ((current?.revision??0)!==revision) throw new AuthError("다른 관리자가 변경했습니다. 새로고침 후 확인하세요.",409);

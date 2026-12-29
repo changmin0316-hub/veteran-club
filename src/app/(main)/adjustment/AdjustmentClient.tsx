@@ -31,7 +31,7 @@ export default function AdjustmentClient({
 
   // 분배금 선지급 완료 표시 토글 (낙관적 업데이트 + 저장)
   async function togglePaid(memberId: number) {
-    if (!weekId) return;
+    if (!weekId || settled) return;
     const next = !paidSet.has(memberId);
     setPaidSet((prev) => {
       const s = new Set(prev);
@@ -40,11 +40,12 @@ export default function AdjustmentClient({
       return s;
     });
     try {
-      await fetch(`/api/weeks/${weekId}/paid`, {
+      const result=await fetch(`/api/weeks/${weekId}/paid`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ memberId, paid: next }),
       });
+      if(!result.ok)throw Error();
     } catch {
       // 실패 시 되돌리기
       setPaidSet((prev) => {
@@ -84,56 +85,26 @@ export default function AdjustmentClient({
 
   const settled = data?.week.settled ?? false;
 
-  // 현재 주차 다음 주차(주차 번호 오름차순 기준). weeks는 번호 내림차순 정렬 → 이전 인덱스가 다음 주차.
-  const nextWeek = (() => {
-    const idx = weeks.findIndex((w) => w.id === weekId);
-    return idx > 0 ? weeks[idx - 1] : null;
-  })();
+  const g = guilds.find(g=>g.id===guildId);
+  const week = weeks.find(w=>w.id===weekId);
+  const target = (week?.label??"")+" · "+(g?.order??"?")+"군";
+  const [confirmKey,setConfirmKey]=useState("");
+  const key=[weekId,guildId,settled].join("/");
+  useEffect(()=>setConfirmKey(""),[key]);
 
-  async function completeSettle() {
-    if (!weekId || !data) return;
-    const label = weeks.find((w) => w.id === weekId)?.label ?? "이 주차";
-    if (
-      !window.confirm(
-        `${label} 분배를 완료 처리할까요?\n완료 후에는 해당 주차의 출석·정산 입력이 불가합니다.`
-      )
-    )
-      return;
+  async function updateClose() {
+    if (!weekId || !guildId || !data || loading || busy || week?.settled || confirmKey!==key) return;
+    setConfirmKey("");
     setBusy(true);
     try {
       const res = await fetch(`/api/weeks/${weekId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ settled: true }),
-      });
-      if (!res.ok) throw new Error((await res.json()).message ?? "처리 실패");
-      if (nextWeek) {
-        setWeekId(nextWeek.id);
-        flash(`분배 완료 처리되었습니다. ${nextWeek.label}로 이동합니다.`);
-      } else {
-        await reload();
-        flash("분배 완료 처리되었습니다. (마지막 주차)");
-      }
-    } catch (e) {
-      flash(e instanceof Error ? e.message : "오류");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function cancelSettle() {
-    if (!weekId) return;
-    if (!window.confirm("분배 완료를 취소하고 다시 입력 가능하게 할까요?")) return;
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/weeks/${weekId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ settled: false }),
+        body: JSON.stringify({ guildId, settled: !settled }),
       });
       if (!res.ok) throw new Error((await res.json()).message ?? "처리 실패");
       await reload();
-      flash("분배 완료가 취소되었습니다.");
+      flash(target+(settled?" 마감 해제":" 분배 완료"));
     } catch (e) {
       flash(e instanceof Error ? e.message : "오류");
     } finally {
@@ -280,7 +251,7 @@ export default function AdjustmentClient({
                       <td className="px-2 py-2 text-center">
                         <input
                           type="checkbox"
-                          disabled={r.excluded} checked={paid}
+                          disabled={settled || r.excluded} checked={paid}
                           onChange={() => togglePaid(r.memberId)}
                           className="h-4 w-4 cursor-pointer accent-emerald-600"
                           title="분배금 지급 완료 표시"
@@ -320,34 +291,16 @@ export default function AdjustmentClient({
       {/* 분배 완료 처리 */}
       {weekId && (
         <div className="mt-5 flex flex-col items-center gap-2 border-t border-neutral-200 pt-5">
-          {settled ? (
-            <>
-              <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-700">
-                ✔ 분배 완료된 주차입니다 (출석·정산 입력 잠김)
-              </span>
-              <button
-                onClick={cancelSettle}
-                disabled={busy}
-                className="text-xs text-neutral-400 hover:text-red-500"
-              >
-                분배 완료 취소
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={completeSettle}
-                disabled={busy || loading}
-                className="rounded-lg bg-emerald-600 px-8 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-              >
-                분배 완료
-              </button>
-              <p className="text-xs text-neutral-400">
-                완료 시 이 주차의 출석·정산 입력이 잠기고
-                {nextWeek ? ` ${nextWeek.label}로 자동 이동합니다.` : " (다음 주차 없음)"}
-              </p>
-            </>
-          )}
+          {week?.settled ? <p>기존 전체 마감 주차 · 조회 전용</p> : g && data && <>
+            <p className="font-semibold">{target} · {settled?"분배 완료 (출석·정산 잠김)":"정산 진행 중"}</p>
+            {confirmKey===key ? <div role="group" aria-label="군별 정산 확인" className="text-center">
+              <p>{target}의 {settled?"출석·정산 잠금을 해제할까요?":"분배를 완료하고 출석·정산을 잠글까요?"}</p>
+              <p className="my-2 text-sm">다른 군의 입력 상태는 그대로 유지됩니다.</p>
+              <button disabled={busy||loading} onClick={updateClose} className="rounded-lg bg-emerald-700 px-4 py-3 text-white">{target} {settled?"해제":"완료"} 확정</button>
+              <button onClick={()=>setConfirmKey("")} className="px-4 py-3">돌아가기</button>
+            </div> : <button disabled={busy||loading} onClick={()=>setConfirmKey(key)}
+              className="rounded-lg bg-emerald-700 px-5 py-3 font-semibold text-white">{g.order}군 분배 완료{settled?" 취소":""}</button>}
+          </>}
         </div>
       )}
     </section>

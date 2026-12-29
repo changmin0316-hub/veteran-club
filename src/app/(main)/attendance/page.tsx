@@ -24,7 +24,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
   const historyPage=params.view==="history" && canReview;
   const [{rules,...colors}]=await prisma.$queryRaw<{tones:number[];version:number;rules:import("@/lib/staff-required").Rules}[]>`SELECT tones,version,(SELECT to_jsonb(r)-'id' FROM "StaffRequired" r WHERE id=1) AS rules FROM "AttendanceColors" WHERE id=1`;
   const historyRows=canReview ? prisma.$queryRaw<HistoricRow[]>`
-      SELECT s.id,w.settled,v.kind,v.clock,coalesce(v.title,t.title,'') AS title,g."order" AS squad, w.name AS week, c.name AS category,s.time AS stamp,
+      SELECT s.id,guild_closed(w.id,s."guildId") AS settled,v.kind,v.clock,coalesce(v.title,t.title,'') AS title,g."order" AS squad, w.name AS week, c.name AS category,s.time AS stamp,
         h."duplicateHidden" AS hidden,h.revision::text AS revision,s."categoryId"=1 AS daily,
         to_char(s."createdAt"+interval '9 hours','YYYY-MM-DD HH24:MI') AS entered,
         coalesce(cardinality(v.ids),(SELECT count(*)::int FROM "AttendanceSessionMember" p WHERE p."sessionId"=s.id)) AS people,
@@ -72,7 +72,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
       canReview={canReview}
       unlinked={unlinked.map(r=>({...r,hint:historyHint(r.stamp,r.entered)}))}
       start={params.view==="new" && isManager} squad={Number(params.squad)||0} week={Number(params.week)||0}
-      actor={me.memberId} categories={categories} members={members} locked={weeks.filter(w=>w.settled).map(w=>w.id)}
+      guildLocks={await prisma.$queryRaw<{weekId:number;guildId:number}[]>`SELECT "weekId","guildId" FROM "GuildClose"`} actor={me.memberId} categories={categories} members={members} locked={weeks.filter(w=>w.settled).map(w=>w.id)}
       initial={data}
       initialSessions={records?.weekId === weeks[0]?.id ? records : null}
       weeks={weekOpts}

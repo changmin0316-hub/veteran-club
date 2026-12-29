@@ -1,3 +1,4 @@
+import { closed } from "@/lib/guild-close";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: "주차를 지정하세요." }, { status: 400 });
   }
   const week = await prisma.week.findUnique({ where: { id: parsed.data.weekId } });
-  if (week?.settled) {
+  if (week?.settled || await closed(parsed.data.weekId,null)) {
     return NextResponse.json(
       { message: "분배 완료된 주차는 출석 입력이 불가합니다." },
       { status: 409 }

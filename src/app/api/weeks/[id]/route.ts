@@ -1,3 +1,4 @@
+import { changeClose, closed } from "@/lib/guild-close";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -16,6 +17,7 @@ const updateSchema = z.object({
   name: z.string().trim().max(50).optional(),
   excludeRatio: z.number().int().min(0).max(100).optional(),
   diamond: z.number().int().min(0).optional(),
+  guildId:z.number().int().positive().max(2147483647).optional(),
   settled: z.boolean().optional(),
 });
 
@@ -43,36 +45,21 @@ export async function PATCH(
     return NextResponse.json({ message: "최고관리자만 정산을 변경할 수 있습니다." }, { status: 403 });
   }
   const weekId = Number(id);
-  const current = await prisma.week.findUnique({ where: { id: weekId } });
-  if (!current) {
-    return NextResponse.json({ message: "주차를 찾을 수 없습니다." }, { status: 404 });
+  if (!Number.isSafeInteger(weekId)||weekId<1) return NextResponse.json({message:"주차를 확인하세요."},{status:400});
+  const {guildId,settled,...data}=parsed.data;
+  if(settled!==undefined){
+    if(!guildId || Object.keys(data).length)
+      return NextResponse.json({message:"한 군만 선택해서 완료 또는 취소하세요."},{status:400});
+    try {return NextResponse.json(await changeClose(weekId,guildId,settled,me));}
+    catch(e){return handleAuth(e)}
   }
-
-  const data = parsed.data;
-  // 분배 완료(잠금)된 주차는 완료 해제 외의 값 수정 불가
-  const editsContent =
-    data.name !== undefined ||
-    data.excludeRatio !== undefined ||
-    data.diamond !== undefined;
-  const unlocking = data.settled === false;
-  if (current.settled && editsContent && !unlocking) {
-    return NextResponse.json(
-      { message: "분배 완료된 주차입니다. 수정하려면 먼저 완료를 취소하세요." },
-      { status: 409 }
-    );
-  }
-
+  if(await closed(weekId,null)) return NextResponse.json({message:"마감된 군이 있어 주차 공통 정보를 수정할 수 없습니다."},{status:409});
   const week = await prisma.week.update({
     where: { id: weekId },
     data,
   });
   const wname = week.name ?? `${week.number}주차`;
-  const act =
-    data.settled === true
-      ? "분배 완료"
-      : data.settled === false
-        ? "분배 완료 취소"
-        : data.diamond !== undefined
+  const act = data.diamond !== undefined
           ? "정산금 입력"
           : data.excludeRatio !== undefined
             ? "힐비 비율 변경"

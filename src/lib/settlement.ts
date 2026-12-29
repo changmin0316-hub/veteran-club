@@ -47,12 +47,13 @@ export async function readSettlement(weekId: number|null, guildId: number|null) 
       ORDER BY number DESC LIMIT 1
     )
     SELECT w.gid AS "guildId", jsonb_build_object(
-      'week', to_jsonb(w) - 'gid',
+      'week', (to_jsonb(w) - 'gid') || jsonb_build_object('settled',guild_closed(w.id,w.gid)),
       'categories', ARRAY(SELECT to_jsonb(c) FROM "AttendanceCategory" c ORDER BY c."sortOrder"),
       'members', ARRAY(SELECT jsonb_build_object('id',m.id,'name',m.name,'guildId',m."guildId",
          'attack',m.attack,'defense',m.defense,'accuracy',m.accuracy)
         FROM "Member" m WHERE w.gid IS NULL OR m."guildId"=w.gid ORDER BY m."guildId", m.name),
-      'policy', (SELECT to_jsonb(p) FROM "AttendancePolicy" p WHERE p."weekId"=w.id),
+      'policy', CASE WHEN gc."weekId" IS NOT NULL THEN gc.policy
+          ELSE (SELECT to_jsonb(p) FROM "AttendancePolicy" p WHERE p."weekId"=w.id) END,
       'records', ARRAY(SELECT to_jsonb(r) FROM "AttendanceRecord" r WHERE r."weekId"=w.id),
       'credits', ARRAY(SELECT to_jsonb(b) FROM (${bonusCredits(Prisma.sql`w.id`)}) b),
       'exclusions', ARRAY(SELECT to_jsonb(e) FROM "SettlementExclusion" e WHERE e."weekId"=w.id),
@@ -60,7 +61,7 @@ export async function readSettlement(weekId: number|null, guildId: number|null) 
       'paidMarks', ARRAY(SELECT to_jsonb(p) FROM "SettlementPaid" p WHERE p."weekId"=w.id),
       'guildExclude', (SELECT to_jsonb(g) FROM "WeekGuildExclude" g
         WHERE g."weekId"=w.id AND g."guildId"=w.gid)
-    ) AS inputs FROM chosen w`;
+    ) AS inputs FROM chosen w LEFT JOIN "GuildClose" gc ON gc."weekId"=w.id AND gc."guildId"=w.gid`;
   const [[first]] = await readBatch(table);
   if (!first) return null;
   const data = calculateSettlement(first.inputs);
