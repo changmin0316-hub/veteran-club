@@ -29,7 +29,31 @@ const ScrollGrid = forwardRef<HTMLDivElement, { className: string; children: Rea
       const pinned = Array.from(el.querySelectorAll("thead tr:first-child th"))
         .filter(cell => getComputedStyle(cell).left !== "auto")
         .reduce((width, cell) => width + cell.getBoundingClientRect().width, 0);
-      el.scrollBy({ left: direction * Math.max(64, el.clientWidth - pinned - 24),
+      let distance = direction * Math.max(64, el.clientWidth - pinned - 24);
+      if (el.classList.contains("vc-hall-grid")) {
+        // Build the same page boundaries in both directions, including after a swipe.
+        const start = el.getBoundingClientRect().left + el.clientLeft + pinned;
+        const available = el.clientWidth - pinned;
+        const limit = el.scrollWidth - el.clientWidth;
+        const stops = [0];
+        let page = 0;
+        for (const cell of el.querySelectorAll("thead tr:first-child th")) {
+          if (getComputedStyle(cell).left !== "auto") continue;
+          const rect = cell.getBoundingClientRect();
+          if (rect.right - start + el.scrollLeft <= page + available) continue;
+          const next = Math.floor(rect.left - start + el.scrollLeft);
+          if (next > page + 1 && next < limit - 1) {
+            stops.push(next);
+            page = next;
+          }
+        }
+        stops.push(limit);
+        const target = direction > 0
+          ? stops.find(x => x > el.scrollLeft + 1) ?? limit
+          : stops.reverse().find(x => x < el.scrollLeft - 1) ?? 0;
+        distance = target - el.scrollLeft;
+      }
+      el.scrollBy({ left: distance,
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     }
     return <>
