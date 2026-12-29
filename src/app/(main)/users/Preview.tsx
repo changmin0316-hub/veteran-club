@@ -58,7 +58,7 @@ export default function Preview({member:m,children}:{member:Pick<MemberRow,"id"|
   return <>
     <Link href={"/users/"+m.id} prefetch={false} className={styles.trigger} ref={trigger} data-preview-id={m.id} aria-expanded={open}
       aria-label={m.name+" 장비·스킬 미리보기 및 개인 정보 수정"}
-      onPointerEnter={e=>{if(e.pointerType==="mouse" && !window.matchMedia("(max-width: 767px)").matches){cancel();timer.current=window.setTimeout(()=>{prime();timer.current=window.setTimeout(show,22)},18)}}}
+      onPointerEnter={e=>{if(e.pointerType==="mouse" && !window.matchMedia("(max-width: 767px)").matches){cancel();timer.current=window.setTimeout(()=>{prime();timer.current=window.setTimeout(show,28)},12)}}}
       onPointerLeave={leave}
       onFocus={e=>{if(e.currentTarget.matches(":focus-visible") && !tapPreview())show()}}
       // Keep the mobile keyboard spacer until click, so blur cannot move the link under the pointer.

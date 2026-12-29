@@ -53,7 +53,7 @@ export function prepareVisible(root:HTMLElement){
     if(remaining && !stopped)timer=window.setTimeout(prepare,800);
   }
   async function prepare(){
-    if(document.hidden || active.size || stopped || !remaining)return;
+    if(root.querySelectorAll('[data-preview-id]').length<=1 || document.hidden || active.size || stopped || !remaining)return;
     for(const el of visible){
       const id=Number(el.dataset.previewId);
       if(!el.isConnected || recent.has(id))continue;
@@ -78,17 +78,17 @@ export function prepareVisible(root:HTMLElement){
 }
 
 let lastIntent=0;
-// Only warm a single visible result after typing stops. Always revalidate on open.
+// Give explicit search priority over unrelated idle work. Keep authorization on open.
 export function prepareMatch(root:HTMLElement,id:number){
   if((navigator as Navigator & {connection?:{saveData:boolean}}).connection?.saveData)return;
   const timer=window.setTimeout(()=>{
-    if(document.hidden||active.size||recent.has(id)||Date.now()-lastIntent<1200)return;
+    if(document.hidden || active.size>=2 || active.has(id) || recent.has(id) || Date.now()-lastIntent<1200)return;
     const el=root.querySelector('[data-preview-id="'+id+'"]');
     if(!el)return;
     const r=el.getBoundingClientRect();
     if(!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))return;
     lastIntent=Date.now();
     void loadPhotos(id).catch(()=>{});
-  },150);
+  },45);
   return ()=>clearTimeout(timer);
 }
