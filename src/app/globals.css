@@ -537,6 +537,11 @@ body:has(.vc-overlay) { overflow: hidden; }
   .vc-member-edit thead { position: sticky; top: 0; z-index: 3; background: var(--vc-panel-2); }
   /* Grid cells can stack above the sticky heading even with static positioning. */
   .vc-member-edit tbody { isolation: isolate; }
+  /* Compact rows share one highlight; fixed-column fills are only needed in table layout. */
+  .vc-members-grid .vc-member-edit tbody tr[data-expanded] > td {
+    background-color: transparent;
+    box-shadow: none;
+  }
   .vc-member-edit tr {
     display: grid; grid-template-columns: repeat(12,minmax(0,1fr));
     align-items: center; border-bottom: 1px solid var(--vc-border);
