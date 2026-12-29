@@ -37,12 +37,12 @@ export default async function HallPage() {
     name: m.name,
     guildId: m.guildId,
     guildOrder: guilds.find(g=>g.id===m.guildId)?.order ?? null,
-    total: m.attack + m.defense + m.accuracy,
+    total: isManager ? m.attack + m.defense + m.accuracy : null,
     skill1: m.skill1,
     skill2: m.skill2,
     pvpKills: m.pvpKills,
     bossKills: parseBossKills(m.bossKills),
-    attendanceRate: totalWeeks > 0 ? (attended.get(m.id)?.size ?? 0) / totalWeeks : 0,
+    attendanceRate: isManager && totalWeeks > 0 ? (attended.get(m.id)?.size ?? 0) / totalWeeks : null,
   }));
 
   const bossCols: BossCol[] = bosses.map((b) => ({ id: b.id, name: b.name }));
@@ -53,6 +53,6 @@ export default async function HallPage() {
   }));
 
   return (
-    <HallClient rows={rows} bosses={bossCols} guilds={guildCols} isManager={isManager} />
+    <HallClient key={isManager ? "manager" : "member"} rows={rows} bosses={bossCols} guilds={guildCols} isManager={isManager} />
   );
 }

@@ -8,12 +8,12 @@ export interface HallRow {
   name: string;
   guildId: number | null;
   guildOrder: number | null;
-  total: number;
+  total: number | null;
   skill1: boolean;
   skill2: boolean;
   pvpKills: number;
   bossKills: Record<string, boolean>;
-  attendanceRate: number;
+  attendanceRate: number | null;
 }
 export interface BossCol {
   id: number;
@@ -25,7 +25,7 @@ export interface GuildCol {
   name: string;
 }
 
-type SortKey = "name" | "clear" | "pvp" | "total";
+type SortKey = "name" | "clear" | "pvp" | "total" | "attendanceRate";
 
 // 쟁탈전 업적 달성 기준(킬)
 const PVP_GOAL = 500;
@@ -167,7 +167,7 @@ export default function HallClient({
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
   const attRank = useMemo(
-    () => [...data].sort((a, b) => b.attendanceRate - a.attendanceRate).slice(0, 5),
+    () => data.filter(r => r.attendanceRate !== null).sort((a, b) => (b.attendanceRate ?? 0) - (a.attendanceRate ?? 0)).slice(0, 5),
     [data]
   );
 
@@ -177,8 +177,8 @@ export default function HallClient({
   const [search, setSearch] = useState("");
   // 기본 정렬: 투력(3대 총합) 내림차순
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({
-    key: "total",
-    dir: -1,
+    key: isManager ? "total" : "name",
+    dir: isManager ? -1 : 1,
   });
 
   const matrix = useMemo(() => {
@@ -193,8 +193,8 @@ export default function HallClient({
         : sort.key === "pvp"
           ? r.pvpKills
           : sort.key === "total"
-            ? r.total
-            : clearOf.get(r.id) ?? 0;
+            ? r.total ?? 0
+            : sort.key === "attendanceRate" ? r.attendanceRate ?? 0 : clearOf.get(r.id) ?? 0;
     list.sort((a, b) => {
       const va = val(a);
       const vb = val(b);
@@ -207,7 +207,7 @@ export default function HallClient({
 
   const guildName = (order: number | null) => (order != null ? `${order}군` : "-");
   const toggleSort = (key: SortKey) =>
-    setSort((s) => (s.key === key ? { key, dir: (s.dir * -1) as 1 | -1 } : { key, dir: 1 }));
+    setSort((s) => (s.key === key ? { key, dir: (s.dir * -1) as 1 | -1 } : { key, dir: key === "total" || key === "attendanceRate" ? -1 : 1 }));
   const arrow = (key: SortKey) => (sort.key === key ? (sort.dir === 1 ? "▲" : "▼") : "↕");
 
   return (
@@ -342,6 +342,11 @@ export default function HallClient({
         <span className="vc-num text-xs text-neutral-400">{matrix.length}명</span>
       </div>
 
+      {isManager && (
+        <p className="mb-2 text-xs text-neutral-400">
+          3대 투력은 공격력·방어력·명중의 합계입니다. 출석률은 전체 주차 중 출석한 주차의 비율입니다.
+        </p>
+      )}
       <ScrollGrid className="vc-grid-scroll vc-name-grid vc-hall-grid">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
@@ -350,6 +355,14 @@ export default function HallClient({
                 캐릭명 <Ar>{arrow("name")}</Ar>
               </Th>
               <th className="px-3 py-2.5 text-left font-semibold">소속</th>
+              {isManager && (["total", "attendanceRate"] as const).map(key => (
+                <th key={key} scope="col" className="whitespace-nowrap px-2 text-right"
+                  aria-sort={sort.key !== key ? "none" : sort.dir === 1 ? "ascending" : "descending"}>
+                  <button type="button" className="min-h-11 font-semibold" onClick={() => toggleSort(key)}>
+                    {key === "total" ? "3대 투력" : "출석률"}<Ar>{arrow(key)}</Ar>
+                  </button>
+                </th>
+              ))}
               {bosses.map((b) => (
                 <th
                   key={b.id}
@@ -377,6 +390,10 @@ export default function HallClient({
                 <tr key={r.id} className="border-b border-neutral-50">
                   <td className="px-3 py-2 font-semibold">{r.name}</td>
                   <td className="px-3 py-2 text-neutral-400">{guildName(r.guildOrder)}</td>
+                  {isManager && <>
+                    <td className="vc-num whitespace-nowrap px-2 py-2 text-right">{r.total?.toLocaleString("ko-KR") ?? "—"}</td>
+                    <td className="vc-num whitespace-nowrap px-2 py-2 text-right">{r.attendanceRate == null ? "—" : (r.attendanceRate * 100).toFixed(2) + "%"}</td>
+                  </>}
                   {bosses.map((b) => (
                     <td key={b.id} className="px-2 py-2 text-center">
                       <Chk
@@ -428,7 +445,7 @@ export default function HallClient({
             {matrix.length === 0 && (
               <tr>
                 <td
-                  colSpan={4 + bosses.length}
+                  colSpan={6 + bosses.length + (isManager ? 2 : 0)}
                   className="py-8 text-center text-neutral-400"
                 >
                   해당하는 길드원이 없습니다.
@@ -446,21 +463,22 @@ export default function HallClient({
           <Chk on={false} /> 미클리어
         </span>
         <span className="text-xs text-neutral-400">
-          기본 투력순 · 열 머리글(캐릭명·클리어·쟁탈전) 클릭 시 정렬
+          {isManager ? "기본 3대 투력순" : "기본 캐릭명순"} · 화살표가 있는 열 제목을 누르면 정렬됩니다.
         </span>
       </div>
 
-      {/* 랭킹 (투력 랭킹은 비공개) */}
+      {isManager && attRank.length > 0 && (
       <div className="grid gap-4">
         <RankCard
           accent="#36d39a"
           title="출석률 랭킹"
           rows={attRank.map((r) => ({
             name: r.name,
-            value: `${(r.attendanceRate * 100).toFixed(2)}%`,
+            value: `${((r.attendanceRate ?? 0) * 100).toFixed(2)}%`,
           }))}
         />
       </div>
+      )}
     </section>
   );
 }
