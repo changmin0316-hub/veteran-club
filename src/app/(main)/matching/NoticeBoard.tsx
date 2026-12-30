@@ -2,30 +2,17 @@
 import { useState,useEffect } from "react";
 import {useRouter} from "next/navigation";
 type Notice={two:string[],url:string}
-export default function NoticeBoard({rows,notices,admin,checked,error,lastCheck}:{rows:string,notices:Notice[],admin:boolean,checked:string,lastCheck:number,error:boolean}){
+export default function NoticeBoard({rows,notices,admin,checked,error}:{rows:string,notices:Notice[],admin:boolean,checked:string,error:boolean}){
  const router=useRouter()
  const [choice,pick]=useState("")
  const [busy,setBusy]=useState(false)
  const [msg,say]=useState("")
  const [today,date]=useState(()=>new Date(Date.now()+32400000).toISOString().slice(0,10))
  useEffect(()=>{
-   let active=true, checking=false
-   async function check(){
-     if(document.hidden || checking) return
-     date(new Date(Date.now()+32400000).toISOString().slice(0,10))
-     if(Date.now()-lastCheck < (error?900000:3600000))return
-     checking=true
-     try{
-       await fetch("/api/matching/sync?mode=due",{method:"POST"})
-       if(active)router.refresh()
-     }catch{if(active)say("자동 확인 실패 · 기존 공지 유지")}
-     finally{checking=false}
-   }
-   void check()
-   const timer=setInterval(check,300000)
-   document.addEventListener("visibilitychange",check)
-   return ()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",check)}
- },[router,lastCheck,error])
+   const rollover=()=>date(new Date(Date.now()+32400000).toISOString().slice(0,10))
+   const timer=setInterval(rollover,60000)
+   return ()=>clearInterval(timer)
+ },[])
  const current=notices.find(n=>n.two[0]<=today&&today<n.two[1])
  const active=notices.find(n=>n.two[0]===choice)??current??notices.find(n=>n.two[0]<=today)??notices[0]
  const index=notices.indexOf(active)

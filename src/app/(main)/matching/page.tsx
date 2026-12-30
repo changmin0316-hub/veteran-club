@@ -29,7 +29,7 @@ export default async function MatchingPage() {
             보드 안에서 위아래로 스크롤하세요.
             {isManager && <a className="py-3 underline" href="#match-list">서버별 길드 보기 ↓</a>}
           </p>
-          <NoticeBoard rows={JSON.stringify(rows)} notices={notices.length?notices.map(n=>n.data):initial} lastCheck={state.checked?.getTime()??0} admin={me.role==="ADMIN"} checked={state.checked?.toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})??""} error={state.error}/>
+          <NoticeBoard rows={JSON.stringify(rows)} notices={notices.length?notices.map(n=>n.data):initial} admin={me.role==="ADMIN"} checked={state.checked?.toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})??""} error={state.error}/>
         </div>
       </div>
 
