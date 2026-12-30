@@ -1,0 +1,48 @@
+.panel {
+  container-type:inline-size;
+  display:grid;
+  gap:10px;
+  padding:clamp(10px, 2vw, 18px);
+  background:var(--vc-panel);
+  border-bottom:1px solid var(--vc-border);
+  color:#eef2f8;
+  font-size:14px;
+  word-break:keep-all;
+}
+.line,.meta,.actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.line {justify-content:space-between}
+.line h2 {font-size:17px;font-weight:750}
+.badge {border-radius:20px;padding:4px 10px;font-weight:650;font-size:13px;color:#ffdc87;background:#342910}
+.badge[data-state=ok] {color:#77ebc1;background:#11362f}
+.badge[data-state=error] {color:#ffacb5;background:#481f2b}
+.badge::before {content:"";display:inline-block;width:7px;height:7px;margin:0 6px 2px 0;border-radius:50%;background:currentColor}
+.meta {color:#b5bfce;gap:2px 20px;font-size:13px}
+.meta b {color:#edf0f5;font-weight:600;margin-left:3px}
+.weeks {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.panel button,.actions a,.actions select {
+  min-height:44px;border:1px solid #404958;border-radius:9px;background:#1b212b;
+  font-size:14px;color:#edf0f5;font-weight:600;line-height:1.5;
+}
+.weeks button {padding:6px 2px}
+.weeks span {display:block;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.weeks button[data-current=true],.hint {color:#ffcf72}
+.weeks button[aria-pressed=true] {background:#352b19;border-color:var(--vc-gold);color:#ffda8b}
+.weeks button[aria-pressed=true]::before {content:"✓ ";}
+.panel button:disabled {opacity:1;color:#abb5c5;background:#161b22;border-color:#303847;cursor:default}
+.actions {gap:8px}
+.actions select {min-width:0;flex:1 1 240px;padding-left:10px;max-width:100%}
+.actions a,.actions button {display:grid;place-items:center;padding:6px 14px;white-space:nowrap}
+.actions button {color:#ffda8b;border-color:#876633}
+.panel :is(button:enabled,a,select):hover {border-color:#f3b63c}
+.panel :focus-visible {outline:2px solid #ffe4aa;outline-offset:2px}
+@container (max-width:520px) {
+  .actions select {flex-basis:100%}
+  .actions a,.actions button {flex:1}
+  .weeks {gap:5px}
+  .weeks span {font-size:clamp(12px,3.7cqw,13px)}
+  .line h2 {font-size:16px}
+}
+@container (max-width:305px) {
+  .weeks span {font-size:12px;letter-spacing:-.4px}
+  .badge {padding:4px 6px;font-size:12px}
+}
