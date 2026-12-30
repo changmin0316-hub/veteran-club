@@ -1,3 +1,6 @@
+import initial from "@/lib/abyss-initial.json";
+import NoticeBoard from "./NoticeBoard";
+import { prisma } from "@/lib/db";
 import { readRows } from "@/lib/menu-read";
 import { requireUserPage } from "@/lib/page-guard";
 import MatchingClient, { type MatchGuildRow } from "./MatchingClient";
@@ -12,6 +15,8 @@ export default async function MatchingPage() {
     SELECT id, server, faction, name, side, grade FROM "MatchGuild"
     ORDER BY server, grade DESC, name`;
 
+  const notices=await prisma.$queryRaw<{data:{two:string[],url:string}}[]>`SELECT data FROM "AbyssNotice" ORDER BY day DESC LIMIT 52`;
+  const [state]=await prisma.$queryRaw<{checked:Date|null,error:boolean}[]>`SELECT checked,error FROM "AbyssState" WHERE id=1`;
   return (
     <section className="grid grid-cols-1 gap-5">
       {/* 주단위 매칭 보드 (분석) */}
@@ -24,13 +29,7 @@ export default async function MatchingPage() {
             보드 안에서 위아래로 스크롤하세요.
             {isManager && <a className="py-3 underline" href="#match-list">서버별 길드 보기 ↓</a>}
           </p>
-          <iframe
-            id="matchBoard"
-            data-guilds={JSON.stringify(rows)}
-            src="/matching-board.html"
-            title="어비스 2~5층 매칭 보드"
-            className="block h-[72svh] w-full border-0 md:h-[80vh]"
-          />
+          <NoticeBoard rows={JSON.stringify(rows)} notices={notices.length?notices.map(n=>n.data):initial} lastCheck={state.checked?.getTime()??0} admin={me.role==="ADMIN"} checked={state.checked?.toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})??""} error={state.error}/>
         </div>
       </div>
 
