@@ -34,11 +34,12 @@ export interface SettlementResult {
   totalScore: number; // 포함 인원 점수 합
 }
 
-export async function readSettlement(weekId: number|null, guildId: number|null) {
-  const table = select<{
+export async function readSettlement(weekId: number|null, guildId: number|null, tx?: Prisma.TransactionClient) {
+  type RecordInput = {
     guildId: number | null;
     inputs: Parameters<typeof calculateSettlement>[0];
-  }>`
+  };
+  const table = select<RecordInput>`
     WITH chosen AS (
       SELECT w.*, CASE WHEN ${weekId === null}
         THEN (SELECT id FROM "Guild" ORDER BY "order" LIMIT 1)
@@ -62,7 +63,7 @@ export async function readSettlement(weekId: number|null, guildId: number|null) 
       'guildExclude', (SELECT to_jsonb(g) FROM "WeekGuildExclude" g
         WHERE g."weekId"=w.id AND g."guildId"=w.gid)
     ) AS inputs FROM chosen w LEFT JOIN "GuildClose" gc ON gc."weekId"=w.id AND gc."guildId"=w.gid`;
-  const [[first]] = await readBatch(table);
+  const [first] = tx ? await tx.$queryRaw<RecordInput[]>(table) : (await readBatch(table))[0];
   if (!first) return null;
   const data = calculateSettlement(first.inputs);
   return { guildId: first.guildId, data };
