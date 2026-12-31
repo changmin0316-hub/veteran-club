@@ -1,4 +1,5 @@
 "use client";
+import CompactRow from "../CompactRow";
 import ScrollGrid from "../ScrollGrid";
 
 import { useEffect, useMemo, useState } from "react";
@@ -563,7 +564,7 @@ export default function AwardsClient({
                     {perGuild.map((x) => (
                       <span
                         key={x.order}
-                        className="rounded bg-neutral-200/60 px-1.5 py-0.5 text-[11px] font-medium text-neutral-600"
+                        className="rounded bg-neutral-200/60 px-1.5 py-0.5 text-[12px] font-medium text-neutral-600"
                       >
                         {x.order}군 {x.count}
                       </span>
@@ -572,7 +573,7 @@ export default function AwardsClient({
                       낙찰 {g.items.length}건
                     </span>
                   </div>
-                  <ScrollGrid className="vc-grid-scroll vc-name-grid">
+                  <ScrollGrid className="vc-grid-scroll mobile-records vc-name-grid">
                   <table className="w-full min-w-[680px] table-fixed text-sm [overflow-wrap:anywhere]">
                     <colgroup>
                       <col /><col className="w-[16%]" /><col className="w-[18%]" />
@@ -589,26 +590,26 @@ export default function AwardsClient({
                     </thead>
                     <tbody>
                       {g.items.map((a) => (
-                        <tr
+                        <CompactRow columns={5} name={a.itemName} meta={a.day} label="낙찰자" value={a.winnerName}
                           key={a.eventItemId}
                           className="border-t border-neutral-50 hover:bg-neutral-50"
                         >
-                          <td className="px-3 py-1.5 font-medium">{a.itemName}</td>
-                          <td className="px-3 py-1.5">
+                          <td data-label="아이템" className="px-3 py-1.5 font-medium">{a.itemName}</td>
+                          <td data-label="카테고리" className="px-3 py-1.5">
                             <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
                               {a.category}
                             </span>
                           </td>
-                          <td className="px-3 py-1.5 font-medium text-amber-700">
+                          <td data-label="낙찰자" className="px-3 py-1.5 font-medium text-amber-700">
                             {a.winnerName}
                           </td>
-                          <td className="px-3 py-1.5 text-neutral-500">
+                          <td data-label="소속" className="px-3 py-1.5 text-neutral-500">
                             {guildName(a.winnerGuildId)}
                           </td>
-                          <td className="vc-num px-3 py-1.5 text-right text-xs text-neutral-400">
+                          <td data-label="일시" className="vc-num px-3 py-1.5 text-right text-xs text-neutral-400">
                             {a.day}
                           </td>
-                        </tr>
+                        </CompactRow>
                       ))}
                     </tbody>
                   </table>
@@ -680,7 +681,7 @@ export default function AwardsClient({
               </button>
             </div>
             {dErr && <p className="mt-2 text-xs text-red-500">{dErr}</p>}
-            <p className="mt-2 text-[11px] text-neutral-400">
+            <p className="mt-2 text-[12px] text-neutral-400">
               같은 아이템은 아이템명을 동일하게 입력하면 자동으로 묶여서 집계됩니다.
             </p>
           </div>
@@ -705,7 +706,7 @@ export default function AwardsClient({
                   className="rounded-lg border border-sky-200 bg-white p-4"
                 >
                   <div className="mb-2 flex items-center gap-2">
-                    <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-bold text-sky-600 ring-1 ring-sky-500/40">
+                    <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[12px] font-bold text-sky-600 ring-1 ring-sky-500/40">
                       기부
                     </span>
                     <span
@@ -725,7 +726,7 @@ export default function AwardsClient({
                       >
                         {r.occasion && (
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ${occasionClass(r.occasion)}`}
+                            className={`rounded px-1.5 py-0.5 text-[12px] font-medium ring-1 ${occasionClass(r.occasion)}`}
                           >
                             {r.occasion}
                           </span>
@@ -807,7 +808,7 @@ export default function AwardsClient({
               </button>
             </div>
             {pErr && <p className="mt-2 text-xs text-red-500">{pErr}</p>}
-            <p className="mt-2 text-[11px] text-neutral-400">
+            <p className="mt-2 text-[12px] text-neutral-400">
               기부받은 아이템을 길드원에게 지급(분배)한 내역입니다. 같은 아이템명은 자동으로 묶여서 집계됩니다.
             </p>
           </div>
@@ -832,7 +833,7 @@ export default function AwardsClient({
                   className="rounded-lg border border-emerald-200 bg-white p-4"
                 >
                   <div className="mb-2 flex items-center gap-2">
-                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-600 ring-1 ring-emerald-500/40">
+                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[12px] font-bold text-emerald-600 ring-1 ring-emerald-500/40">
                       지급
                     </span>
                     <span
@@ -852,7 +853,7 @@ export default function AwardsClient({
                       >
                         {r.occasion && (
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ${occasionClass(r.occasion)}`}
+                            className={`rounded px-1.5 py-0.5 text-[12px] font-medium ring-1 ${occasionClass(r.occasion)}`}
                           >
                             {r.occasion}
                           </span>
@@ -882,7 +883,7 @@ export default function AwardsClient({
               <div className="border-b border-neutral-100 px-4 py-2.5 text-sm font-semibold text-neutral-700">
                 전체 통계 (길드원별)
               </div>
-              <ScrollGrid className="vc-grid-scroll vc-gift-grid">
+              <ScrollGrid className="vc-grid-scroll mobile-records vc-gift-grid">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
@@ -898,19 +899,19 @@ export default function AwardsClient({
                   </thead>
                   <tbody>
                     {giftByMember.map((m) => (
-                      <tr
+                      <CompactRow columns={4} name={m.name} meta={guildName(m.guildId)} label="기부 / 지급" value={m.donate.length+"종 / "+m.payout.length+"종"}
                         key={m.memberId}
                         className="border-b border-neutral-100 align-top"
                       >
-                        <td className="px-3 py-2 font-semibold text-neutral-800">{m.name}</td>
-                        <td className="px-3 py-2 text-neutral-500">{guildName(m.guildId)}</td>
-                        <td className="bg-sky-500/5 px-3 py-2">
+                        <td data-label="길드원" className="px-3 py-2 font-semibold text-neutral-800">{m.name}</td>
+                        <td data-label="소속" className="px-3 py-2 text-neutral-500">{guildName(m.guildId)}</td>
+                        <td data-label="기부" className="bg-sky-500/5 px-3 py-2">
                           <ItemChips items={m.donate} colorOf={itemCls} />
                         </td>
-                        <td className="border-l border-neutral-200 bg-emerald-500/5 px-3 py-2">
+                        <td data-label="지급" className="border-l border-neutral-200 bg-emerald-500/5 px-3 py-2">
                           <ItemChips items={m.payout} colorOf={itemCls} />
                         </td>
-                      </tr>
+                      </CompactRow>
                     ))}
                   </tbody>
                 </table>
@@ -973,7 +974,7 @@ function Card({
     <div className={`rounded-2xl border ${cls} px-4 py-3.5`}>
       <p className="text-xs text-neutral-500">{label}</p>
       <p className="mt-1 text-lg font-bold text-neutral-800">{value}</p>
-      {sub && <p className="text-[11px] text-neutral-400">{sub}</p>}
+      {sub && <p className="text-[12px] text-neutral-400">{sub}</p>}
     </div>
   );
 }

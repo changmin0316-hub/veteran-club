@@ -1,4 +1,5 @@
 "use client";
+import { weekStart,koreaDay } from "@/lib/week-date";
 import {RoleName,useStaff} from "../RoleNames";
 import RowSummary from "../RowSummary";
 import ScrollGrid from "../ScrollGrid";
@@ -50,6 +51,7 @@ export default function AttendanceClient({
     setEdits({});
   }, [weekId, guildId]);
 
+  const futureWeek=weekStart(weeks.find(w=>w.id===weekId)?.label)>koreaDay();
   function flash(m: string) {
     setMsg(m);
     window.setTimeout(() => setMsg(null), 3000);
@@ -111,6 +113,7 @@ export default function AttendanceClient({
       <div className="subbar-sticky mb-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="sm:w-72">
+          {futureWeek && <span role="status">미래 주차 · 조회 전용</span>}
           <WeekSelect weeks={weeks} weekId={weekId} onChange={setWeekId} />
         </div>
         <div className="flex-1" />
@@ -120,14 +123,14 @@ export default function AttendanceClient({
               onClick={() =>
                 openRegister(guildId ?? 0,weekId ?? 0)
               }
-              disabled={settled}
+              disabled={settled || futureWeek}
               className="vc-btn"
             >
               출석등록
             </button>
             <button
               onClick={save}
-              disabled={busy || dirtyCount === 0 || settled}
+              disabled={busy || dirtyCount === 0 || futureWeek || settled}
               className="vc-btn vc-btn-primary"
             >
               출석 저장{dirtyCount > 0 ? ` (${dirtyCount})` : ""}
@@ -267,7 +270,7 @@ export default function AttendanceClient({
                           min={0}
                           aria-label={c.name}
                           value={cellValue(r.memberId, c.id)}
-                          disabled={settled}
+                          disabled={settled || futureWeek}
                           onFocus={(e) => e.target.select()}
                           onChange={(e) =>
                             setCell(r.memberId, c.id, Number(e.target.value))

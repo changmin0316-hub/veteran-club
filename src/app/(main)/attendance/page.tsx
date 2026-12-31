@@ -1,3 +1,4 @@
+import { attendanceOrder,koreaDay } from "@/lib/week-date";
 import { readBatch, weeksQuery, guildsQuery, categoriesQuery, select, type MemberOption } from "@/lib/menu-read";
 import { readFirstAttendance } from "@/lib/attendance-initial";
 import { requireUserPage } from "@/lib/page-guard";
@@ -56,7 +57,8 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
     }),
   ]);
 
-  const weekOpts: WeekOpt[] = weeks.map((w) => ({
+  const ordered = attendanceOrder(weeks,koreaDay());
+  const weekOpts: WeekOpt[] = ordered.map((w) => ({
     id: w.id,
     label: w.name ?? `${w.number}주차`,
   }));
@@ -73,8 +75,8 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
       unlinked={unlinked.map(r=>({...r,hint:historyHint(r.stamp,r.entered)}))}
       start={params.view==="new" && isManager} squad={Number(params.squad)||0} week={Number(params.week)||0}
       guildLocks={await prisma.$queryRaw<{weekId:number;guildId:number}[]>`SELECT "weekId","guildId" FROM "GuildClose"`} actor={me.memberId} categories={categories} members={members} locked={weeks.filter(w=>w.settled).map(w=>w.id)}
-      initial={data}
-      initialSessions={records?.weekId === weeks[0]?.id ? records : null}
+      initial={data?.week.id===ordered[0]?.id ? data : null}
+      initialSessions={records?.weekId === ordered[0]?.id ? records : null}
       weeks={weekOpts}
       guilds={guildOpts}
       isManager={isManager}

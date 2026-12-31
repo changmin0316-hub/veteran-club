@@ -224,7 +224,7 @@ export default function MatchingClient({
                       {items.map((g) => (
                         <span
                           key={g.id}
-                          className="flex flex-wrap items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs"
+                          className="vc-guild-chip flex flex-wrap items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs"
                         >
                           <span
                             className={`min-w-9 shrink-0 whitespace-nowrap rounded px-1 py-0.5 text-center text-[12px] font-bold text-white ${sideBg(g.side)}`}

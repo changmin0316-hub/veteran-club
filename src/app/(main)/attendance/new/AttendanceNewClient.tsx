@@ -1,4 +1,5 @@
 "use client";
+import { weekStart } from "@/lib/week-date";
 import {RoleName,useStaff} from "../../RoleNames";
 import { scanBatch } from "./batch";
 import { useEffect, useState, useRef } from "react";
@@ -89,6 +90,7 @@ export default function Register({
       )
     : undefined;
   const weekId = slot?.weekId ?? paired?.weekId ?? manualWeek;
+  const wrongWeek = !slot?.sessionId && !!day && weekStart(p.weeks.find(w=>w.id===weekId)?.label)>day;
   const conflict = !!paired && paired.weekId !== weekId;
   const source = rows.find(
     (s) => s.day === day && s.guildId === guild && s.time === "출근" && s.sessionId,
@@ -128,7 +130,7 @@ export default function Register({
     ocrBusy ||
     !ready ||
     locked ||
-    conflict ||
+    wrongWeek || conflict ||
     !!duplicate ||
     !group ||
     !weekId ||
@@ -417,6 +419,7 @@ export default function Register({
             {paired.time} 기록과 같은 주차로 자동 연결 · {p.weeks.find((w) => w.id === weekId)?.label}
           </p>
         )}
+        {wrongWeek && <p role="alert">선택한 주차가 출석일 이후에 시작합니다. 주차와 출석일을 확인하세요.</p>}
         {conflict && <p role="alert">출퇴근 주차가 다릅니다. 기존 기록을 확인하세요.</p>}
         {locked && <p role="alert">선택한 군은 이 주차의 정산을 완료했습니다. 저장할 수 없습니다.</p>}
         {!plan && day > kst().slice(0, 10) && <p role="alert">미래 날짜는 일정 예약을 이용하세요.</p>}

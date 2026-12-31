@@ -1,4 +1,5 @@
 "use client";
+import { weekStart } from "@/lib/week-date";
 import {RoleName,useStaff} from "../RoleNames";
 import HistoryEdit from "./HistoryEdit";
 import { useState, useEffect, useRef, type ComponentProps } from "react";
@@ -351,8 +352,9 @@ export default function AttendanceHub(p: Props) {
             {!mine && p.isManager && <section className="ac-card mb-3 flex flex-wrap items-center gap-2" aria-label="군별 마감 상태">
               <label>정산 상태 <select value={week} onChange={e=>setWeek(Number(e.target.value))}>
               {p.weeks.map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select></label>
+              {weekStart(p.weeks.find(w=>w.id===week)?.label)>today && <strong role="status">미래 주차 · 설정에서 연도를 확인하세요.</strong>}
               {p.guilds.map(g=><span key={g.id} className="rounded-md border border-current px-2 py-1 text-sm" style={{color:hue(tones,g.order)}}>
-                {g.order}군 · {isClosed(week,g.id)?"마감":"입력 가능"}</span>)}
+                {g.order}군 · {isClosed(week,g.id)?"마감":weekStart(p.weeks.find(w=>w.id===week)?.label)>today?"예정":"입력 가능"}</span>)}
               </section>}
               {!mine&&<ColorBar value={colors} editable={p.colors.editable} save={saveColors}/>}
             {ready && missing.length > 0 && p.isManager && (

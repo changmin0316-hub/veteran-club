@@ -172,6 +172,7 @@ export default function HallClient({
   );
 
   // 매트릭스 필터/정렬
+  const [section,setSection]=useState("boss");
   const [guildFilter, setGuildFilter] = useState<number | "all">("all");
   const [incOnly, setIncOnly] = useState(false);
   const [search, setSearch] = useState("");
@@ -347,7 +348,11 @@ export default function HallClient({
           3대 투력은 공격력·방어력·명중의 합계입니다. 출석률은 전체 주차 중 출석한 주차의 비율입니다.
         </p>
       )}
-      <ScrollGrid className="vc-grid-scroll vc-name-grid vc-hall-grid">
+      <div className="hall-sections" role="group" aria-label="표에 표시할 항목">
+        {Object.entries({boss:"보스",stats:"기록",all:"전체 열"}).map(([k,label])=>
+          <button type="button" key={k} aria-pressed={section===k} onClick={()=>setSection(k)}>{label}</button>)}
+      </div>
+      <ScrollGrid key={section} className={"vc-grid-scroll vc-name-grid vc-hall-grid show-"+section}>
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-500">
@@ -366,7 +371,7 @@ export default function HallClient({
               {bosses.map((b) => (
                 <th
                   key={b.id}
-                  className="px-2 py-2.5 text-center text-[12px] font-semibold"
+                  data-boss="" className="px-2 py-2.5 text-center text-[12px] font-semibold"
                 >
                   {b.name}
                 </th>
@@ -395,7 +400,7 @@ export default function HallClient({
                     <td className="vc-num whitespace-nowrap px-2 py-2 text-right">{r.attendanceRate == null ? "—" : (r.attendanceRate * 100).toFixed(2) + "%"}</td>
                   </>}
                   {bosses.map((b) => (
-                    <td key={b.id} className="px-2 py-2 text-center">
+                    <td data-boss="" key={b.id} className="px-2 py-2 text-center">
                       <Chk
                         on={!!r.bossKills[b.id]}
                         editable={isManager}

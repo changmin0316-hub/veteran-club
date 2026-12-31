@@ -1,4 +1,5 @@
 "use client";
+import CompactRow from "../CompactRow";
 import ScrollGrid from "../ScrollGrid";
 
 import type { EventResults } from "@/lib/event-results";
@@ -357,7 +358,7 @@ export default function RequestClient({
                       : "해당 군의 신청자가 없습니다."}
                   </p>
                 ) : (
-                  <ScrollGrid className="vc-grid-scroll vc-name-grid">
+                  <ScrollGrid className="vc-grid-scroll mobile-records vc-name-grid">
                     <table className="w-full min-w-[680px] table-fixed text-sm [overflow-wrap:anywhere]">
                       <colgroup>
                         <col /><col className="w-[16%]" /><col className="w-[18%]" />
@@ -377,27 +378,27 @@ export default function RequestClient({
                         {shown.map((b) => {
                           const isWinner = b.memberId === it.winnerId;
                           return (
-                            <tr
+                            <CompactRow columns={6} name={b.name} meta={isWinner?"낙찰 · "+guildName(b.guildId):guildName(b.guildId)} label="3대 투력" value={b.statTotal.toLocaleString()}
                               key={b.memberId}
                               className={`border-t border-neutral-50 ${isWinner ? "bg-amber-50" : ""}`}
                             >
-                              <td className="px-3 py-1.5 font-medium">{b.name}</td>
-                              <td className="px-3 py-1.5 text-neutral-500">
+                              <td data-label="신청자" className="px-3 py-1.5 font-medium">{b.name}</td>
+                              <td data-label="직업" className="px-3 py-1.5 text-neutral-500">
                                 {b.job ?? "-"}
                               </td>
-                              <td className="px-3 py-1.5 text-neutral-500">
+                              <td data-label="소속" className="px-3 py-1.5 text-neutral-500">
                                 {guildName(b.guildId)}
                               </td>
-                              <td className="px-3 py-1.5 text-right">
+                              <td data-label="3대 투력" className="px-3 py-1.5 text-right">
                                 <span className="vc-num font-semibold">
                                   {b.statTotal.toLocaleString()}
                                 </span>
                                 <DeltaBadge value={b.statDelta} />
                               </td>
-                              <td className="vc-num px-3 py-1.5 text-right tabular-nums text-neutral-600">
+                              <td data-label="출석률" className="vc-num px-3 py-1.5 text-right tabular-nums text-neutral-600">
                                 {(b.attendanceRate * 100).toFixed(2)}%
                               </td>
-                              <td className="px-3 py-1.5 text-right">
+                              <td data-label="관리" className="px-3 py-1.5 text-right">
                                 <span className="inline-flex items-center justify-end gap-1">
                                   {isWinner ? (
                                     <span className="text-xs text-amber-600">낙찰됨</span>
@@ -422,7 +423,7 @@ export default function RequestClient({
                                   )}
                                 </span>
                               </td>
-                            </tr>
+                            </CompactRow>
                           );
                         })}
                       </tbody>
@@ -495,13 +496,13 @@ function AddBidder({
 // 전월 대비 총합 증감 (▲빨강 상승 / ▼파랑 하락 / – 동일), 3대 옆 인라인 표시
 function DeltaBadge({ value }: { value: number | null }) {
   if (value === null || value === undefined)
-    return <span className="ml-1.5 text-[11px] text-neutral-300">–</span>;
+    return <span className="ml-1.5 text-[12px] text-neutral-300">–</span>;
   if (value === 0)
-    return <span className="ml-1.5 text-[11px] text-neutral-300">±0</span>;
+    return <span className="ml-1.5 text-[12px] text-neutral-300">±0</span>;
   const up = value > 0;
   return (
     <span
-      className={`vc-num ml-1.5 text-[11px] font-medium ${up ? "text-red-500" : "text-blue-500"}`}
+      className={`vc-num ml-1.5 text-[12px] font-medium ${up ? "text-red-500" : "text-blue-500"}`}
     >
       {up ? "▲" : "▼"}
       {Math.abs(value).toLocaleString()}

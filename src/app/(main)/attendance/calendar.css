@@ -577,3 +577,7 @@ dialog.history-form input:not([type=checkbox]),dialog.history-form select {displ
 .ac .staff-options input[type=checkbox]{width:19px;height:19px;min-height:0;accent-color:#e8b34f}
 .ac .staff-fixed,.ac .ac-roster button[data-fixed] small {color:#ffda88}
 .ac .ac-roster button[data-fixed]:disabled {opacity:1;cursor:not-allowed;border-color:#ab8743;flex-wrap:wrap}
+
+.ac .sq-rows .sq-row, .ac .sq-rows .sq-core, .ac button small {font-size:12px;line-height:1.4}
+.ac .sq-rows .sq-core {flex-wrap:wrap;white-space:normal;max-width:100%}
+.ac .sq-rows .sq-row {min-width:0}

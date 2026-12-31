@@ -207,7 +207,7 @@ export default function UserClient({
             }
           />
           {canEditName && (
-            <span className="text-[11px] text-amber-600">
+            <span className="text-[13px] text-amber-600">
               캐릭터명은 로그인 ID입니다. 변경하면 다음 로그인부터 새 이름을 사용해야 합니다.
             </span>
           )}

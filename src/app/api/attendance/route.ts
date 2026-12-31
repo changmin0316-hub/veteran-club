@@ -1,3 +1,4 @@
+import { weekStart,koreaDay } from "@/lib/week-date";
 import { membersLocked } from "@/lib/guild-close";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
   const { weekId, entries } = parsed.data;
 
   const week = await prisma.week.findUnique({ where: { id: weekId } });
+  if(weekStart(week?.name)>koreaDay()) return NextResponse.json({message:"미래 주차에는 출석을 저장할 수 없습니다."},{status:400});
   if (week?.settled || await membersLocked(weekId,entries.map(e=>e.memberId))) {
     return NextResponse.json(
       { message: "분배 완료된 주차는 출석 입력이 불가합니다." },

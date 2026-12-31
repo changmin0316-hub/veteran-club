@@ -1,3 +1,4 @@
+import { weekStart } from "@/lib/week-date";
 import { NextRequest, NextResponse } from "next/server";
 import { attendanceTitle } from "@/lib/attendance-title";
 import { z } from "zod";
@@ -82,9 +83,11 @@ export async function POST(req: NextRequest) {
       async (tx) => {
         let createdId: number | undefined;
         const [week] = await tx.$queryRaw<
-          { settled: boolean }[]
-        >`SELECT settled FROM "Week" WHERE id=${weekId} FOR UPDATE`;
+          { settled: boolean; name:string|null }[]
+        >`SELECT settled,name FROM "Week" WHERE id=${weekId} FOR UPDATE`;
         if (!week || week.settled || (await tx.$queryRaw<{locked:boolean}[]>`SELECT guild_closed(${weekId}::int,${guildId}::int) AS locked`)[0].locked) fail("선택한 군의 정산이 완료되었거나 없는 주차입니다.");
+        if ((action==="register" || action==="plan") && weekStart(week?.name)>day)
+          fail("주차 시작일보다 이른 날짜입니다. 출석일과 주차를 확인하세요.",400);
         if (recording || action === "plan" || action === "retime") {
           await tx.$queryRaw`SELECT id FROM "Guild" WHERE id=${guildId} FOR UPDATE`;
           const prior=await tx.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceCalendar"
