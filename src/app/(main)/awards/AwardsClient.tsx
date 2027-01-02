@@ -421,7 +421,7 @@ export default function AwardsClient({
           </Tab>
         )}
         <Tab active={view === "gift"} onClick={() => setView("gift")}>
-          기부/지급 통계
+          기부 / 지원
         </Tab>
       </div>
 
