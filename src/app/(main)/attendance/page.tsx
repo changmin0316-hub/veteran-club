@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { attendanceOrder,koreaDay } from "@/lib/week-date";
 import { readBatch, weeksQuery, guildsQuery, categoriesQuery, select, type MemberOption } from "@/lib/menu-read";
 import { readFirstAttendance } from "@/lib/attendance-initial";
@@ -13,13 +14,13 @@ export const dynamic = "force-dynamic";
 
 export default async function AttendancePage({searchParams}:{searchParams:Promise<{date?:string;saved?:string;view?:string;squad?:string;week?:string}>}) {
   const me = await requireUserPage();
-  const isManager = me?.role === "ADMIN" || me?.role === "COMMANDER";
+  const isManager = hasAdminAccess(me?.role) || me?.role === "COMMANDER";
 
   const params=await searchParams;
   const scope = isManager ? await prisma.member.findUnique({
     where:{id:me.memberId},select:{role:true,guildId:true}
   }) : null;
-  const allHistory = me.role==="ADMIN" && scope?.role==="ADMIN";
+  const allHistory = hasAdminAccess(me.role) && hasAdminAccess(scope?.role);
   const historyGuild = me.role==="COMMANDER" && scope?.role==="COMMANDER" ? scope.guildId : null;
   const canReview = allHistory || historyGuild!==null;
   const historyPage=params.view==="history" && canReview;
@@ -38,12 +39,12 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
       LEFT JOIN "HistoryCurrent" v ON v.id=s.id LEFT JOIN "AttendanceTitle" t ON t."sessionId"=s.id JOIN "Guild" g ON g.id=s."guildId" JOIN "Week" w ON w.id=s."weekId"
       JOIN "AttendanceCategory" c ON c.id=s."categoryId"
       JOIN "Member" viewer ON viewer.id=${me.memberId}
-      WHERE (${historyPage} OR (h.day IS NULL AND NOT h."duplicateHidden")) AND ((${allHistory} AND viewer.role='ADMIN') OR
+      WHERE (${historyPage} OR (h.day IS NULL AND NOT h."duplicateHidden")) AND ((${allHistory} AND viewer.role IN ('ADMIN','MASTER')) OR
         (viewer.role='COMMANDER' AND viewer."guildId"=s."guildId" AND s."guildId"=${historyGuild}::int))
       ORDER BY s.id` : Promise.resolve([]);
   if(historyPage){
     const rows=await historyRows;
-    const staff=await prisma.member.findMany({where:{role:{in:["ADMIN","COMMANDER"]},...(allHistory?{}:{guildId:historyGuild})},select:{id:true,role:true}});
+    const staff=await prisma.member.findMany({where:{role:{in:["ADMIN","MASTER","COMMANDER"]},...(allHistory?{}:{guildId:historyGuild})},select:{id:true,role:true}});
     return <RoleScope admin={allHistory} members={staff}><HistoryCalendar focus={rows.find(r=>r.id===Number(params.saved)&&r.day===params.date)} tones={colors.tones} rows={rows} ownOnly={!allHistory}/></RoleScope>;
   }
   const [unlinked,[categories, members], { weeks, guilds, records, data }] = await Promise.all([
@@ -80,7 +81,7 @@ export default async function AttendancePage({searchParams}:{searchParams:Promis
       weeks={weekOpts}
       guilds={guildOpts}
       isManager={isManager}
-      isAdmin={me.role === "ADMIN"}
+      isAdmin={hasAdminAccess(me.role)}
       myName={me?.name ?? null}
     /></RoleScope>
   );

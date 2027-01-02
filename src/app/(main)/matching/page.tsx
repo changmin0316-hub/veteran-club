@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import initial from "@/lib/abyss-initial.json";
 import NoticeBoard from "./NoticeBoard";
 import { prisma } from "@/lib/db";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function MatchingPage() {
   const me = await requireUserPage();
-  const isManager = me.role === "ADMIN" || me.role === "COMMANDER";
+  const isManager = hasAdminAccess(me.role) || me.role === "COMMANDER";
 
   const rows = await readRows<MatchGuildRow>`
     SELECT id, server, faction, name, side, grade FROM "MatchGuild"
@@ -22,7 +23,7 @@ export default async function MatchingPage() {
       {/* 주단위 매칭 보드 (분석) */}
       <div>
         <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-          <NoticeBoard manager={isManager} rows={JSON.stringify(rows)} notices={notices.length?notices.map(n=>n.data):initial} admin={me.role==="ADMIN"} checked={state.checked?.toISOString()??""} error={state.error}/>
+          <NoticeBoard manager={isManager} rows={JSON.stringify(rows)} notices={notices.length?notices.map(n=>n.data):initial} admin={hasAdminAccess(me.role)} checked={state.checked?.toISOString()??""} error={state.error}/>
         </div>
       </div>
 
@@ -30,7 +31,7 @@ export default async function MatchingPage() {
       {isManager && (
         <div>
           <h2 id="match-list" className="scroll-mt-20 mb-2 text-sm font-bold text-neutral-700">서버별 길드 등록 · 관리</h2>
-          <MatchingClient initial={rows} canApply={me.role === "ADMIN"} />
+          <MatchingClient initial={rows} canApply={hasAdminAccess(me.role)} />
         </div>
       )}
     </section>

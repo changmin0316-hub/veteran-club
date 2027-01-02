@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { weekStart } from "@/lib/week-date";
 import { NextRequest, NextResponse } from "next/server";
 import { attendanceTitle } from "@/lib/attendance-title";
@@ -152,7 +153,7 @@ export async function POST(req: NextRequest) {
           SELECT bonus, EXISTS(SELECT 1 FROM "AttendanceBonusCredit" WHERE "sessionId"=${slot.sessionId}::int) AS credited FROM "AttendanceEvent" WHERE "slotId"=${slot.id}`;
         if (action === "retime" && clock) {
           const actor = await tx.member.findUnique({where:{id:me.memberId},select:{role:true,guildId:true}});
-          if (!actor || !(actor.role==="ADMIN" || (actor.role==="COMMANDER" && actor.guildId===guildId)))
+          if (!actor || !(hasAdminAccess(actor.role) || (actor.role==="COMMANDER" && actor.guildId===guildId)))
             fail("본인 소속 군의 시간만 변경할 수 있습니다.",403);
           if (shift) {
             await tx.$executeRaw`INSERT INTO "AttendanceEvent" ("slotId",clock) VALUES (${slot.id},${clock})

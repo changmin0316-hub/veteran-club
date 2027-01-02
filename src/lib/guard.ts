@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { getCurrentUser, type Role } from "@/lib/session";
 
 export class AuthError extends Error {
@@ -8,7 +9,7 @@ export class AuthError extends Error {
   }
 }
 
-const RANK: Record<Role, number> = { MEMBER: 0, COMMANDER: 1, ADMIN: 2 };
+const RANK: Record<Role, number> = { MEMBER: 0, COMMANDER: 1, MASTER: 2, ADMIN: 2 };
 
 /** 로그인 필수. 미로그인 시 401. */
 export async function requireUser() {
@@ -29,7 +30,7 @@ export async function requireManager() {
 /** 관리자(ADMIN) 전용. */
 export async function requireAdmin() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") throw new AuthError("관리자 권한이 필요합니다.", 403);
+  if (!hasAdminAccess(user.role)) throw new AuthError("관리자 권한이 필요합니다.", 403);
   return user;
 }
 

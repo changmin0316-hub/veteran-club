@@ -23,6 +23,7 @@ const FIELD_LABEL: Record<string, string> = {
   bossKills: "보스",
 };
 const ROLE_KO: Record<string, string> = {
+  MASTER: "마스터",
   ADMIN: "관리자",
   COMMANDER: "운영진",
   MEMBER: "길드원",

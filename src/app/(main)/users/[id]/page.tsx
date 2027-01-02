@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireManagerPage } from "@/lib/page-guard";
@@ -33,8 +34,8 @@ export default async function MemberEditPage({
   return (
     <UserClient
       targetMemberId={member.id}
-      canEditName={me?.role === "ADMIN"}
-      canDelete={me?.role === "ADMIN"}
+      canEditName={hasAdminAccess(me?.role)}
+      canDelete={hasAdminAccess(me?.role)}
       profile={{
         name: member.name,
         job: member.job ?? "",

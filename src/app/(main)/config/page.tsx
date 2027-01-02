@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { readBatch, weeksQuery, categoriesQuery, guildsQuery, bossesQuery } from "@/lib/menu-read";
 import ConfigClient from "./ConfigClient";
 import { requireManagerPage } from "@/lib/page-guard";
@@ -12,7 +13,7 @@ export default async function ConfigPage() {
 
   return (
     <ConfigClient
-      isAdmin={me?.role === "ADMIN"}
+      isAdmin={hasAdminAccess(me?.role)}
       initialWeeks={weeks.map((w) => ({
         id: w.id,
         number: w.number,

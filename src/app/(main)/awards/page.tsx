@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { readBatch, select, guildsQuery } from "@/lib/menu-read";
 import { requireUserPage } from "@/lib/page-guard";
 import AwardsClient, {
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function AwardsPage() {
   const me = await requireUserPage();
   // 낙찰 통계 수정(기부/지급 등록·삭제)은 관리자(ADMIN)만 가능
-  const isManager = me.role === "ADMIN";
+  const isManager = hasAdminAccess(me.role);
 
   const [awards, guilds, donationRows, payoutRows, members] = await readBatch(
     select<Award>`

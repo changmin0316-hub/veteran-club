@@ -25,7 +25,7 @@ export async function PATCH(req: Request) {
       const [session] = await tx.$queryRaw<{id:number}[]>`
         SELECT s.id FROM "AttendanceSession" s JOIN "Member" m ON m.id=${me.memberId}
         WHERE s.id=${sessionId} AND s."weekId"=${week.id}
-          AND (m.role='ADMIN' OR (m.role='COMMANDER' AND m."guildId"=s."guildId"))
+          AND (m.role IN ('ADMIN','MASTER') OR (m.role='COMMANDER' AND m."guildId"=s."guildId"))
         FOR UPDATE OF s FOR SHARE OF m`;
       if (!session) throw new AuthError("제목을 수정할 권한이 없습니다.", 403);
       if((await tx.$queryRaw<{id:number}[]>`SELECT id FROM "AttendanceHistoryLink" WHERE id=${sessionId}`).length) throw new AuthError("과거 출석 수정에서 변경하세요.",409);

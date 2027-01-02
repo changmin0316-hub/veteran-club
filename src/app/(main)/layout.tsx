@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { redirect } from "next/navigation";
 import { readMemberCount } from "@/lib/menu-read";
 import { getCurrentUser,getSession } from "@/lib/session";
@@ -12,8 +13,8 @@ export default async function MainLayout({
   const [user, memberCount] = await Promise.all([getCurrentUser(),readMemberCount()]);
   if (!user) redirect("/login");
 
-  const isManager = user.role === "ADMIN" || user.role === "COMMANDER";
-  const isAdmin = user.role === "ADMIN";
+  const isManager = hasAdminAccess(user.role) || user.role === "COMMANDER";
+  const isAdmin = hasAdminAccess(user.role);
 
   return (
     <AppShell

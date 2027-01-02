@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { eventResults } from "@/lib/event-results";
 import { readBatch, select, guildsQuery, type MemberOption } from "@/lib/menu-read";
 import { getCurrentUser } from "@/lib/session";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function RequestPage() {
   const me = await getCurrentUser();
-  const isAdmin = me?.role === "ADMIN";
+  const isAdmin = hasAdminAccess(me?.role);
 
   const [[events, guilds, members], first] = await Promise.all([
     readBatch(

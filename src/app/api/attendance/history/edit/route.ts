@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import {randomUUID} from "node:crypto";
 import {NextResponse} from "next/server";
 import {z} from "zod";
@@ -34,7 +35,7 @@ async function handle(req:Request,write:boolean){
       JOIN "Week" w ON w.id=s."weekId" JOIN "AttendanceCategory" c ON c.id=s."categoryId"
       JOIN "Member" m ON m.id=${me.memberId} AND m.role::text=${me.role}
       LEFT JOIN "AttendanceTitle" t ON t."sessionId"=s.id LEFT JOIN "HistoryCurrent" v ON v.id=s.id
-      WHERE h.id=${id} AND NOT h."duplicateHidden" AND (m.role='ADMIN' OR (m.role='COMMANDER' AND m."guildId"=s."guildId"))
+      WHERE h.id=${id} AND NOT h."duplicateHidden" AND (m.role IN ('ADMIN','MASTER') OR (m.role='COMMANDER' AND m."guildId"=s."guildId"))
       FOR UPDATE OF h FOR SHARE OF m,s,w`;
     if(!r)return fail("수정 가능한 소속 기록이 아닙니다.",403);
     const hint=historyHint(r.stamp,r.entered);
@@ -51,7 +52,7 @@ async function handle(req:Request,write:boolean){
     const known=new Map(options.map(o=>[o.id,o]));
     const existing=new Set(r.ids);
     const missing=r.ids.filter(id=>!known.has(id));
-    const editable=!r.settled || me.role==="ADMIN";
+    const editable=!r.settled || hasAdminAccess(me.role);
     if(!write){
       const logs=await tx.$queryRaw`SELECT actor,changed,previous,current_data FROM "AttendanceRevision" WHERE id=${id} ORDER BY changed DESC`;
       return NextResponse.json({previous,options,missing,logs,editable,stamp:r.stamp,revision:r.revision,settled:r.settled,

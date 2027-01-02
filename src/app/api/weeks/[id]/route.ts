@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { changeClose, closed } from "@/lib/guild-close";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -40,7 +41,7 @@ export async function PATCH(
       { status: 400 }
     );
   }
-  if (me.role !== "ADMIN" && (parsed.data.diamond !== undefined ||
+  if (!hasAdminAccess(me.role) && (parsed.data.diamond !== undefined ||
       parsed.data.excludeRatio !== undefined || parsed.data.settled !== undefined)) {
     return NextResponse.json({ message: "최고관리자만 정산을 변경할 수 있습니다." }, { status: 403 });
   }
@@ -70,5 +71,5 @@ export async function PATCH(
     action: act,
     detail: `${wname}${data.diamond !== undefined ? ` · ${data.diamond} 다이아` : ""}${data.excludeRatio !== undefined ? ` · 힐비 ${data.excludeRatio}%` : ""}`,
   });
-  return NextResponse.json({ week: me.role === "ADMIN" ? week : { id: week.id, number: week.number, name: week.name, settled: week.settled } });
+  return NextResponse.json({ week: hasAdminAccess(me.role) ? week : { id: week.id, number: week.number, name: week.name, settled: week.settled } });
 }

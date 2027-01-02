@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -30,7 +31,7 @@ const createSchema = z.object({
   name: z.string().trim().min(1, "캐릭터 이름을 입력하세요.").max(50),
   password: z.string().min(4, "초기 비밀번호는 4자 이상이어야 합니다.").max(200),
   job: z.string().trim().max(50).optional().nullable(),
-  role: z.enum(["ADMIN", "COMMANDER", "MEMBER"]).default("MEMBER"),
+  role: z.enum(["ADMIN", "MASTER", "COMMANDER", "MEMBER"]).default("MEMBER"),
   guildId: z.number().int().positive().optional().nullable(),
   attack: z.number().int().min(0).default(0),
   defense: z.number().int().min(0).default(0),
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
   const data = parsed.data;
 
   // ADMIN 권한 부여는 관리자만 가능
-  if (data.role === "ADMIN" && me.role !== "ADMIN") {
+  if (hasAdminAccess(data.role) && !hasAdminAccess(me.role)) {
     return NextResponse.json(
       { message: "관리자 권한은 관리자만 부여할 수 있습니다." },
       { status: 403 }

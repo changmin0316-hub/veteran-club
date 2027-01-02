@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -14,7 +15,7 @@ const request=z.object({
 const fail=(message:string,status=409)=>NextResponse.json({message},{status});
 export async function POST(req:NextRequest){
   const user=await getCurrentUser();
-  if(user?.role!=="ADMIN" && user?.role!=="COMMANDER")
+  if(!user || (!hasAdminAccess(user.role) && user.role!=="COMMANDER"))
     return fail("출석 지정 권한이 없습니다.",403);
   if(!req.headers.get("content-type")?.startsWith("application/json"))return fail("입력 형식을 확인하세요.",400);
   const parsed=request.safeParse(await req.json().catch(()=>null));
@@ -31,10 +32,10 @@ export async function POST(req:NextRequest){
         FROM "AttendanceHistoryLink" h JOIN "AttendanceSession" s ON s.id=h.id
         JOIN "AttendanceCategory" c ON c.id=s."categoryId" JOIN "Week" w ON w.id=s."weekId"
         WHERE h.id=${id} AND h.reason<>'' AND
-          (${viewer.role==="ADMIN"} OR s."guildId"=${viewer.guildId}::int)
+          (${hasAdminAccess(viewer.role)} OR s."guildId"=${viewer.guildId}::int)
         FOR UPDATE OF h FOR SHARE OF w,s`;
       if(!r)return fail("지정할 수 있는 출석 기록이 아닙니다.",403);
-      if(r.settled && viewer.role!=="ADMIN")return fail("정산 완료 기록은 최고관리자만 변경할 수 있습니다.",403);
+      if(r.settled && !hasAdminAccess(viewer.role))return fail("정산 완료 기록은 최고관리자만 변경할 수 있습니다.",403);
       if((await tx.$queryRaw<{id:number}[]>`SELECT id FROM "HistoryCurrent" WHERE id=${id}`).length)return fail("과거 출석 수정에서 변경하세요.");
       if(r.revision!==revision)return fail("다른 변경이 있습니다. 새로고침 후 다시 확인하세요.");
       const next=randomUUID();

@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { readBatch, weeksQuery, guildsQuery } from "@/lib/menu-read";
 import { readSessions } from "@/lib/attendance-read";
 import { readSettlement } from "./settlement";
@@ -8,10 +9,10 @@ export async function readAttendanceTable(me: Viewer, weekId: number | null, gui
   if (!first) return null;
   const data = first.data;
   // Operators manage everyone’s attendance. Only admins see financial fields.
-  if (me.role !== "ADMIN" && me.role !== "COMMANDER") {
+  if (!hasAdminAccess(me.role) && me.role !== "COMMANDER") {
     data.rows = data.rows.filter(r => r.memberId === me.memberId);
   }
-  if (me.role !== "ADMIN") {
+  if (!hasAdminAccess(me.role)) {
     delete data.policy;
     data.rows = data.rows.map(r => ({
       ...r, manualExcluded:undefined,autoExcluded:undefined,exception:undefined, shareRatio: 0, share: 0, extra: 0, paid: false, excluded: false,

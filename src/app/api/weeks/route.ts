@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -20,7 +21,7 @@ export async function GET() {
     return handleAuth(e);
   }
   const weeks = await prisma.week.findMany({ orderBy: { number: "desc" } });
-  return NextResponse.json({ weeks: me.role === "ADMIN" ? weeks : weeks.map(({ id, number, name, settled }) => ({ id, number, name, settled })) });
+  return NextResponse.json({ weeks: hasAdminAccess(me.role) ? weeks : weeks.map(({ id, number, name, settled }) => ({ id, number, name, settled })) });
 }
 
 const createSchema = z.object({
@@ -64,5 +65,5 @@ export async function POST(req: NextRequest) {
     action: "주차 등록",
     detail: week.name ?? `${week.number}주차`,
   });
-  return NextResponse.json({ week: me.role === "ADMIN" ? week : { id: week.id, number: week.number, name: week.name, settled: week.settled } }, { status: 201 });
+  return NextResponse.json({ week: hasAdminAccess(me.role) ? week : { id: week.id, number: week.number, name: week.name, settled: week.settled } }, { status: 201 });
 }

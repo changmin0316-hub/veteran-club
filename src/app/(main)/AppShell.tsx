@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 const ROLE_KO: Record<string, string> = {
+  MASTER: "마스터",
   ADMIN: "최고관리자",
   COMMANDER: "운영진",
   MEMBER: "길드원",

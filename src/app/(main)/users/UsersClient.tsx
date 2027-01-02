@@ -1,4 +1,5 @@
 "use client";
+import { hasAdminAccess } from "@/lib/access";
 import {RoleName,useStaff} from "../RoleNames";
 import {prepareVisible,prepareMatch} from './preview-cache';
 import Preview from './Preview';
@@ -7,7 +8,7 @@ import ScrollGrid from "../ScrollGrid";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 
-export type RoleValue = "ADMIN" | "COMMANDER" | "MEMBER";
+export type RoleValue = "ADMIN" | "MASTER" | "COMMANDER" | "MEMBER";
 
 export interface MemberRow {
   id: number;
@@ -58,14 +59,16 @@ export interface BaselineStat {
 export type BaselineMap = Record<number, BaselineStat | undefined>;
 
 const ROLE_LABEL: Record<RoleValue, string> = {
+  MASTER: "마스터",
   ADMIN: "관리자",
   COMMANDER: "운영진",
   MEMBER: "길드원",
 };
 // 직책 정렬 순서 (높을수록 위)
-const ROLE_RANK: Record<RoleValue, number> = { ADMIN: 2, COMMANDER: 1, MEMBER: 0 };
+const ROLE_RANK: Record<RoleValue, number> = { MASTER: 2, ADMIN: 2, COMMANDER: 1, MEMBER: 0 };
 // 캐릭명 색상 (직책 구분)
 const ROLE_NAME_CLS: Record<RoleValue, string> = {
+  MASTER: "text-purple-300 font-bold",
   ADMIN: "text-amber-500 font-bold",
   COMMANDER: "text-emerald-500 font-bold",
   MEMBER: "",
@@ -153,8 +156,8 @@ export default function UsersClient({
   attendanceRates?: Record<number, number>;
   myRole: RoleValue;
 }) {
-  const isAdmin = myRole === "ADMIN";
-  const isManager = myRole === "ADMIN" || myRole === "COMMANDER";
+  const isAdmin = hasAdminAccess(myRole);
+  const isManager = hasAdminAccess(myRole) || myRole === "COMMANDER";
 
   // 현재 입력값(행) vs 전월 말일 기준선 → 실시간 증감 계산.
   // 기준선이 없으면(이번 달 스냅샷 미생성) 현재값을 기준선으로 보아 ±0 처리.
@@ -345,7 +348,7 @@ export default function UsersClient({
     // 선택한 군(전체/1군/2군/…)에 맞춰 집계
     const scoped =
       activeGuild === "all" ? rows : rows.filter((r) => r.guildId === activeGuild);
-    const byRole = { ADMIN: 0, COMMANDER: 0, MEMBER: 0 } as Record<RoleValue, number>;
+    const byRole = { MASTER: 0, ADMIN: 0, COMMANDER: 0, MEMBER: 0 } as Record<RoleValue, number>;
     let totalSum = 0;
     let deltaSum = 0;
     let attendSum = 0;
@@ -525,7 +528,7 @@ export default function UsersClient({
   async function removeSelected() {
     const ids = [...selected].filter((id) => {
       const r = rows.find((x) => x.id === id);
-      return r && (isAdmin || r.role !== "ADMIN");
+      return r && (isAdmin || !hasAdminAccess(r.role));
     });
     if (ids.length === 0) {
       flash("삭제할 길드원을 체크하세요.");
@@ -567,7 +570,7 @@ export default function UsersClient({
     );
   }
 
-  const canEditRow = (r: MemberRow) => isAdmin || r.role !== "ADMIN";
+  const canEditRow = (r: MemberRow) => isAdmin || !hasAdminAccess(r.role);
 
   return (
     <section>
@@ -971,6 +974,7 @@ export default function UsersClient({
                       </td>
                       <td data-field="권한" className="px-2 py-1.5">
                         <select aria-label="권한"
+                          title={r.role === "MASTER" ? "마스터 · 최고관리자 권한, 출석 자동 체크 제외" : ROLE_LABEL[r.role]}
                           value={r.role}
                           disabled={!editable}
                           onChange={(e) =>
@@ -980,8 +984,8 @@ export default function UsersClient({
                         >
                           <option value="MEMBER">{ROLE_LABEL.MEMBER}</option>
                           <option value="COMMANDER">{ROLE_LABEL.COMMANDER}</option>
-                          {isAdmin && (
-                            <option value="ADMIN">{ROLE_LABEL.ADMIN}</option>
+                          {(isAdmin || hasAdminAccess(r.role)) && (
+                            <><option value="ADMIN">{ROLE_LABEL.ADMIN}</option><option value="MASTER">{ROLE_LABEL.MASTER}</option></>
                           )}
                         </select>
                       </td>
@@ -1166,6 +1170,7 @@ function AddMemberModal({
             <Field label="권한">
               <select
                 className={modalInput}
+                title="마스터는 최고관리자 권한을 가지며 출석 자동 체크에서 제외됩니다."
                 value={form.role}
                 onChange={(e) =>
                   setForm({ ...form, role: e.target.value as RoleValue })
@@ -1173,7 +1178,7 @@ function AddMemberModal({
               >
                 <option value="MEMBER">{ROLE_LABEL.MEMBER}</option>
                 <option value="COMMANDER">{ROLE_LABEL.COMMANDER}</option>
-                {isAdmin && <option value="ADMIN">{ROLE_LABEL.ADMIN}</option>}
+                {isAdmin && <><option value="ADMIN">{ROLE_LABEL.ADMIN}</option><option value="MASTER">{ROLE_LABEL.MASTER}</option></>}
               </select>
             </Field>
             <Field label="공격">

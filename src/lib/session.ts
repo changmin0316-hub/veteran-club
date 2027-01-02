@@ -1,10 +1,11 @@
+import { hasAdminAccess } from "@/lib/access";
 import { cache } from "react";
 import { readRows } from "./menu-read";
 import { sessionCookie } from "./session-cookie";
 import { getIronSession, type SessionOptions } from "iron-session";
 import { cookies } from "next/headers";
 
-export type Role = "ADMIN" | "COMMANDER" | "MEMBER";
+export type Role = "ADMIN" | "MASTER" | "COMMANDER" | "MEMBER";
 
 export interface SessionData {
   memberId?: number;
@@ -45,6 +46,6 @@ export const getCurrentUser = cache(async () => {
   const [member] = await readRows<{ name: string; role: string }>`
     SELECT name, role FROM "Member" WHERE id = ${memberId}`;
   if (!member) return null;
-  const role: Role = member.role === "ADMIN" || member.role === "COMMANDER" ? member.role : "MEMBER";
+  const role: Role = hasAdminAccess(member.role) || member.role === "COMMANDER" ? member.role : "MEMBER";
   return { memberId, name: member.name, role };
 });

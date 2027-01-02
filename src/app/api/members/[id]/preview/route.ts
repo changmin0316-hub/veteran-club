@@ -27,7 +27,7 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string}>}){
   // Check the current role and row versions in the same snapshot. A cache hit
   // never returns image bytes. Row updates (including fallback images) invalidate it.
   const [row]=await readPreviewRows<Result>`
-    WITH viewer AS (SELECT role IN ('ADMIN','COMMANDER') AS allowed FROM "Member" WHERE id=${memberId}),
+    WITH viewer AS (SELECT role IN ('ADMIN','MASTER','COMMANDER') AS allowed FROM "Member" WHERE id=${memberId}),
     photo AS (
       SELECT m.id, concat_ws('/',m.xmin,m.ctid,coalesce(e.xmin::text,'-'),e.ctid,coalesce(h.xmin::text,'-'),h.ctid) AS revision,
              coalesce(e.body,m."equipImage") AS equip,coalesce(h.body,m."heavenImage") AS heaven

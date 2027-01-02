@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import {getSession} from "@/lib/session";
 import {redirect} from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -97,7 +98,7 @@ export default async function UsersPage() {
   }));
 
   return (
-    <RoleScope colors={colors[0]} admin={me.role==="ADMIN"} members={rows}><UsersClient
+    <RoleScope colors={colors[0]} admin={hasAdminAccess(me.role)} members={rows}><UsersClient
       initialRows={rows}
       guilds={guildOpts}
       baseline={baseline}

@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 const updateSchema = z.object({
   name: z.string().trim().min(1, "캐릭터명을 입력하세요.").max(30).optional(),
   job: z.string().trim().max(50).optional().nullable(),
-  role: z.enum(["ADMIN", "COMMANDER", "MEMBER"]).optional(),
+  role: z.enum(["ADMIN", "MASTER", "COMMANDER", "MEMBER"]).optional(),
   guildId: z.number().int().positive().nullable().optional(),
   attack: z.number().int().min(0).optional(),
   defense: z.number().int().min(0).optional(),
@@ -65,14 +66,14 @@ export async function PATCH(
   const data = parsed.data;
 
   // 관리자이 아니면: ADMIN 대상 수정 불가, ADMIN 권한 부여 불가
-  if (me.role !== "ADMIN") {
-    if (target.role === "ADMIN") {
+  if (!hasAdminAccess(me.role)) {
+    if (hasAdminAccess(target.role)) {
       return NextResponse.json(
         { message: "관리자 계정은 관리자만 수정할 수 있습니다." },
         { status: 403 }
       );
     }
-    if (data.role === "ADMIN") {
+    if (hasAdminAccess(data.role)) {
       return NextResponse.json(
         { message: "관리자 권한은 관리자만 부여할 수 있습니다." },
         { status: 403 }
@@ -82,7 +83,7 @@ export async function PATCH(
 
   // 캐릭터명(로그인 ID) 변경은 관리자만. 중복 체크.
   if (data.name !== undefined && data.name !== target.name) {
-    if (me.role !== "ADMIN") {
+    if (!hasAdminAccess(me.role)) {
       return NextResponse.json(
         { message: "캐릭터명은 관리자만 변경할 수 있습니다." },
         { status: 403 }
@@ -100,7 +101,7 @@ export async function PATCH(
   const { bossKills, name, ...rest } = data;
   // 변경 없으면 name 제외 (관리자가 아닌 경우 그대로 두기 위함)
   const nameUpdate =
-    me.role === "ADMIN" && name !== undefined && name !== target.name
+    hasAdminAccess(me.role) && name !== undefined && name !== target.name
       ? { name }
       : {};
   const member = await saveWithPreviews(memberId, data, tx => tx.member.update({

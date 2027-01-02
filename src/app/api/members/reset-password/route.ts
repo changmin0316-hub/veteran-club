@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
   });
 
   // 관리자이 아니면 ADMIN 대상 초기화 불가
-  if (me.role !== "ADMIN" && targets.some((t) => t.role === "ADMIN")) {
+  if (!hasAdminAccess(me.role) && targets.some((t) => hasAdminAccess(t.role))) {
     return NextResponse.json(
       { message: "관리자 계정의 비밀번호는 초기화할 수 없습니다." },
       { status: 403 }

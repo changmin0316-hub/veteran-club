@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import type { Member } from "@prisma/client";
 import { readBatch, select, guildsQuery, bossesQuery, weeksQuery, attendedQuery } from "@/lib/menu-read";
 import { getCurrentUser } from "@/lib/session";
@@ -15,7 +16,7 @@ function parseBossKills(raw: string): Record<string, boolean> {
 
 export default async function HallPage() {
   const me = await getCurrentUser();
-  const isManager = me?.role === "ADMIN" || me?.role === "COMMANDER";
+  const isManager = hasAdminAccess(me?.role) || me?.role === "COMMANDER";
 
   type HallMember = Pick<Member, "id" | "name" | "guildId" | "attack" | "defense" | "accuracy"
     | "skill1" | "skill2" | "pvpKills" | "bossKills">;

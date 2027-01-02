@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "@/lib/access";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 
@@ -14,7 +15,7 @@ export async function requireUserPage() {
 export async function requireManagerPage() {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
-  if (me.role !== "ADMIN" && me.role !== "COMMANDER") redirect("/");
+  if (!hasAdminAccess(me.role) && me.role !== "COMMANDER") redirect("/");
   return me;
 }
 
@@ -22,6 +23,6 @@ export async function requireManagerPage() {
 export async function requireAdminPage() {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
-  if (me.role !== "ADMIN") redirect("/");
+  if (!hasAdminAccess(me.role)) redirect("/");
   return me;
 }
