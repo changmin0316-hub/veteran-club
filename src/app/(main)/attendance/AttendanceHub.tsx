@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import AttendanceClient from "./AttendanceClient";
 import Register from "./new/AttendanceNewClient";
 import "./calendar.css";
+import ShiftComparison from "./ShiftComparison";
 import {ColorBar, Squad, TeamRows, description} from "./SquadColors";
 import {hue,type ColorSettings} from "@/lib/calendar-colors";
 
@@ -542,25 +543,17 @@ export default function AttendanceHub(p: Props) {
                                 ? "예정"
                                 : reviewDay.some(r=>r.daily && r.squad===g.order) ? "확인 필요"
                                 : "미등록";
-                        const extra = exit?.members.filter((id) => !enter?.members.includes(id)) ?? [];
-                        const waiting = enter?.members.filter((id) => !exit?.members.includes(id)) ?? [];
+                        const compare = !mine && p.isManager && pair.some(s => s.sessionId);
                         return (
                           <div className="ac-pair" key={g.id}>
-                            <Squad order={g.order} tones={tones}/> · 출근 {status(enter)} · 퇴근 {status(exit)}
+                            <Squad order={g.order} tones={tones}/>
+                            {compare ? (
+                              <ShiftComparison key={day + ":" + staff.only}
+                                slots={pair} members={p.members} staff={staff}
+                                enterStatus={status(enter)} exitStatus={status(exit)} />
+                            ) : <> · 출근 {status(enter)} · 퇴근 {status(exit)}</>}
                             {!mine && p.isManager && (
-                              <>
-                                {enter?.sessionId && exit?.sessionId && (
-                                  <p>
-                                    인원 차이 {Math.abs(enter.total - exit.total)}명 · 두 번 모두{" "}
-                                    {enter.members.length - waiting.length}명
-                                  </p>
-                                )}
-                                {extra.length > 0 && (
-                                  <p>
-                                    퇴근만 {extra.length}명 · {names(extra)}
-                                  </p>
-                                )}
-                                <div className="ac-line">
+                                <div className={compare ? "ac-shift-actions" : "ac-line"}>
                                   {["출근", "퇴근"].map((t) => {
                                     const current = pair.find((s) => s.time === t),
                                       w = current?.weekId ?? pair[0]?.weekId ?? week;
@@ -576,12 +569,6 @@ export default function AttendanceHub(p: Props) {
                                     );
                                   })}
                                 </div>
-                              </>
-                            )}
-                            {!mine && p.isManager && waiting.length > 0 && (
-                              <p>
-                                출근만 {waiting.length}명 · {names(waiting)}
-                              </p>
                             )}
                           </div>
                         );

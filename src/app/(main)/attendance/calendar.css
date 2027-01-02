@@ -581,3 +581,77 @@ dialog.history-form input:not([type=checkbox]),dialog.history-form select {displ
 .ac .sq-rows .sq-row, .ac .sq-rows .sq-core, .ac button small {font-size:12px;line-height:1.4}
 .ac .sq-rows .sq-core {flex-wrap:wrap;white-space:normal;max-width:100%}
 .ac .sq-rows .sq-row {min-width:0}
+
+/* Selected date only. Size columns by the space inside the calendar sidebar. */
+.ac-compare { container-type:inline-size; margin-top:6px; }
+.ac-compare dl,.ac-only,.ac-shift-actions {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-top:8px;
+}
+.ac-compare dl {
+  background:#101621;
+  border-radius:9px;
+  padding:9px 2px;
+  gap:8px 0;
+  text-align:center;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+}
+.ac-compare dt { color:#c1cddd; font-size:13px; word-break:keep-all }
+.ac-compare dd { font-size:15px; font-weight:700 }
+.ac-compare dl>div:nth-child(4) dd { color:var(--gold) }
+.ac-compare>p,.ac-compare>small { color:var(--muted); text-align:center; display:block; padding-top:4px }
+@container (min-width: 360px) {
+  .ac-compare dl:has(>div:nth-child(4)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.ac-only>section {
+  display:flex;
+  flex-direction:column;
+  --tone:#ffb475;
+  border:1px solid var(--edge);
+  border-radius:9px;
+  min-width:0;
+  background:#121822;
+  text-align:left;
+}
+.ac-only>section+section { --tone:#83d4ff }
+.ac-only h4 {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:2px;
+  border-radius:8px 8px 0 0;
+  padding:6px 8px;
+  font-weight:700;
+  color:var(--tone);
+  background:color-mix(in srgb,var(--tone) 10%,transparent);
+}
+.ac-only li,.ac-only>section>span {
+  display:block;
+  padding:5px 8px;
+  font-size:14px;
+  line-height:1.5;
+  color:var(--muted);
+}
+.ac-only li+li {border-top:1px solid #8295ad26}
+.ac-only .vc-role-name {white-space:normal; overflow-wrap:anywhere}
+.ac .ac-only button {
+  flex:none;
+  margin-top:auto;
+  width:100%;
+  padding:6px 2px;
+  background:transparent;
+  border:0;
+  border-top:1px solid var(--edge);
+  border-radius:0 0 8px 8px;
+  color:var(--tone);
+}
+.ac .ac-only button:hover {background:#202834}
+.ac .ac-shift-actions button {padding-inline:4px; word-break:keep-all}
+.ac-shift-actions>span {align-self:center;text-align:center}
+@container (max-width: 205px) {
+  .ac-only {grid-template-columns:1fr}
+}
